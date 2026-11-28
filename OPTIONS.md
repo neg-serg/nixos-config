@@ -4,8 +4,7 @@ Human-curated notes on how `features.*` flags are composed and overridden in thi
 repo — profile cascades, unfree policy, exclusions, and notable behaviors.
 
 > **Exhaustive flag reference:** read the declarations — every `features.*` flag carries its type,
-> default and description where it is declared (`modules/features/*.nix`, plus flags declared next
-> to their domain, e.g. `features.profiles` in `modules/profiles/default.nix`).
+> default and description in `modules/features/`, in the file named after the domain that owns it.
 
 ## Profiles
 
