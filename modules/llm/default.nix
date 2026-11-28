@@ -10,7 +10,7 @@
 #
 #     features.llm.enable = true;
 #
-# defined in `modules/features/misc.nix` (default `false`) and enabled for `trantor` in
+# defined in `modules/features/llm.nix` (default `false`) and enabled for `trantor` in
 # `hosts/trantor/default.nix`.
 #
 # ## Components

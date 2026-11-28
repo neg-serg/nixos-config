@@ -1,5 +1,5 @@
 ##
-# Module: system/wine-apps
+# Module: wine
 # Purpose: Declarative Wine app management. features.wine.apps.<id> declares
 #   Windows apps installed into per-app Wine prefixes under
 #   ~/.local/share/wineprefixes (bind-mounted to /gamez/main/wineprefixes on

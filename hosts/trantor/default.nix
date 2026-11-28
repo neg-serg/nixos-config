@@ -51,7 +51,7 @@
   # boot up to the default target and the shutdown. The console comes back once
   # graphical.target is reached or greetd switches to its own VT.
   # tty12 is bootvine's: the kernel journal viewer moved to tty17 accordingly
-  # (modules/system/log-ttys.nix) — two writers on that VT would interleave.
+  # (modules/system/console/log-ttys.nix) — two writers on that VT would interleave.
   services.bootvine.enable = true;
 
   # Host-specific overrides (above profile defaults)

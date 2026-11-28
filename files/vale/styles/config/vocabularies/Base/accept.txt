@@ -9,6 +9,7 @@ Avahi
 Bazel
 Bergsma's
 Blazingly
+Ceno
 CIDs
 CRCs
 Codeberg
@@ -73,6 +74,7 @@ USBPcap
 Upscaling
 Vaultix
 Vicinae
+VTs
 Vulkan
 Wellum
 Wellum's
@@ -99,6 +101,7 @@ attrset
 attrsets
 autolearn
 automount
+autovt
 avahi
 bartip
 bartowski
@@ -241,6 +244,7 @@ kanata
 keymap
 keypress
 khal
+kmscon
 langmap
 lastModified
 latin
@@ -392,7 +396,9 @@ substituter
 subwoofer
 sudo's
 surfingkeys
+swapfile
 swayimg
+sysctls
 sysfs
 sysstat
 tig
@@ -454,3 +460,4 @@ ydotoold
 zellij
 zellij's
 zk
+zram

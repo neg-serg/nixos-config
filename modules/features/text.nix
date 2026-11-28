@@ -1,7 +1,4 @@
 # Text features — reading, text manipulation, notes and WordCraft.
-#
-# Declared here, not in `misc.nix`: the owning domain is `modules/text/`, and a
-# flag file named after its domain is what makes it findable from either side.
 { mkBool, ... }:
 {
   options.features.text = {

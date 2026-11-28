@@ -6,7 +6,7 @@ in
   options.features.optimization = {
     enable = lib.mkEnableOption "Global system optimizations";
 
-    # Declared here rather than in modules/system/scx.nix (where the service
+    # Declared here rather than in modules/system/kernel/scx.nix (where the service
     # lives): a `features.*` option is declared in this directory, and the
     # module only implements it.
     scx = {

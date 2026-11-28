@@ -11,7 +11,7 @@
 #   A console on the same VT would fight it for DRM master. The module only
 #   pulls kmsconvt@tty1 into getty.target when no display manager is enabled,
 #   and greetd sets services.displayManager.enable — so tty1 is untouched.
-# - tty8 and tty10-tty16: the journal viewers of modules/system/log-ttys.nix
+# - tty8 and tty10-tty16: the journal viewers of modules/system/console/log-ttys.nix
 #   write to /dev/ttyN and depend on the kernel console painting that output.
 #   kmscon renders into its own framebuffer, so such a write would be
 #   invisible. Those VTs are above NAutoVTs, so logind never spawns kmscon

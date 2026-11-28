@@ -82,10 +82,10 @@ just switch-sudo trantor
 
 | 📁 Category | 🔢 Count | 📊 Progress |
 |-------------|----------|-------------|
-| **Module Domains** | 25 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
-| **Nix Files** | 464 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
+| **Module Domains** | 26 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
+| **Nix Files** | 473 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
 | **Custom Packages** | 147 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
-| **Module Files** | 361 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
+| **Module Files** | 370 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
 
 | **Total Commits** | 5200+ | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
 
@@ -235,13 +235,14 @@ flowchart LR
 ├── 📂 modules/                       # 🧩 NixOS modules: one directory per domain
 │   ├── 📁 features/                  # ⚙️ features.* declarations (file = owning domain)
 │   ├── 📁 profiles/                  # 🎛️ Bundle and option profiles
-│   ├── 📁 system/                    # 🔧 boot/, kernel/, net/, systemd/
+│   ├── 📁 system/                    # 🔧 boot/, kernel/, net/, memory/, console/
 │   ├── 📁 user/nix-maid/             # 👤 Home files and the Hyprland session
 │   └── ...                           # 📚 domain table: modules/README.md
 ├── 📂 packages/                      # 🎁 Local packages and overlays
 ├── 📂 files/                         # 📝 Static config files (one directory per consumer)
 ├── 📂 lib/                           # 🧰 Shared helpers and their tests
 ├── 📂 scripts/dev/                   # 🔧 Lint gates and dev utilities
+├── 📂 tooling/                       # 🛠️ Lint/format configs (treefmt, statix, selene, ruff)
 └── 📂 secrets/                       # 🔑 SOPS-encrypted secrets
 ```
 
