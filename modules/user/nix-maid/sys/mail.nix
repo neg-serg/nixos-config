@@ -47,7 +47,7 @@ let
         "${acct.name}"
         "${acct.name}"
       ]
-      (builtins.readFile (config.lib.neg.path "files/config/mbsync/mbsyncrc"));
+      (builtins.readFile (config.lib.neg.path "files/mbsync/mbsyncrc"));
 
   # Account definition
   account = {

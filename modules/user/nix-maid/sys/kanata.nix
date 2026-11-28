@@ -2,7 +2,7 @@
 #
 # The kanata systemd user service (modules/hardware/input/default.nix) runs
 # `kanata --cfg %h/.config/kanata/kanata.kbd`; without this file the remapper
-# exits on startup. Config source: files/cli/kanata/kanata.kbd.
+# exits on startup. Config source: files/hardware/kanata/kanata.kbd.
 # Feature flag: features.input.kanata.enable (declared in features/hardware.nix).
 {
   lib,
@@ -13,7 +13,7 @@
 {
   config = lib.mkIf (config.features.input.kanata.enable or false) (
     neg.mkHomeFiles {
-      ".config/kanata/kanata.kbd".source = config.lib.neg.live "files/cli/kanata/kanata.kbd";
+      ".config/kanata/kanata.kbd".source = config.lib.neg.live "files/hardware/kanata/kanata.kbd";
     }
   );
 }

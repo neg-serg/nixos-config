@@ -15,7 +15,7 @@ in
         environment.systemPackages = [ pkgs.tig ]; # Text-mode interface for git
       }
       (neg.mkHomeFiles {
-        ".config/tig/config".text = builtins.readFile (config.lib.neg.path "files/cli/tig/config");
+        ".config/tig/config".text = builtins.readFile (config.lib.neg.path "files/tig/config");
       })
     ]
   );

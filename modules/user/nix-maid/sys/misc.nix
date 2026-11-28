@@ -12,7 +12,7 @@ let
   files = p: config.lib.neg.path ("files/" + p);
 
   # Rustmission Config Dir
-  rustmissionConf = files "config/rustmission";
+  rustmissionConf = files "rustmission";
 in
 {
   config = lib.mkMerge [
