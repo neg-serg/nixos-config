@@ -16,7 +16,7 @@ None of these tools searches subdirectories for a config file, so every caller n
 explicitly. Add a new tool config here together with the command line that names it — in `Justfile`,
 `scripts/dev/lint.sh` or `flake/per-system.nix` — or the tool silently falls back to its defaults.
 
-Editor integrations that shell out to `ruff` or `selene` without arguments (nvim-lint, conform)
-discover the config by walking up from the buffer, so they see the defaults instead of these files.
-The repo gates are unaffected; pass `--config tooling/<file>` in the editor setup if buffer-level
-linting should match `just lint`.
+Editor integrations that shell out to `ruff` or `selene` (nvim-lint, conform) discover a config by
+walking up from the buffer and would see the defaults instead of these files. `.nvim.lua` in the
+repo root closes that gap: it passes `--config tooling/<file>` to those linters and formatters, and
+`nvim-config` loads it through `vim.secure.read()` after a one-time trust prompt.
