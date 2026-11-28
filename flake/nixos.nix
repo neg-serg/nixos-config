@@ -47,7 +47,16 @@ let
   ];
   trantorDomains = builtins.filter (d: !(builtins.elem d excludedDomains)) allDomains;
 
-  mkDomainFilter = domains: name: builtins.elem name domains;
+  # Domains no filter may drop. `features` declares the flags every domain reads
+  # (`config.features.*`), and `core` defines `lib.neg` itself; without them the
+  # eval fails far from the host that asked for a restrictive filter. Keeping
+  # them out of the filter makes a headless-host filter safe by construction.
+  requiredDomains = [
+    "core"
+    "features"
+  ];
+
+  mkDomainFilter = domains: name: builtins.elem name requiredDomains || builtins.elem name domains;
 
   # Shared specialArgs for all NixOS configurations.
   mkSpecialArgs = {
