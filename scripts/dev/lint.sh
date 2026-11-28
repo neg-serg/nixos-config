@@ -83,7 +83,7 @@ export PMAP_JOBS
 # ── the gates ────────────────────────────────────────────────────────────────
 
 gate_nix() {
-  statix check -- .
+  statix check -c tooling/statix.toml -- .
   deadnix --fail .
   # Repo-wide Nix anti-patterns (with-pkgs forms, ExecStart file/dir mutations,
   # bare `with lib`). Rule list and env gates:
@@ -95,8 +95,8 @@ gate_python() {
   # ruff first, then black: under `set -e` a failing ruff aborts the gate, so
   # black's success cannot mask it.
   if git ls-files -- '*.py' > /dev/null 2>&1; then
-    ruff check "${ruff_colour[@]}" -- .
-    black --check --line-length 79 --extend-exclude files/kitty .
+    ruff check "${ruff_colour[@]}" --config tooling/pyproject.toml -- .
+    black --check --line-length 79 --extend-exclude files/kitty --config tooling/pyproject.toml .
   fi
 }
 
@@ -115,7 +115,7 @@ gate_toml() {
 gate_lua() {
   # Lua (non-nvim; nvim is a vendored config)
   if command -v selene > /dev/null 2>&1; then
-    selene "${selene_colour[@]}" files/gui files/mpv
+    selene "${selene_colour[@]}" --config tooling/selene.toml files/gui files/mpv
   else
     printf '%s\n' "${c_warn}selene not found — skipping Lua lint${c_reset}"
   fi
