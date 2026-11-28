@@ -103,10 +103,11 @@ in
           "dnhpnfgdlenaccegplpojghhmaamnnfp;https://clients2.google.com/service/update2/crx" # Augmented Steam (IsThereAnyDeal price history)
         ];
 
-        # Default font: Iosevka everywhere (matches system-wide fontconfig default)
-        "StandardFontFamily" = "Iosevka";
-        "SerifFontFamily" = "Iosevka";
-        "SansSerifFontFamily" = "Iosevka";
+        # Default font: Iosevka Quasi for GUI text (the sans default in
+        # fontconfig), the mono set for fixed-width text.
+        "StandardFontFamily" = "Iosevka Quasi";
+        "SerifFontFamily" = "Iosevka Quasi";
+        "SansSerifFontFamily" = "Iosevka Quasi";
         "FixedFontFamily" = "Iosevka";
         "DefaultFontSize" = 15;
         "DefaultFixedFontSize" = 13;
@@ -120,9 +121,9 @@ in
     environment.etc."vivaldi/policies/managed/vivaldi-fonts.json" = {
       mode = "0444";
       text = builtins.toJSON {
-        StandardFontFamily = "Iosevka";
-        SerifFontFamily = "Iosevka";
-        SansSerifFontFamily = "Iosevka";
+        StandardFontFamily = "Iosevka Quasi";
+        SerifFontFamily = "Iosevka Quasi";
+        SansSerifFontFamily = "Iosevka Quasi";
         FixedFontFamily = "Iosevka";
         DefaultFontSize = 15;
         DefaultFixedFontSize = 13;

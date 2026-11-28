@@ -9,10 +9,13 @@ let
   guiEnabled = config.lib.neg.enabled "gui";
 
   # The proportional build (nerd-font-prop) is deliberately not installed: it
+  # cost ~180 MiB for one GUI role, and the quasi set covers that role. The
+  # browser and the launcher name "Iosevka Quasi" instead.
   # cost ~180 MiB for one GUI role. The browser and the launcher now name the
   # mono family instead.
   iosevkaNerd = iosevkaNeg.nerd-font or pkgs.nerd-fonts.iosevka;
-  # Quasi is kept for the GUI role, but iosevka-neg currently builds it as an
+  # Quasi (QP) is the GUI face: patched with --single-width-glyphs, family
+  # "Iosevka Quasi" (plus the "Iosevka Quasi Medium" alias Qt apps use).
   # empty share/fonts/truetype directory, so it resolves to nothing today.
   iosevkaNerdQuasi = iosevkaNeg.nerd-font-quasi or iosevkaNerd;
 
@@ -31,8 +34,8 @@ in
   config = lib.mkIf guiEnabled {
     fonts.packages = lib.mkAfter packages;
     fonts.fontconfig.defaultFonts = {
-      serif = [ "Iosevka" ];
-      sansSerif = [ "Iosevka" ];
+      serif = [ "Iosevka Quasi" ];
+      sansSerif = [ "Iosevka Quasi" ];
       monospace = [ "Iosevka" ];
     };
   };
