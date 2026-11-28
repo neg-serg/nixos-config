@@ -68,7 +68,7 @@ let
     };
 
     font.normal = {
-      family = "Iosevka"; # mono family: the proportional build is not installed
+      family = "Iosevka Quasi Medium"; # GUI face; the mono set stays for terminal
       size = 12;
     };
     font.rendering = "qt";
