@@ -54,28 +54,11 @@
 #       };
 #     }
 
+{ neg, ... }:
 {
-  neg,
-  lib,
-  ...
-}:
-{
-  options.features.profiles = lib.mkOption {
-    type = lib.types.listOf (
-      lib.types.enum [
-        "desktop"
-        "gaming"
-        "dev"
-      ]
-    );
-    default = [ "desktop" ];
-    description = ''
-      List of enabled system profiles. Each profile sets a bundle of feature-flag defaults
-      via mkDefault. Order matters — profiles listed later override earlier ones.
-      Available: desktop, gaming, dev.
-    '';
-  };
-
-  # All profiles always imported (Nix is lazy — they only run when mkIf condition passes).
+  # `features.profiles` is declared in modules/features/profiles.nix: every
+  # `features.*` option has one home, and the profiles domain only reads it.
+  # All profile files are imported unconditionally; each one gates itself on the
+  # membership of its name in that list (Nix is lazy — only a passing mkIf runs).
   imports = neg.importDir { dir = ./.; };
 }
