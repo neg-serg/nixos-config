@@ -365,6 +365,12 @@ gate_doc_links() {
   bash "$REPO_ROOT/scripts/dev/check-doc-links.sh" "$REPO_ROOT"
 }
 
+# One domain = one directory with a default.nix; modules/README.md holds the
+# only hand-kept copy of that list, so the gate compares both directions.
+gate_domain_map() {
+  bash "$REPO_ROOT/scripts/dev/check-domain-map.sh" "$REPO_ROOT"
+}
+
 gate_markdown_language() {
   bash "$REPO_ROOT/scripts/dev/check-markdown-language.sh"
 }
@@ -434,6 +440,7 @@ GATES=(
   relative_paths
   absolute_home
   doc_links
+  domain_map
   markdown_language
   prose
   repo_stats
