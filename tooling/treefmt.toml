@@ -32,7 +32,13 @@ includes = ["**/*.sh", "**/*.bash"]
 # Python: auto-fix with ruff, then format with black
 [formatter.black]
 command = "black"
-options = ["--quiet", "--line-length", "79", "--config", "pyproject.toml"]
+options = [
+  "--quiet",
+  "--line-length",
+  "79",
+  "--config",
+  "tooling/pyproject.toml",
+]
 includes = ["**/*.py"]
 
 # Markdown: format via mdformat (wrap at 100 cols)
@@ -45,4 +51,4 @@ includes = ["**/*.md", "**/*.mdown", "**/*.markdown", "**/*.mdx"]
 [formatter.taplo]
 command = "taplo"
 options = ["fmt"]
-includes = ["*.toml"]
+includes = ["*.toml", "tooling/*.toml"]
