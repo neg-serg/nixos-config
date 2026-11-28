@@ -18,7 +18,7 @@ in
   config = lib.mkMerge [
     # Wine is not part of the system image: the wine this block used to install
     # was a leftover that kept the 1.7 GiB Wine closure there. It now comes from
-    # the on-demand launchers in modules/system/wine-apps.nix when needed.
+    # the on-demand launchers in modules/wine/default.nix when needed.
     (lib.mkIf (cfg.fun.enable or false) {
       # Cursed-text generator: a Rust package now (rust-pkgs/zalgo), so the
       # executable comes from the overlay instead of a script in hack-art.

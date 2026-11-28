@@ -5,24 +5,18 @@
   ...
 }:
 {
-  options.features = {
-    # NOTE: `features.profile` (singular) removed — was dead code.
-    # Use `features.profiles` (plural, list) for profile composition.
-
-    # Development-speed mode: aggressively trim heavy features/inputs for faster local iteration
-    devSpeed.enable = mkBool "enable dev-speed mode (trim heavy features for faster eval)" false;
-
+  options.features.nix = {
     # Distributed builds: hand builds to a second x86_64 machine over SSH
     # (modules/nix/distributed-build.nix). Default off — no working builder host
     # exists yet; the module header records what was already ruled out.
-    nix.remoteBuilder.enable = mkBool "send builds to a remote x86_64 builder over SSH" false;
+    remoteBuilder.enable = mkBool "send builds to a remote x86_64 builder over SSH" false;
 
     # PGO build of Determinate Nix (github:neg-serg/nix-optimized): the same 3.23.3
     # source the host already runs, rebuilt with a profile trained on this
     # repo's own evaluation plus the five eval-speedup patches it accepts.
     # Measured -15 % on the toplevel drvPath eval (this tree, -18 % on the
     # prototype's nixpkgs pin), same drvPath out.
-    nix.pgoNix.enable = mkOpt lib.types.bool false ''
+    pgoNix.enable = mkOpt lib.types.bool false ''
       Swap `nix.package` for the PGO + eval-speedup-patched build of
       Determinate Nix 3.23.3 (github:neg-serg/nix-optimized), which evaluates this
       flake ~15 % faster than the stock Determinate build while keeping

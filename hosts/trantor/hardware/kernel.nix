@@ -55,7 +55,7 @@ in
     "amdgpu.ppfeaturemask=0xffffffff" # Enable all AMD GPU overdrive features
     # ^ 0x4000 (overdrive bit) makes amdgpu log a KERN_CRIT notice on every boot.
     #   It cannot be suppressed selectively — hidden from the console via
-    #   boot.consoleLogLevel = 2 and from the TTY viewers in modules/system/log-ttys.nix.
+    #   boot.consoleLogLevel = 2 and from the TTY viewers in modules/system/console/log-ttys.nix.
     "udev.children_max=64" # Parallelize udev device init
     "udev.event_timeout=10" # Kill stuck udev workers after 10s
     "rd.udev.event_timeout=10" # Same for initrd udev

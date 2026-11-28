@@ -47,6 +47,7 @@ lint gate fails when it drifts from the directories.
 | `tools`         | Nix tooling — formatters, evaluators, TUIs, custom wraps                                      |
 | `torrent`       | BitTorrent — Transmission daemon, rustmission, stig TUI                                       |
 | `user`          | User-level via nix-maid — session (Hyprland), apps, CLI, games, GUI, web                      |
+| `wine`          | Windows apps via Wine — declarative prefixes and the `wineapps` CLI                           |
 
 ## Key sub-structures
 
@@ -56,10 +57,12 @@ User config management — `apps/`, `cli/`, `gui/`, `web/`, `sys/`, `fun/`.
 
 ### `system/`
 
-- `boot/` — bootloader, initrd
-- `kernel/` — kernel config, params, modules
-- `net/` — NetworkManager, firewall, VPN (WireGuard, sing-box, AmneziaWG)
+- `boot/` — bootloader, initrd, the recovery UKI on the ESP
+- `kernel/` — kernel config, params, sysctls, the SCX scheduler service
+- `net/` — NetworkManager, firewall, VPN (WireGuard, sing-box, AmneziaWG), Tailscale, Ceno
 - `systemd/` — systemd unit overrides
+- `memory/` — KSM deduplication, zram, the swapfile and OOM-policy services
+- `console/` — kmscon on the autovt VTs and the per-TTY log viewers
 
 ### `dev/`
 
@@ -116,8 +119,8 @@ features = {
 };
 ```
 
-Flags are declared in `features/`, in the file named after the domain that owns the flag
-(`text.nix`, `llm.nix`, `secrets.nix`, …). Flags are capability clusters, not a 1:1 mirror of
-domains: `features.net` gates `system/net/`, `features.emulators` gates `emulators/` and is declared
-in `games.nix`. `misc.nix` holds the cross-cutting flags that have no domain (GPG, Trash cleanup). A
-module gates itself with `lib.mkIf (config.lib.neg.enabled "<flag>")`.
+Flags are declared in `features/`, one top-level namespace per file, in the file named after that
+namespace (`text.nix` → `features.text`, `dev-speed.nix` → `features.devSpeed`). A flag file is
+owned by the domain that implements it — `features.emulators` gates `emulators/`, `features.net`
+gates `system/net/` — and the flags that belong to no domain have their own file (`gpg.nix`,
+`trash-cleanup.nix`). A module gates itself with `lib.mkIf (config.lib.neg.enabled "<flag>")`.

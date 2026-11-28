@@ -5,125 +5,115 @@
   ...
 }:
 {
-  options.features.system.logTtys = {
-    enable = mkBool "Per-TTY log classification (journalctl viewers on tty8,tty10-tty11,tty13-tty17)" true;
-    crit.enable = mkBool "CRIT log viewer on tty8 (emerg..crit)" true;
-    err.enable = mkBool "ERR log viewer on tty10 (errors)" true;
-    warn.enable = mkBool "WARN log viewer on tty11 (warnings)" true;
-    kernel.enable = mkBool "KERNEL log viewer on tty17 (kernel messages)" true;
-    auth.enable = mkBool "AUTH log viewer on tty13 (auth messages)" true;
-    systemd.enable = mkBool "SYSTEMD log viewer on tty14 (systemd messages)" true;
-    network.enable = mkBool "NETWORK log viewer on tty15 (network daemons)" true;
-    full.enable = mkBool "FULL log viewer on tty16 (all messages)" true;
-    networkUnits = mkOpt (lib.types.listOf lib.types.str) [
-      "NetworkManager.service"
-      "sshd.service"
-      "nftables.service"
-    ] "Systemd units to monitor on tty15 (network TTY). Override per-host.";
-  };
+  options.features.system = {
+    logTtys = {
+      enable = mkBool "Per-TTY log classification (journalctl viewers on tty8,tty10-tty11,tty13-tty17)" true;
+      crit.enable = mkBool "CRIT log viewer on tty8 (emerg..crit)" true;
+      err.enable = mkBool "ERR log viewer on tty10 (errors)" true;
+      warn.enable = mkBool "WARN log viewer on tty11 (warnings)" true;
+      kernel.enable = mkBool "KERNEL log viewer on tty17 (kernel messages)" true;
+      auth.enable = mkBool "AUTH log viewer on tty13 (auth messages)" true;
+      systemd.enable = mkBool "SYSTEMD log viewer on tty14 (systemd messages)" true;
+      network.enable = mkBool "NETWORK log viewer on tty15 (network daemons)" true;
+      full.enable = mkBool "FULL log viewer on tty16 (all messages)" true;
+      networkUnits = mkOpt (lib.types.listOf lib.types.str) [
+        "NetworkManager.service"
+        "sshd.service"
+        "nftables.service"
+      ] "Systemd units to monitor on tty15 (network TTY). Override per-host.";
+    };
 
-  # Userspace console on the login VTs: kmscon takes over the autovt VTs
-  # (tty2-tty6) from the in-kernel console. tty1 stays with greetd and the log
-  # TTYs stay kernel consoles — see modules/system/kmscon.nix for the reasons.
-  options.features.system.kmscon.enable =
-    mkBool "kmscon userspace console instead of agetty on the autovt VTs" true;
+    # Userspace console on the login VTs: kmscon takes over the autovt VTs
+    # (tty2-tty6) from the in-kernel console. tty1 stays with greetd and the log
+    # TTYs stay kernel consoles — see modules/system/console/kmscon.nix for the reasons.
+    kmscon.enable = mkBool "kmscon userspace console instead of agetty on the autovt VTs" true;
 
-  options.features.virt = {
-    docker.enable = mkBool "enable docker/podman virtualization" false;
-    libvirtd.enable = mkBool "enable libvirtd (KVM/QEMU) virtualization" false;
-  };
+    # nix-ld: run prebuilt (non-Nix) glibc binaries — GitHub release tarballs,
+    # AppImage payloads, vendored toolchains — instead of patchelf'ing each one.
+    nixLd.enable = mkBool "run foreign dynamically linked binaries via nix-ld" true;
 
-  # nix-ld: run prebuilt (non-Nix) glibc binaries — GitHub release tarballs,
-  # AppImage payloads, vendored toolchains — instead of patchelf'ing each one.
-  options.features.system.nixLd.enable =
-    mkBool "run foreign dynamically linked binaries via nix-ld" true;
+    # sanoid snapshot policy for the datasets holding unrecoverable data.
+    zfsSnapshots.enable = mkBool "periodic sanoid snapshots for the user-data ZFS datasets" true;
 
-  # sanoid snapshot policy for the datasets holding unrecoverable data.
-  options.features.system.zfsSnapshots.enable =
-    mkBool "periodic sanoid snapshots for the user-data ZFS datasets" true;
+    # Self-contained recovery environment on the ESP (a UKI, modules/system/
+    # boot/recovery.nix): bootable from the systemd-boot menu or the firmware
+    # boot menu, so a broken system no longer needs a Live USB.
+    recovery = {
+      enable = mkBool "recovery UKI on the ESP, bootable from systemd-boot or the firmware menu" true;
 
-  # Self-contained recovery environment on the ESP (a UKI, modules/system/
-  # recovery.nix): bootable from the systemd-boot menu or the firmware boot
-  # menu, so a broken system no longer needs a Live USB.
-  options.features.system.recovery.enable =
-    mkBool "recovery UKI on the ESP, bootable from systemd-boot or the firmware menu" true;
+      pool = mkOpt lib.types.str "tank" "ZFS pool the recovery-enter helper imports under /mnt.";
+    };
 
-  options.features.system.recovery.pool =
-    mkOpt lib.types.str "tank"
-      "ZFS pool the recovery-enter helper imports under /mnt.";
+    # Daily cap on the number of system generations (each one pins its whole
+    # closure in the store until nix.gc runs).
+    generationPrune.enable = mkBool "prune system generations beyond the newest 25" true;
 
-  # Daily cap on the number of system generations (each one pins its whole
-  # closure in the store until nix.gc runs).
-  options.features.system.generationPrune.enable =
-    mkBool "prune system generations beyond the newest 25" true;
+    # Auto-rollout of committed /etc/nixos changes. The watcher (user timer in
+    # modules/user/nix-maid/sys/user-services/rollout-watch.nix) builds the host
+    # toplevel and triggers the root-owned nixos-agent-rollout unit itself, so the
+    # human stops being the last step of every rollout. Off by default: enabling
+    # it means anything that can write the checkout can get root through it.
+    rolloutWatch = {
+      enable = mkBool "auto-deploy committed repo changes through nixos-agent-rollout" false;
 
-  # Auto-rollout of committed /etc/nixos changes. The watcher (user timer in
-  # modules/user/nix-maid/sys/user-services/rollout-watch.nix) builds the host
-  # toplevel and triggers the root-owned nixos-agent-rollout unit itself, so the
-  # human stops being the last step of every rollout. Off by default: enabling
-  # it means anything that can write the checkout can get root through it.
-  options.features.system.rolloutWatch.enable =
-    mkBool "auto-deploy committed repo changes through nixos-agent-rollout" false;
-
-  options.features.system.rolloutWatch.repo = mkOpt lib.types.str "/etc/nixos" ''
-    Live git checkout the watcher deploys from. Not `repoRoot` from
-    specialArgs: during a flake evaluation that is the store copy of the
-    source, and the watcher must read the real checkout and its .git.
-  '';
-
-  options.features.system.rolloutWatch.branch =
-    mkOpt lib.types.str "main"
-      "Branch whose tip the watcher deploys; another branch or a detached HEAD is left alone.";
-
-  options.features.system.rolloutWatch.interval =
-    mkOpt lib.types.str "*-*-* *:0/2:00"
-      "OnCalendar expression for the watcher timer.";
-
-  options.features.system.rolloutWatch.riskyPaths =
-    mkOpt (lib.types.listOf lib.types.str)
-      [
-        "secrets/"
-        "modules/system/net/vpn/"
-        "modules/security/"
-        "modules/user/nix-maid/sys/user-services/rollout-watch.nix"
-      ]
-      ''
-        Repo paths (regex prefixes) whose change makes the watcher stop and ask for
-        a manual switch instead of deploying: a wrong secret, VPN or security-module
-        change can lock the host out, and the watcher is itself part of the
-        deployment mechanism.
+      repo = mkOpt lib.types.str "/etc/nixos" ''
+        Live git checkout the watcher deploys from. Not `repoRoot` from
+        specialArgs: during a flake evaluation that is the store copy of the
+        source, and the watcher must read the real checkout and its .git.
       '';
 
-  options.features.system.rolloutWatch.ntfyUrl =
-    mkOpt (lib.types.nullOr lib.types.str) null
-      "ntfy topic URL for rollout reports (e.g. http://127.0.0.1:2586/system); null disables ntfy.";
+      branch =
+        mkOpt lib.types.str "main"
+          "Branch whose tip the watcher deploys; another branch or a detached HEAD is left alone.";
 
-  options.features.system.rolloutWatch.desktopNotify =
-    mkBool "post rollout reports as desktop notifications" true;
+      interval = mkOpt lib.types.str "*-*-* *:0/2:00" "OnCalendar expression for the watcher timer.";
 
-  options.features.system.rolloutWatch.telegramSender =
-    mkOpt (lib.types.nullOr lib.types.package) null
-      "telegram-send wrapper for rollout reports (config.trantor.telegram.sender); null disables Telegram.";
+      riskyPaths =
+        mkOpt (lib.types.listOf lib.types.str)
+          [
+            "secrets/"
+            "modules/system/net/vpn/"
+            "modules/security/"
+            "modules/user/nix-maid/sys/user-services/rollout-watch.nix"
+          ]
+          ''
+            Repo paths (regex prefixes) whose change makes the watcher stop and ask for
+            a manual switch instead of deploying: a wrong secret, VPN or security-module
+            change can lock the host out, and the watcher is itself part of the
+            deployment mechanism.
+          '';
 
-  # Weekly bump of the flake inputs that point at neg's own repositories. The
-  # user timer (modules/user/nix-maid/sys/user-services/flake-bump.nix) runs
-  # scripts/dev/flake-bump-own.sh, which commits flake.lock without pushing;
-  # rollout-watch then deploys the commit like any other. Off by default: the
-  # timer turns "weekly" into local commits and system switches with no human in
-  # the loop, so enabling it is a trust decision, not a preference.
-  options.features.system.flakeBump.enable =
-    mkBool "bump neg's own flake inputs weekly and commit the lock" false;
+      ntfyUrl =
+        mkOpt (lib.types.nullOr lib.types.str) null
+          "ntfy topic URL for rollout reports (e.g. http://127.0.0.1:2586/system); null disables ntfy.";
 
-  options.features.system.flakeBump.repo = mkOpt lib.types.str "/etc/nixos" ''
-    Live git checkout the bump operates on. Not `repoRoot` from specialArgs:
-    during a flake evaluation that is the store copy of the source, and the
-    script commits into the checkout that has the .git directory.
-  '';
+      desktopNotify = mkBool "post rollout reports as desktop notifications" true;
 
-  options.features.system.flakeBump.calendar =
-    mkOpt lib.types.str "Sun *-*-* 04:00:00"
-      "OnCalendar expression for the weekly bump timer.";
+      telegramSender =
+        mkOpt (lib.types.nullOr lib.types.package) null
+          "telegram-send wrapper for rollout reports (config.trantor.telegram.sender); null disables Telegram.";
+    };
 
-  options.features.system.flakeBump.heavy =
-    mkBool "also bump aurora and iosevka-neg (long rebuilds)" false;
+    # Weekly bump of the flake inputs that point at neg's own repositories. The
+    # user timer (modules/user/nix-maid/sys/user-services/flake-bump.nix) runs
+    # scripts/dev/flake-bump-own.sh, which commits flake.lock without pushing;
+    # rollout-watch then deploys the commit like any other. Off by default: the
+    # timer turns "weekly" into local commits and system switches with no human in
+    # the loop, so enabling it is a trust decision, not a preference.
+    flakeBump = {
+      enable = mkBool "bump neg's own flake inputs weekly and commit the lock" false;
+
+      repo = mkOpt lib.types.str "/etc/nixos" ''
+        Live git checkout the bump operates on. Not `repoRoot` from specialArgs:
+        during a flake evaluation that is the store copy of the source, and the
+        script commits into the checkout that has the .git directory.
+      '';
+
+      calendar =
+        mkOpt lib.types.str "Sun *-*-* 04:00:00"
+          "OnCalendar expression for the weekly bump timer.";
+
+      heavy = mkBool "also bump aurora and iosevka-neg (long rebuilds)" false;
+    };
+  };
 }
