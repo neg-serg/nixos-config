@@ -199,11 +199,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795895664,
-        "narHash": "sha256-x6iuGk3jd6l9jZhVg62UKTqd1bkl/uNubYy5xPgvIWc=",
+        "lastModified": 1795896479,
+        "narHash": "sha256-IPQaEIVsHI92t3wGjXkzIR8wEfBTiRJPiHcchFpEGtg=",
         "owner": "neg-serg",
         "repo": "dsh-app",
-        "rev": "0fd08f92862356e50487ddc01f226756db730956",
+        "rev": "6ee798777767011edb9f7386d1a0f469f6e14daf",
         "type": "github"
       },
       "original": {
