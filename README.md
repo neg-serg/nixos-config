@@ -229,111 +229,29 @@ flowchart LR
 ```
 📦 nixos-config/
 ├── 📄 flake.nix                      # 🎯 Flake entry point
-├── 📂 hosts/                         # 🖥️ Host configurations
-│   └── 📁 trantor/                    # Primary workstation
-│       ├── hardware.nix
-│       ├── networking.nix
-│       └── services/                # policy.nix, vpn.nix, telegram-units.nix, telegram/*.py
-├── 📂 modules/                       # 🧩 System modules (27 domains)
-│   ├── 📁 features/                  # ⚙️ Feature flags (16 files)
-│   │   ├── core.nix                 # Core feature options
-│   │   ├── gui.nix                  # GUI stack options
-│   │   ├── dev.nix                  # Development tools
-│   │   └── ...
-│   ├── 📁 cli/                       # 💻 CLI tools (10 files)
-│   │   ├── tools.nix                # 28 packages
-│   │   ├── dev.nix                  # Git, encoding, fetch
-│   │   └── ...
-│   ├── 📁 user/nix-maid/             # 👤 User configuration
-│   │   ├── 📁 hyprland/              # 🌊 Hyprland (4 modules)
-│   │   │   ├── main.nix
-│   │   │   ├── environment.nix
-│   │   │   ├── files.nix
-│   │   │   ├── services.nix
-│   │   │   └── ...                  # workspaces live in files/gui/hypr/hyprland.lua
-│   │   └── ...
-│   ├── 📁 servers/                   # 🖧 Server services
-│   └── ...
-├── 📂 packages/                      # 🎁 Custom overlays (143)
-│   ├── game/
-│   └── ...
-├── 📂 files/                         # 📝 Config files
-│   ├── 📁 gui/hypr/                  # Hyprland configs
-│   ├── 📁 pleamar/                   # Shell scenes and libraries
-├── 📂 scripts/dev/                   # 🔧 Dev & CI scripts
+├── 📂 flake/                         # 🧩 Flake parts (import-tree walker)
+├── 📂 hosts/
+│   └── 📁 trantor/                   # 🖥️ Host glue: hardware, networking, policy, notify units
+├── 📂 modules/                       # 🧩 NixOS modules: one directory per domain
+│   ├── 📁 features/                  # ⚙️ features.* declarations (file = owning domain)
+│   ├── 📁 profiles/                  # 🎛️ Bundle and option profiles
+│   ├── 📁 system/                    # 🔧 boot/, kernel/, net/, systemd/
+│   ├── 📁 user/nix-maid/             # 👤 Home files and the Hyprland session
+│   └── ...                           # 📚 domain table: modules/README.md
+├── 📂 packages/                      # 🎁 Local packages and overlays
+├── 📂 files/                         # 📝 Static config files (one directory per consumer)
+├── 📂 lib/                           # 🧰 Shared helpers and their tests
+├── 📂 scripts/dev/                   # 🔧 Lint gates and dev utilities
+└── 📂 secrets/                       # 🔑 SOPS-encrypted secrets
 ```
 
 ---
 
 ## 🗂️ Module Categories
 
-<details>
-<summary><h3>🎯 Core Modules (25)</h3></summary>
-
-| Module | Description | Files |
-|--------|-------------|-------|
-| ⚙️ **features** | Feature flags system | 16 |
-| 📚 **neg** | Custom library helpers | 2 |
-| 👥 **profiles** | Profile bundles and option profiles | 7 |
-
-</details>
-
-<details>
-<summary><h3>💻 System Modules (8)</h3></summary>
-
-- 🚀 **boot** - Boot loader & kernel
-- 🔧 **hardware** - Hardware-specific settings
-- 🌐 **net** - VPN, firewall, networking
-- 🔒 **security** - Hardening & authentication
-- 🖥️ **virt** - QEMU, Docker, Podman
-
-</details>
-
-<details>
-<summary><h3>🎨 Desktop/GUI Modules (12)</h3></summary>
-
-- 🪟 **gui** - Hyprland, Wayland, Qt
-- 🔤 **fonts** - Font configuration
-- 🎵 **media** - Audio/video apps
-- 🎛️ **pleamar** - Shell scenes (status bar, panels, toasts)
-- 🌈 **theme** - GTK/Qt theming
-
-</details>
-
-<details>
-<summary><h3>🔧 Development Modules (6)</h3></summary>
-
-- 💻 **dev** - Languages & tools
-- 🤖 **llm** - LLM integration
-- 📝 **text** - Editors & viewers
-- 📚 **documentation** - Doc generators
-
-</details>
-
-<details>
-<summary><h3>🌐 Web & Communication (4)</h3></summary>
-
-- 🌍 **web** - Web browsing (Vivaldi)
-- 📧 **mail** - Email (notmuch, isync)
-- ⬇️ **torrent** - Torrent clients
-- 💬 **im** - Instant messaging
-
-</details>
-
-<details>
-<summary><h3>🖧 Server Modules (11 active)</h3></summary>
-
-**🟢 Active Services:**
-| Service | Purpose |
-|---------|---------|
-| 🔒 adguardhome | DNS-level ad blocking |
-| 📡 avahi | mDNS/DNS-SD |
-| 🎵 mpd | Music Player Daemon |
-| 🔑 openssh | Remote access |
-
-
-
-</details>
+One directory under `modules/` is one domain, and the list is derived from the tree: the
+authoritative table of what each domain owns is [`modules/README.md`](modules/README.md).
+Feature flags are declared in `modules/features/` and summarised in [`OPTIONS.md`](OPTIONS.md).
 
 ---
 

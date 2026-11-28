@@ -6,8 +6,8 @@ auto-imports all sibling `.nix` files and module subdirectories via `neg.importD
 ```
 modules/
 ├── default.nix          # top-level: imports all domains (list derived from this tree)
-├── features/            # feature flags (auto-import)
-├── profiles/            # host profiles: feature presets + system toggles (auto-import)
+├── features/            # features.* declarations, one file per owning domain
+├── profiles/            # bundle profiles + profile-option module
 └── <domain>/            # one directory per domain
     ├── default.nix      # auto-imports flat modules + submodule dirs
     ├── *.nix            # flat module files
@@ -16,33 +16,37 @@ modules/
 
 ## Domains
 
-| Domain          | Purpose                                                                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `appimage`      | AppImage integration — binfmt registration, FHS compat                                                                                   |
-| `cli`           | CLI tools — file ops, text processing, networking, compression                                                                           |
-| `core`          | Core helpers: `lib.neg`, global `neg.*` options                                                                                          |
-| `dev`           | Development — Android, C/C++, Python, editor, git, security research                                                                     |
-| `documentation` | Man pages, info pages, doc viewers                                                                                                       |
-| `emulators`     | Console/system emulators (RetroArch, standalone)                                                                                         |
-| `features`      | Feature flags (`features.gui.enable`, `features.dev.enable`, …) — auto-import                                                            |
-| `fonts`         | Fonts — Iosevka (Nerd Font), Pango, fontconfig defaults                                                                                  |
-| `fun`           | Terminal toys, ASCII art, screensavers                                                                                                   |
-| `games`         | System-level gaming config (controllers, etc.)                                                                                           |
-| `hardware`      | Hardware — GPU (AMD/NVIDIA), audio, cooling, QMK, udev, USB automount                                                                    |
-| `llm`           | Local LLM — Ollama (ROCm on RX 9070 XT), CLI tools. Models at `/zero/llm/`                                                               |
-| `media`         | Audio (PipeWire, MPD), images, video (FFmpeg, VapourSynth, AI upscaling)                                                                 |
-| `monitoring`    | System monitoring — Alertmanager, sysstat, vnstat                                                                                        |
-| `nix`           | Nix daemon — caches, GC, nix-ld, Hyprland, settings                                                                                      |
-| `profiles`      | Host profiles — feature presets (desktop, gaming, dev) + system toggles (debug, performance, security, vm, work, services) — auto-import |
-| `secrets`       | sops-nix secrets — pass, pkgs                                                                                                            |
-| `security`      | Hardening — AppArmor, sudo, PAM limits, polkit                                                                                           |
-| `servers`       | Services — AdGuard Home, Avahi, Geoclue, MPD, OpenSSH, Unbound                                                                           |
-| `shell`         | Shell — Zsh with plugins, Oh My Posh, aliases, env vars                                                                                  |
-| `system`        | Core system — boot (systemd-boot), kernel, networking, systemd, users, virtualisation                                                    |
-| `text`          | Text processing — editors, PDF tools, converters                                                                                         |
-| `tools`         | Nix tooling — formatters, evaluators, TUIs, custom wraps                                                                                 |
-| `torrent`       | BitTorrent — Transmission daemon, rustmission, stig TUI                                                                                  |
-| `user`          | User-level via nix-maid — session (Hyprland), apps, CLI, games, GUI, web                                                                 |
+One directory with a `default.nix` is one domain; the list is read from this tree
+(`flake/nixos.nix`, `allDomains`), so the table below is the only hand-kept copy — the `domain_map`
+lint gate fails when it drifts from the directories.
+
+| Domain          | Purpose                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `appimage`      | AppImage integration — binfmt registration, FHS compat                                        |
+| `cli`           | CLI tools — file ops, text processing, networking, compression                                |
+| `core`          | Core helpers: `lib.neg`, global `neg.*` options — always imported                             |
+| `dev`           | Development — Android, C/C++, Python, Java, editors, git, Unity/Unreal, ROCm                  |
+| `documentation` | Man pages, info pages, doc viewers                                                            |
+| `emulators`     | Console/system emulators (RetroArch, standalone)                                              |
+| `features`      | `features.*` flag declarations — always imported                                              |
+| `fonts`         | Fonts — Iosevka (Nerd Font), Pango, fontconfig defaults                                       |
+| `fun`           | Fun extras — launchers, terminal toys                                                         |
+| `games`         | System-level gaming config (controllers, etc.)                                                |
+| `hardware`      | Hardware — GPU (AMD), audio (PipeWire/HSPE), cooling, QMK, udev, USB automount, webcam        |
+| `llm`           | Local LLM — Ollama/llama-swap (ROCm), ASR and model services                                  |
+| `media`         | Media apps — MPD, aurora/DAW stack, images, video tooling                                     |
+| `monitoring`    | System monitoring — Alertmanager, sysstat, vnstat                                             |
+| `nix`           | Nix daemon — caches, GC, nix-ld, distributed builds, settings                                 |
+| `profiles`      | Bundle profiles (desktop, gaming, dev) and option profiles (debug, performance, security, vm) |
+| `secrets`       | sops-nix secrets — pass, pkgs                                                                 |
+| `security`      | Hardening — AppArmor, sudo, polkit, the agent rollout switch                                  |
+| `servers`       | Services — AdGuard Home, Unbound, Koito, SearXNG, MPD, OpenSSH, Avahi                         |
+| `shell`         | Shell — Zsh with plugins, aliases, env vars                                                   |
+| `system`        | Core system — boot (systemd-boot), kernel, networking, systemd, users, virtualisation         |
+| `text`          | Text — readers/OCR, jq/yq manipulation, notes (zk), WordCraft                                 |
+| `tools`         | Nix tooling — formatters, evaluators, TUIs, custom wraps                                      |
+| `torrent`       | BitTorrent — Transmission daemon, rustmission, stig TUI                                       |
+| `user`          | User-level via nix-maid — session (Hyprland), apps, CLI, games, GUI, web                      |
 
 ## Key sub-structures
 
@@ -59,19 +63,18 @@ User config management — `apps/`, `cli/`, `gui/`, `web/`, `sys/`, `fun/`.
 
 ### `dev/`
 
-- `android/`, `benchmarks/`, `editor/`, `gcc/`, `gdb/`, `git/`, `java/`, `python/`, `unreal/`,
-  `pkgs/`
-- Security research (forensics, pentest, reverse engineering)
+- `android/`, `benchmarks/`, `editor/`, `gcc/`, `gdb/`, `git/`, `java/`, `python/`, `pkgs/`,
+  `unity/`, `unreal/`
+- `craft-anything.nix`, `rocm.nix` — on-demand app plumbing and the ROCm toolchain
 
 ### `hardware/`
 
-- `audio/`, `cpu/`, `input/`, `io/`, `qmk/`, `udev-rules/`, `video/`, `webcam/`
+- `audio/`, `input/`, `io/`, `qmk/`, `udev-rules/`, `usb-automount/`, `video/`, `webcam/`
 
 ### `media/`
 
-- `audio/` — PipeWire (low-latency), MPD
+- `audio/` — MPD, aurora/DAW stack, speech tooling
 - `images/` — viewers, editors
-- `scripts/` — media processing scripts (not imported as module)
 
 ## Adding a module
 
@@ -87,6 +90,9 @@ User config management — `apps/`, `cli/`, `gui/`, `web/`, `sys/`, `fun/`.
   `default.nix`; a directory without one is skipped automatically, so data directories need no
   exclusion list. Single-file domains may skip the import entirely — there are no siblings to
   import.
+- **Two domains are never filtered out**: `core` (defines `lib.neg`) and `features` (declares
+  `config.features.*`). `flake/nixos.nix` pins them in `requiredDomains`, so a host's `domainFilter`
+  cannot drop them and fail later as a missing option.
 - **Data directories are skipped, not listed**: `user/nix-maid/apps` carries 30+ plugin/asset
   directories that have no `default.nix`; `neg.importDir` ignores them. Add an explicit `exclude`
   only for a regular `.nix` file that must not be imported (e.g. `alkano-aio.nix`,
@@ -99,7 +105,7 @@ User config management — `apps/`, `cli/`, `gui/`, `web/`, `sys/`, `fun/`.
 
 ## Feature flags
 
-Enable/disable domains per host:
+Enable/disable capabilities per host:
 
 ```nix
 features = {
@@ -110,5 +116,8 @@ features = {
 };
 ```
 
-Flags defined in `features/` (auto-imported). Each domain's config is gated by its feature flag via
-`lib.mkIf`.
+Flags are declared in `features/`, in the file named after the domain that owns the flag
+(`text.nix`, `llm.nix`, `secrets.nix`, …). Flags are capability clusters, not a 1:1 mirror of
+domains: `features.net` gates `system/net/`, `features.emulators` gates `emulators/` and is declared
+in `games.nix`. `misc.nix` holds the cross-cutting flags that have no domain (GPG, Trash cleanup). A
+module gates itself with `lib.mkIf (config.lib.neg.enabled "<flag>")`.
