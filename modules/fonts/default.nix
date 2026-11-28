@@ -8,9 +8,13 @@
 let
   guiEnabled = config.lib.neg.enabled "gui";
 
+  # The proportional build (nerd-font-prop) is deliberately not installed: it
+  # cost ~180 MiB for one GUI role. The browser and the launcher now name the
+  # mono family instead.
   iosevkaNerd = iosevkaNeg.nerd-font or pkgs.nerd-fonts.iosevka;
+  # Quasi is kept for the GUI role, but iosevka-neg currently builds it as an
+  # empty share/fonts/truetype directory, so it resolves to nothing today.
   iosevkaNerdQuasi = iosevkaNeg.nerd-font-quasi or iosevkaNerd;
-  iosevkaNerdProp = iosevkaNeg.nerd-font-prop or iosevkaNerd;
 
   # Outfit ships only as a variable TTF in the Google Fonts repo, hence the
   # local package (same pattern as alkano-aio in the gui domain).
@@ -20,7 +24,6 @@ let
     pkgs.pango # ensure fontconfig has Pango shaping libs for GTK
     iosevkaNerd # patched Iosevka Nerd Font for terminal/UI monospace
     iosevkaNerdQuasi # Iosevka Quasi (QP) for GUI readability
-    iosevkaNerdProp # Iosevka Proportional for GUI text
     outfit # Outfit geometric sans variable font (display/UI text)
   ];
 in

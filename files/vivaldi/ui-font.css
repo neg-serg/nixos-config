@@ -1,4 +1,4 @@
-/* Vivaldi browser chrome font — Iosevka Proportional everywhere (Vivaldi 8.x CSS mod).
+/* Vivaldi browser chrome font — Iosevka everywhere (Vivaldi 8.x CSS mod).
  * Loaded from the css_ui_mods_directory (see modules/user/nix-maid/web/vivaldi.nix).
  * Replaces the hardcoded Linux UI font-family in Vivaldi's common.css
  * (Cantarell / Noto Sans) across the whole browser chrome: toolbars, menus,
@@ -8,7 +8,7 @@
  * (its class selectors outrank this universal rule).
  */
 *, *:before, *:after {
-  font-family: "Iosevka Proportional" !important;
+  font-family: "Iosevka" !important;
   font-size: 14px !important;
   font-weight: 500 !important;
 }
