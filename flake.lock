@@ -875,11 +875,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1783227438,
-        "narHash": "sha256-5+6e9gDqN+XTn2pD4M03PWxZYFtCyl/NJdjbtJf81fk=",
+        "lastModified": 1795904071,
+        "narHash": "sha256-oBshWMa8FPcmWAy13XmNHazCiGVU0QASKV5po21L9Yg=",
         "owner": "neg-serg",
         "repo": "iosevka-neg",
-        "rev": "800b5c8310967b14a6b82486de832d922a3d5a57",
+        "rev": "86b14326dfc3766bc401d359f382a438d31a0e99",
         "type": "github"
       },
       "original": {
