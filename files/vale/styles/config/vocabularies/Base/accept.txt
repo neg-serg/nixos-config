@@ -240,6 +240,7 @@ isync
 kanata
 keymap
 keypress
+khal
 langmap
 lastModified
 latin
@@ -260,6 +261,7 @@ lspci
 macrobenchmarks
 madmom
 martty
+mbsync
 mdugens
 memoization
 memoized
@@ -282,6 +284,7 @@ neg's
 neomutt
 neovim
 neru
+nftables
 nightjob
 nixpkgs
 nlohmann
@@ -450,3 +453,4 @@ yazi
 ydotoold
 zellij
 zellij's
+zk

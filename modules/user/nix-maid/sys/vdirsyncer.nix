@@ -29,7 +29,7 @@ in
                 (config.sops.placeholder.vdirsyncer_google_client_id or "")
                 (config.sops.placeholder.vdirsyncer_google_client_secret or "")
               ]
-              (builtins.readFile (config.lib.neg.path "files/config/vdirsyncer/config"));
+              (builtins.readFile (config.lib.neg.path "files/vdirsyncer/config"));
           owner = "neg";
           mode = "0600";
         };

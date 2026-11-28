@@ -27,7 +27,7 @@ lib.mkIf cfg.enable {
     # gone until a manual restart — that is exactly what happened on 2026-10-13
     # when kanata fought ydotoold/vicinae for their virtual keyboards, five
     # restarts in four seconds. The device list is now fixed at the source
-    # (files/cli/kanata/kanata.kbd); this keeps a future crash self-healing.
+    # (files/hardware/kanata/kanata.kbd); this keeps a future crash self-healing.
     unitConfig = {
       StartLimitIntervalSec = 0;
     };

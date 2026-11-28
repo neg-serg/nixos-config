@@ -38,7 +38,7 @@ in
       (neg.mkHomeFiles {
         ".config/khal/config".text =
           builtins.replaceStrings [ "@TIMEZONE@" ] [ "${config.time.timeZone}" ]
-            (builtins.readFile (config.lib.neg.path "files/config/khal/config"));
+            (builtins.readFile (config.lib.neg.path "files/khal/config"));
       })
     ]
   );

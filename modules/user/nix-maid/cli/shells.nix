@@ -29,7 +29,7 @@ let
   );
 
   # --- Inputrc ---
-  inputrc = builtins.readFile (config.lib.neg.path "files/cli/inputrc");
+  inputrc = builtins.readFile (config.lib.neg.path "files/shell/inputrc");
 
   # --- Aliae Config ---
   aliaeConfig = import (config.lib.neg.path "lib/aliae.nix") {
