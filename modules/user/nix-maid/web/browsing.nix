@@ -53,7 +53,7 @@ in
       # Vivaldi CSS mod: hide tab bar + window control buttons (single-bar layout)
       ".config/vivaldi/css-mods/minimal-ui.css".source =
         config.lib.neg.live "files/vivaldi/minimal-ui.css";
-      # Vivaldi CSS mod: Iosevka Proportional across the whole browser chrome
+      # Vivaldi CSS mod: Iosevka across the whole browser chrome
       # (replaces the old /etc/vivaldi/custom-ui/ mechanism — see vivaldi.nix)
       ".config/vivaldi/css-mods/ui-font.css".source = config.lib.neg.live "files/vivaldi/ui-font.css";
       # Vivaldi new-tab page: MV3 extension (files/vivaldi-newtab) whose colours

@@ -104,10 +104,10 @@ in
         ];
 
         # Default font: Iosevka everywhere (matches system-wide fontconfig default)
-        "StandardFontFamily" = "Iosevka Proportional";
-        "SerifFontFamily" = "Iosevka Proportional";
-        "SansSerifFontFamily" = "Iosevka Proportional";
-        "FixedFontFamily" = "Iosevka Proportional";
+        "StandardFontFamily" = "Iosevka";
+        "SerifFontFamily" = "Iosevka";
+        "SansSerifFontFamily" = "Iosevka";
+        "FixedFontFamily" = "Iosevka";
         "DefaultFontSize" = 15;
         "DefaultFixedFontSize" = 13;
       };
@@ -120,10 +120,10 @@ in
     environment.etc."vivaldi/policies/managed/vivaldi-fonts.json" = {
       mode = "0444";
       text = builtins.toJSON {
-        StandardFontFamily = "Iosevka Proportional";
-        SerifFontFamily = "Iosevka Proportional";
-        SansSerifFontFamily = "Iosevka Proportional";
-        FixedFontFamily = "Iosevka Proportional";
+        StandardFontFamily = "Iosevka";
+        SerifFontFamily = "Iosevka";
+        SansSerifFontFamily = "Iosevka";
+        FixedFontFamily = "Iosevka";
         DefaultFontSize = 15;
         DefaultFixedFontSize = 13;
       };
@@ -167,7 +167,7 @@ in
     # Browser UI font override lives in the active CSS mods directory
     # (~/.config/vivaldi/css-mods/ui-font.css → files/vivaldi/ui-font.css,
     # symlinked in modules/user/nix-maid/web/browsing.nix). It sets
-    # Iosevka Proportional across the whole browser chrome (Vivaldi's common.css
+    # Iosevka across the whole browser chrome (Vivaldi's common.css
     # hardcodes Cantarell/Noto Sans for the Linux UI font; the * rule with
     # !important outranks it). Previously this was /etc/vivaldi/custom-ui/
     # (environment.etc, manual Settings activation) — but the oneshot below

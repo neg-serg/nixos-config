@@ -68,7 +68,7 @@ let
     };
 
     font.normal = {
-      family = "Iosevka Proportional Medium";
+      family = "Iosevka"; # mono family: the proportional build is not installed
       size = 12;
     };
     font.rendering = "qt";
