@@ -4,104 +4,28 @@
     extra-experimental-features = "pipe-operators";
   };
   inputs = {
-    # Dendritic pilot: `flake/devshells/` walks itself, so a new shell file needs
-    # no list entry. `vic/import-tree` is the pattern's walker — deps-free, no
-    # inputs of its own, MIT — pinned by flake.lock.
     import-tree.url = "github:vic/import-tree";
-    # Dendritic parts layer: every file under `flake/parts/` declares its
-    # outputs; flake-parts gives `flake.*`/`perSystem` their shape. Pinned to
-    # the rev the prototype was measured at.
     flake-parts.url = "github:hercules-ci/flake-parts/ea2630b7470978622c7689a1ff75d2b389175399";
-    # Determinate Nix 3.23.3 (determinate + nix-src share the release tag on
-    # purpose — the module installs the determinate-nixd binary that pairs with
-    # the nix build, so bump both together). Bumped from 3.21.7: on that rev
-    # packaging/everything.nix and src/perl/package.nix still used the deprecated
-    # `stdenv.isLinux`/`stdenv.isDarwin` attributes, which every rebuild printed
-    # as evaluation warnings; 3.23.3 uses hostPlatform and dropped the Perl
-    # bindings. Re-lock with `just update` or:
-    #   nix flake lock --update-input determinate --update-input nix-src
     determinate = {
       url = "github:DeterminateSystems/determinate/5f516660eb6faa93f5cb83ef493345967ca719ef";
       inputs.nix.follows = "nix-src";
-      # Determinate's own nixpkgs pins flakehub nixpkgs-weekly, which is
-      # unreachable from this host; follow the top-level nixpkgs input instead.
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-src = {
       url = "github:DeterminateSystems/nix-src/74d688aa7b83ee1894ac1881eb3421b4c3fe3677";
       inputs.nixpkgs.follows = "nixpkgs";
-      # nix-src's other nixpkgs inputs are test fixtures of Nix's own test
-      # suite (`nix flake check` upstream), not build inputs: nothing here runs
-      # them, so point them at the system pin too. The lock then carries no
-      # extra nixpkgs snapshots at all.
       inputs.nixpkgs-23-11.follows = "nixpkgs";
       inputs.nixpkgs-regression.follows = "nixpkgs";
     };
-    # Moved to nixos-unstable (2026-08) for newer Hyprland/color-mgmt
-    # (ICC + HDR). Deliberate, even though it re-locks nixpkgs: the pin from
-    # nixos-26.05 (commit e16f4269, which reverted the weekly experiment) had
-    # a stable Hyprland 0.55.4; unstable tracks 0.56+ with HDR/color-management
-    # and keeps the compositor ecosystem in sync. Re-align drift with:
-    #   nix flake lock --update-input nixpkgs
-    #
-    # Pinned to a concrete unstable HEAD rev because nix (in this repo/state)
-    # refuses to re-resolve the floating `nixos-unstable` ref from the lock's
-    # stale `nixos-25.11`/`nixos-26.05` originals (nix flake update/lock/
-    # --recreate-lock-file all leave it at the old rev). Bump this rev with
-    # `nix flake lock --update-input nixpkgs` once the ref resolution settles.
-    # The current rev is the published nixos-unstable channel release of
-    # 2026-11-21 (Hyprland 0.57.2, Herdr 0.9.5): a channel release keeps the
-    # closure substitutable from cache.nixos.org instead of building from
-    # source, and Herdr >= 0.9.2 is what enables native agent-session restore.
     nixpkgs.url = "github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f";
-
-    raise = {
-      url = "github:neg-serg/raise";
-      # Without follows the input pins its own nixpkgs, and every raise build
-      # carried a second toolchain into the system closure: glibc 2.40 (31 MiB)
-      # plus gcc-14.3-lib, libidn2, libunistring — 41 MiB reachable only through
-      # raise. Its naersk build works against the system nixpkgs.
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    raise = { url = "github:neg-serg/raise"; inputs.nixpkgs.follows = "nixpkgs"; };
     # tint — colouriser for CLI output, extracted to its own project
-    # (github:neg-serg/tint). It owns its packaging and tests; this flake only
-    # consumes the package, so the two copies cannot drift.
-    tint = {
-      url = "github:neg-serg/tint";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    tint = { url = "github:neg-serg/tint"; inputs.nixpkgs.follows = "nixpkgs"; };
     # tgchat-rs — Telegram chat access over a grammers user session, extracted
-    # to github:neg-serg/tgchat-rs, which owns its packaging, tests and CI.
-    tgchat-rs = {
-      url = "github:neg-serg/tgchat-rs";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # telegram-notify — the host's Telegram notification binaries and the
-    # assistant bot, extracted to github:neg-serg/telegram-notify. Only the
-    # source and the packaging moved: every path, chat id and secret location
-    # stays environment-driven, so the systemd units keep their contract.
-    telegram-notify = {
-      url = "github:neg-serg/telegram-notify";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # sing-box-proxy — the sing-box SOCKS proxy controller, extracted to
-    # github:neg-serg/sing-box-proxy. The crate owns its packaging; the host
-    # keeps the user unit, the secrets and the network feature flags.
-    sing-box-proxy = {
-      url = "github:neg-serg/sing-box-proxy";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # music-index-tools — build/query the MERT similarity index, extracted to
-    # github:neg-serg/music-index-tools, which owns the crate, its packaging,
-    # the README and the self-check; this flake only consumes the package, so
-    # the two copies cannot drift.
-
-    music-index-tools = {
-      url = "github:neg-serg/music-index-tools";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    tgchat-rs = { url = "github:neg-serg/tgchat-rs"; inputs.nixpkgs.follows = "nixpkgs"; };
+    telegram-notify = { url = "github:neg-serg/telegram-notify"; inputs.nixpkgs.follows = "nixpkgs"; };
+    sing-box-proxy = { url = "github:neg-serg/sing-box-proxy"; inputs.nixpkgs.follows = "nixpkgs"; };
+    music-index-tools = { url = "github:neg-serg/music-index-tools"; inputs.nixpkgs.follows = "nixpkgs"; };
 
     # music-ai-libs — the Python payloads behind the music-AI launchers
     # (embeddings, CLAP tagging, MTG heads, audio-flamingo-next, MOSS). The
@@ -121,12 +45,6 @@
     # keeps everything machine-specific — PipeWire/JACK routing, the RME HDSPe
     # and CamillaDSP graphs, the music-AI venvs, and renoise-redux (it needs the
     # licensed Renoise installers, which arrive as a local path input).
-    #
-    # Consumed as a live git checkout for now: `git+file:` pins the committed
-    # tree by revision, so an edit takes effect after a commit, with no
-    # `flake.lock` churn. (`path:` would hash the whole directory including
-    # `.git`, so every commit and every index write invalidates the lock.)
-    # Switches to `github:neg-serg/nixos-music` once the repository is pushed.
     nixos-music = {
       url = "git+file:///home/neg/src/nix/nixos-music";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -251,24 +169,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.wl.follows = "wl";
       inputs.rsmetrx.follows = "rsmetrx";
-      # The Rust packages moved to neg-pkgs keep the host's slim wrapper.
       inputs.rust-pkgs.follows = "rust-pkgs";
     };
-    # aurora — the player, its headphone-catalogue CLI and its plugins. The
-    # packaging (`nix/package.nix`, the shared runtime-lib list, the desktop
-    # entry and the icon) lives with the code in github:neg-serg/aurora; the
-    # host only calls it through `final.callPackage`, so the derivation keeps
-    # building against this flake's package set and `pkgs.neg.aurora` is
-    # unchanged. The repository owns the recipe, its `packages.default` and its
-    # `checks.build`; the host pins one revision like any other input.
+    # aurora — the player, its headphone-catalogue CLI and its plugins
     aurora = {
       url = "git+ssh://git@github.com/neg-serg/aurora";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # The plugins are the repository's own programs and its flake already
-    # exposes them as `packages.default`; the host still calls its
-    # `nix/package.nix` directly, the way it calls aurora's, so both builds
-    # follow this flake's package set.
     aurora-plugins = {
       url = "github:neg-serg/aurora-plugins";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -290,17 +197,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     pleamar-config = {
-      # The pleamar shell as its own flake: scene tree, worker crates, the
-      # nix-maid module and the greetd login layer. The input is a `git+file:`
-      # on the live checkout, NOT a `path:`: `path:` hashes the directory
-      # including `.git`, so any git command there (even a `git status` that
-      # refreshes the index) invalidated the narHash and broke evaluation. A git
-      # input pins the committed tree by revision; a new commit is picked up
-      # with `just pleamar-sync`.
-      #
-      # The deployed scene links stay live regardless: `liveRoot` (modules/user/
-      # nix-maid/gui/pleamar-config.nix) points at the checkout, so a scene edit
-      # applies without a rebuild and without touching the lock.
       url = "git+file:///home/neg/src/nix/pleamar-config";
       inputs.nixpkgs.follows = "nixpkgs";
     };
