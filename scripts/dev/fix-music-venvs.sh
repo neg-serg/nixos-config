@@ -21,6 +21,8 @@
 # Exit codes: 0 all good (or repaired), 1 something is still broken, 2 bad usage.
 set -euo pipefail
 
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+
 ROOT="/zero/ai/music-ai"
 MODE="fix"
 DRY_RUN=0
@@ -62,16 +64,6 @@ done
   exit 2
 }
 
-# "3.12.14" -> "3.12"; a bare "3.11" stays as is.
-short_version() {
-  local version="$1"
-  if [[ "$version" == *.*.* ]]; then
-    printf '%s\n' "${version%.*}"
-  else
-    printf '%s\n' "$version"
-  fi
-}
-
 # Interpreter for one venv: prefer the uv-managed build of the version the
 # venv was created with (it lives in $HOME, so nix GC cannot touch it), then
 # the system profile's python3.X.
@@ -92,16 +84,6 @@ find_interpreter() {
     return 0
   fi
   return 1
-}
-
-venv_version() {
-  local venv="$1" version
-  version=$(sed -n 's/^version_info *= *\([0-9.]*\).*/\1/p' "$venv/pyvenv.cfg" 2> /dev/null | head -1)
-  if [[ -z "$version" ]]; then
-    # Older venvs only record the interpreter path; fall back to its basename.
-    version=$(sed -n 's#^home *= *.*python\([0-9]\+\.[0-9]\+\).*#\1#p' "$venv/pyvenv.cfg" 2> /dev/null | head -1)
-  fi
-  printf '%s\n' "$version"
 }
 
 broken=0
@@ -132,11 +114,6 @@ for venv in "${venvs[@]}"; do
   fi
   version=$(venv_version "$venv")
   if [[ -z "$version" ]]; then
-    # Last resort: the dangling link still carries the version in its name.
-    # `|| true`: grep finds nothing on a missing link and pipefail would abort.
-    version=$(readlink "$venv/bin/python" 2> /dev/null | grep -o 'python3\.[0-9]*' | head -1 | sed 's/^python//' || true)
-  fi
-  if [[ -z "$version" ]]; then
     printf '%-16s SKIP  no version in pyvenv.cfg, cannot tell which python it wants\n' "$name"
     skipped=$((skipped + 1))
     continue
@@ -157,15 +134,7 @@ for venv in "${venvs[@]}"; do
       "$name" "$interpreter" "$venv" "$prefix"
     continue
   fi
-  ln -sfn "$interpreter" "$venv/bin/python"
-  ln -sfn python "$venv/bin/python3"
-  ln -sfn python "$venv/bin/python$(short_version "$version")"
-  # Pyvenv's `home` locates the stdlib: point it at the interpreter we use.
-  if grep -q '^home *=' "$venv/pyvenv.cfg"; then
-    sed -i "s#^home *= *.*#home = $prefix/bin#" "$venv/pyvenv.cfg"
-  else
-    printf 'home = %s/bin\n' "$prefix" >> "$venv/pyvenv.cfg"
-  fi
+  repair_venv "$venv" "$interpreter" "$(short_version "$version")"
   fixed=$((fixed + 1))
   printf '%-16s FIXED %s -> %s\n' "$name" "$version" "$interpreter"
 done

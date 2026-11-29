@@ -37,6 +37,8 @@
 # 2 bad usage.
 set -euo pipefail
 
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+
 DEFAULT_DIR="/zero/ai/music-ai/mtg-models"
 DIR="$DEFAULT_DIR"
 SET_NAME="core"
@@ -122,19 +124,6 @@ set_totals() {
     _total=$((_total + size))
     _count=$((_count + 1))
   done < <(manifest)
-}
-
-# Verify a file against the pinned size and sha256 (sha optional to skip).
-verify_file() {
-  local path="$1" want_size="$2" want_sha="$3" got_size got_sha
-  [[ -f "$path" ]] || return 1
-  got_size=$(stat -c %s -- "$path" 2> /dev/null) || return 1
-  [[ "$got_size" == "$want_size" ]] || return 1
-  if [[ -n "$want_sha" ]] && command -v sha256sum > /dev/null 2>&1; then
-    got_sha=$(sha256sum -- "$path" | cut -d' ' -f1)
-    [[ "$got_sha" == "$want_sha" ]] || return 1
-  fi
-  return 0
 }
 
 # Resolve --dir and refuse paths that cannot be a safe model directory.

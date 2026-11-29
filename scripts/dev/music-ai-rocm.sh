@@ -56,6 +56,8 @@ COMPANIONS=(torchaudio torchvision)
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd "$SCRIPT_DIR/../.." && pwd)
 
+. "$SCRIPT_DIR/lib.sh"
+
 usage() {
   awk 'NR > 1 && /^set -euo pipefail/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"
   exit "${1:-0}"
@@ -68,34 +70,10 @@ print_gpu_hint() {
   info "  the music-* wrappers supply PYTHONPATH/LD_LIBRARY_PATH/HF_HOME."
 }
 
-short_version() {
-  # "3.12.14" -> "3.12"; a bare "3.12" stays as is.
-  local version="$1"
-  if [[ "$version" == *.*.* ]]; then
-    printf '%s\n' "${version%.*}"
-  else
-    printf '%s\n' "$version"
-  fi
-}
-
 tag_version() {
   # "3.12" -> "312" for the wheel's cp tag.
   local short="$1"
   printf '%s\n' "${short//./}"
-}
-
-venv_version() {
-  local venv="$1" version
-  version=$(sed -n 's/^version_info *= *\([0-9][0-9.]*\).*/\1/p' "$venv/pyvenv.cfg" 2> /dev/null | head -1)
-  if [[ -z "$version" ]]; then
-    version=$(sed -n 's/^version *= *\([0-9][0-9.]*\).*/\1/p' "$venv/pyvenv.cfg" 2> /dev/null | head -1)
-  fi
-  if [[ -z "$version" ]]; then
-    # Older venvs only record the interpreter path; the dangling link still
-    # carries the version in its name.  `|| true` keeps pipefail from aborting.
-    version=$(readlink "$venv/bin/python" 2> /dev/null | grep -o 'python3\.[0-9]*' | head -1 | sed 's/^python//' || true)
-  fi
-  printf '%s\n' "$version"
 }
 
 venv_python_works() {
@@ -497,15 +475,7 @@ else
     # same repair scripts/dev/fix-music-venvs.sh applies).
     REPAIR_TARGET=$(readlink -f "$PY")
     info "== repairing $VENV/bin/python -> $REPAIR_TARGET"
-    ln -sfn "$REPAIR_TARGET" "$VENV/bin/python"
-    ln -sfn python "$VENV/bin/python3"
-    ln -sfn python "$VENV/bin/python$PY_SHORT"
-    prefix=$(dirname "$(dirname "$REPAIR_TARGET")")
-    if grep -q '^home *=' "$VENV/pyvenv.cfg"; then
-      sed -i "s#^home *= *.*#home = $prefix/bin#" "$VENV/pyvenv.cfg"
-    else
-      printf 'home = %s/bin\n' "$prefix" >> "$VENV/pyvenv.cfg"
-    fi
+    repair_venv "$VENV" "$REPAIR_TARGET" "$PY_SHORT"
     VENV_PY="$VENV/bin/python"
     if ! "$VENV_PY" -c 'import sys' 2> /dev/null; then
       echo "repaired interpreter does not start: $VENV_PY" >&2
