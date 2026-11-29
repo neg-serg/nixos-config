@@ -48,6 +48,8 @@ let
   # the chunk overlays define (elio/lazytail are defined below and
   # wrapped at their definition instead).
   rustSlim = inputs.rust-pkgs.lib.slim;
+  # Uniform crates keep their recipe in the identically named upstream directory.
+  callRustPkg = name: final.callPackage (inputs.rust-pkgs + "/${name}/package.nix") { };
   rustNegNames = [
     "aurora"
     "aurora-headphones"
@@ -157,8 +159,8 @@ slimChunks
         // (dev.neg or { })
         // (gui.neg or { })
         // {
-          game = final.callPackage (inputs.rust-pkgs + "/game/package.nix") { }; # Unified game launcher
-          dsh-patch = final.callPackage (inputs.rust-pkgs + "/dsh-patch/package.nix") { }; # count-asserted patcher for dsh bundles and profiles
+          game = callRustPkg "game"; # Unified game launcher
+          dsh-patch = callRustPkg "dsh-patch"; # count-asserted patcher for dsh bundles and profiles
           # The harness is the dsh-app repository's recipe
           # (github:neg-serg/dsh-app), built against this package set; the
           # patcher it runs lives in rust-pkgs and is passed in, so the
@@ -186,7 +188,7 @@ slimChunks
           renoise-redux = final.callPackage ./renoise-redux {
             renoiseSrc = inputs.renoise-src;
           }; # Renoise Redux VST3 plugin (licensed build)
-          questyle-ctl = final.callPackage (inputs.rust-pkgs + "/questyle-ctl/package.nix") { }; # USB/ALSA/PipeWire + vendor HID channel of the Questyle QCC dongle
+          questyle-ctl = callRustPkg "questyle-ctl"; # USB/ALSA/PipeWire + vendor HID channel of the Questyle QCC dongle
           pleamar-sysmon = final.callPackage ./pleamar-sysmon { }; # pleamar system monitor worker (procfs/sysfs, JSON lines)
           pleamar-weather = final.callPackage ./pleamar-weather { }; # pleamar weather worker (Open-Meteo/MET Norway/wttr.in, JSON lines)
           pleamar-kbdlayout = final.callPackage ./pleamar-kbdlayout { }; # pleamar keyboard-layout worker (hyprctl, JSON lines)
@@ -194,14 +196,12 @@ slimChunks
           pleamar-calendar = final.callPackage ./pleamar-calendar { }; # pleamar calendar worker (khal, holidays, production calendar, JSON lines)
           pleamar-picker = final.callPackage ./pleamar-picker { }; # picker scene commands (wallpaper still/apply, deck CLI)
           pleamar-harness = final.callPackage ./pleamar-harness { }; # pleamar developer harnesses (measure, describe-snap, smoke) as Rust binaries
-          local-bin-scripts = final.callPackage (inputs.rust-pkgs + "/local-bin-scripts/package.nix") { }; # Rust ports of the small local-bin helper scripts
-          local-bin-desktop = final.callPackage (inputs.rust-pkgs + "/local-bin-desktop/package.nix") { }; # Rust ports of the desktop/media local-bin helpers
-          local-bin-audio = final.callPackage (inputs.rust-pkgs + "/local-bin-audio/package.nix") { }; # Rust ports of the audio helpers (audio-diag, jam, sc-live, ...)
-          local-bin-misc = final.callPackage (inputs.rust-pkgs + "/local-bin-misc/package.nix") { }; # Rust ports of the last local-bin helpers (pb, any, v, pw-jack wrappers)
-          local-bin-zsh = final.callPackage (inputs.rust-pkgs + "/local-bin-zsh/package.nix") { }; # Rust ports of the last zsh helpers (iommu-info, music-rename, music-tui, pl, read_documents)
-          local-bin-zsh-extra = final.callPackage (
-            inputs.rust-pkgs + "/local-bin-zsh-extra/package.nix"
-          ) { }; # Rust ports of gh-issues-export, mpd_del_album, sx, sys-relief, vol, win-vm
+          local-bin-scripts = callRustPkg "local-bin-scripts"; # Rust ports of the small local-bin helper scripts
+          local-bin-desktop = callRustPkg "local-bin-desktop"; # Rust ports of the desktop/media local-bin helpers
+          local-bin-audio = callRustPkg "local-bin-audio"; # Rust ports of the audio helpers (audio-diag, jam, sc-live, ...)
+          local-bin-misc = callRustPkg "local-bin-misc"; # Rust ports of the last local-bin helpers (pb, any, v, pw-jack wrappers)
+          local-bin-zsh = callRustPkg "local-bin-zsh"; # Rust ports of the last zsh helpers (iommu-info, music-rename, music-tui, pl, read_documents)
+          local-bin-zsh-extra = callRustPkg "local-bin-zsh-extra"; # Rust ports of gh-issues-export, mpd_del_album, sx, sys-relief, vol, win-vm
           # Docling (~3.9 GiB with its layout/table models): PDF/DOCX → Markdown.
           # Deliberately outside the system closure — it lives in the `ai` devshell
           # and behind the `docling` flake app; pdf2md resolves `docling` from PATH.
@@ -222,21 +222,19 @@ slimChunks
               (_: {
                 ignoreCollisions = true;
               });
-          local-bin-system = final.callPackage (inputs.rust-pkgs + "/local-bin-system/package.nix") { }; # Rust ports of the system-level local-bin/bin helpers
-          wineapps = final.callPackage (inputs.rust-pkgs + "/wineapps/package.nix") { }; # declarative Wine app manager (list/install/uninstall/run)
-          renoise-osc = final.callPackage (inputs.rust-pkgs + "/renoise-osc/package.nix") { }; # OSC client for Renoise (remote Lua eval, device/transport control)
-          scratchpad-geometry = final.callPackage (
-            inputs.rust-pkgs + "/scratchpad-geometry/package.nix"
-          ) { }; # persist Hyprland scratchpad rects across show/hide
-          hypr-rearrange = final.callPackage (inputs.rust-pkgs + "/hypr-rearrange/package.nix") { }; # move windows to the workspaces the config routes them to
-          minibbs = final.callPackage (inputs.rust-pkgs + "/minibbs/package.nix") { }; # tiny BBS-style message board (SQLite + HTTP)
-          zalgo = final.callPackage (inputs.rust-pkgs + "/zalgo/package.nix") { }; # cursed-text generator (combining marks on stdin)
-          blizzard = final.callPackage (inputs.rust-pkgs + "/blizzard/package.nix") { }; # animated black-metal blizzard WebP generator (fastfetch logos)
-          music-apply-tags = final.callPackage (inputs.rust-pkgs + "/music-apply-tags/package.nix") { }; # write ML mood/style into audio tags (was scripts/dev/music-apply-tags.py)
-          vivaldi-prefs = final.callPackage (inputs.rust-pkgs + "/vivaldi-prefs/package.nix") { }; # re-assert managed Vivaldi preferences
+          local-bin-system = callRustPkg "local-bin-system"; # Rust ports of the system-level local-bin/bin helpers
+          wineapps = callRustPkg "wineapps"; # declarative Wine app manager (list/install/uninstall/run)
+          renoise-osc = callRustPkg "renoise-osc"; # OSC client for Renoise (remote Lua eval, device/transport control)
+          scratchpad-geometry = callRustPkg "scratchpad-geometry"; # persist Hyprland scratchpad rects across show/hide
+          hypr-rearrange = callRustPkg "hypr-rearrange"; # move windows to the workspaces the config routes them to
+          minibbs = callRustPkg "minibbs"; # tiny BBS-style message board (SQLite + HTTP)
+          zalgo = callRustPkg "zalgo"; # cursed-text generator (combining marks on stdin)
+          blizzard = callRustPkg "blizzard"; # animated black-metal blizzard WebP generator (fastfetch logos)
+          music-apply-tags = callRustPkg "music-apply-tags"; # write ML mood/style into audio tags (was scripts/dev/music-apply-tags.py)
+          vivaldi-prefs = callRustPkg "vivaldi-prefs"; # re-assert managed Vivaldi preferences
           wallpaper-palettes = final.callPackage ./wallpaper-palettes { }; # matugen schemes per wallpaper (picker cards)
-          local-bin-tools = final.callPackage (inputs.rust-pkgs + "/local-bin-tools/package.nix") { }; # small $PATH helpers (fetch-covers, gen-unbound-hosts, menu-search, ren, …)
-          swayimg-actions = final.callPackage (inputs.rust-pkgs + "/swayimg-actions/package.nix") { }; # rotate/move/copy/wallpaper/range actions for swayimg (Rust port of the local-bin helper)
+          local-bin-tools = callRustPkg "local-bin-tools"; # small $PATH helpers (fetch-covers, gen-unbound-hosts, menu-search, ren, …)
+          swayimg-actions = callRustPkg "swayimg-actions"; # rotate/move/copy/wallpaper/range actions for swayimg (Rust port of the local-bin helper)
         };
     in
     base
