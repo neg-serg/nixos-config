@@ -1,6 +1,0 @@
-[docs] Record the one headless example that still fails, and why
-
-`headless_search` is not stale: at 360 the strip draws six chips and the search
-chip answers a hit only from 380, so it is drawn and not tappable. The job's
-comment now names that one example instead of three, and docs/ci.md carries the
-measurement and says why the player suite stays last.
