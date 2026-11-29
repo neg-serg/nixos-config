@@ -32,7 +32,7 @@ let
 
 in
 {
-  config = lib.mkIf (cfg.enable or false) (
+  config = lib.mkIf cfg.enable (
     lib.mkMerge [
       {
         # 2. Systemd Service

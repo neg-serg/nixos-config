@@ -20,11 +20,11 @@ let
   ]);
 in
 {
-  config = lib.mkIf (cfg.core or true) {
+  config = lib.mkIf cfg.core {
     environment.systemPackages = [
       nvimHostEnv
     ]
-    ++ lib.optionals (cfg.tools or false) [ pkgs.python3Packages.python-lsp-server ];
+    ++ lib.optionals cfg.tools [ pkgs.python3Packages.python-lsp-server ];
     # Neovim's Python provider (programs.neovim.withPython3) ships pynvim only, so
     # remote plugins needing more (molten-nvim → jupyter_client) point Neovim at
     # this env instead: lua/plugins/integration/molten-nvim.lua reads the variable.
