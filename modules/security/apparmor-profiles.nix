@@ -277,6 +277,14 @@ in
       ".config/user-dirs.dirs"
     ];
     rules = ''
+      # The daemon opens /etc/mtab (a symlink to /proc/mounts, i.e. its own
+      # /proc/<pid>/mounts) through setmntent/getmntent to resolve the
+      # filesystem behind the download and incomplete dirs. AppArmor mediates
+      # the resolved path, so a rule for the /etc/mtab symlink alone would not
+      # cover it. Every unmatched access is logged while the profile is in
+      # complain mode, so a polling RPC client turned this into an ALLOWED
+      # line every ~10 s.
+      /proc/*/mounts r,
       # -g ~/.config/transmission-daemon: settings.json (rewritten by the
       # daemon), torrents/, resume/, stats.json. `lk` covers the flock on
       # settings.json and the resume files.
