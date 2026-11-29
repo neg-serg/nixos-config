@@ -31,17 +31,51 @@ let
   # a second binary so the rest of the stack stays on the stable build.
   llamaInkling = lib.getExe' pkgs.llama-cpp-inkling "llama-server";
 
+  # Static argv for a local llama.cpp backend. Model-specific switches stay in
+  # extraArgs; PORT is expanded by llama-swap's shell when it starts the model.
+  mkLocalCommand =
+    {
+      binary ? llamaVulkan,
+      model,
+      mmproj ? null,
+      context,
+      extraArgs ? "",
+    }:
+    lib.concatStringsSep " " (
+      [
+        binary
+        "--device"
+        "Vulkan0"
+        "-m"
+        "${modelDir}/${model}"
+      ]
+      ++ lib.optionals (mmproj != null) [
+        "--mmproj"
+        "${modelDir}/${mmproj}"
+      ]
+      ++ [
+        "--host"
+        "127.0.0.1"
+        "--port"
+        "\${PORT}"
+        "-c"
+        (toString context)
+        "-np"
+        "1"
+      ]
+      ++ lib.optional (extraArgs != "") extraArgs
+    );
+
   # Ornith-1.5-9B (MIT) — the same qwen35 family as the 27B, so the installed
   # llama.cpp already serves it. 5.4 GB of weights + 0.9 GB projector leave
   # room for a wide KV on the 16 GB card; 32k is the practical agent window.
   # Tool calls and vision ride the model's own chat template (--jinja).
-  ornith9b = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/ornith-9b/Ornith-1.5-9B-Q4_K_M.gguf \
-      --mmproj ${modelDir}/ornith-9b/mmproj-Ornith-1.5-9B-BF16.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 32768 -np 1 --flash-attn on --jinja
-  '';
+  ornith9b = mkLocalCommand {
+    model = "ornith-9b/Ornith-1.5-9B-Q4_K_M.gguf";
+    mmproj = "ornith-9b/mmproj-Ornith-1.5-9B-BF16.gguf";
+    context = 32768;
+    extraArgs = "--flash-attn on --jinja";
+  };
 
   # Inkling-2-Mini (Apache-2.0, 26.07B MoE, vision, 1M native window) — the
   # first tiers that run on `llamaInkling` rather than the stable build (see the
@@ -73,35 +107,32 @@ let
   # 0.9 default a one-line RU question spent 500 tokens thinking and returned an
   # empty `content`; at `low` the same question answers in ~450 tokens, a third
   # of them thinking.
-  inkling = ''
-    ${llamaInkling} --device Vulkan0 \
-      -m ${modelDir}/inkling-2-mini/Inkling-2-Mini-UD-IQ3_XXS.gguf \
-      --mmproj ${modelDir}/inkling-2-mini/mmproj-F16.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 32768 -np 1 --flash-attn on --fit off --jinja \
-      --reasoning-effort low
-  '';
+  inkling = mkLocalCommand {
+    binary = llamaInkling;
+    model = "inkling-2-mini/Inkling-2-Mini-UD-IQ3_XXS.gguf";
+    mmproj = "inkling-2-mini/mmproj-F16.gguf";
+    context = 32768;
+    extraArgs = "--flash-attn on --fit off --jinja --reasoning-effort low";
+  };
 
-  inklingQ3 = ''
-    ${llamaInkling} --device Vulkan0 \
-      -m ${modelDir}/inkling-2-mini/Inkling-2-Mini-UD-Q3_K_XL.gguf \
-      --mmproj ${modelDir}/inkling-2-mini/mmproj-F16.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 16384 -np 1 --flash-attn on --fit off --jinja \
-      --reasoning-effort low
-  '';
+  inklingQ3 = mkLocalCommand {
+    binary = llamaInkling;
+    model = "inkling-2-mini/Inkling-2-Mini-UD-Q3_K_XL.gguf";
+    mmproj = "inkling-2-mini/mmproj-F16.gguf";
+    context = 16384;
+    extraArgs = "--flash-attn on --fit off --jinja --reasoning-effort low";
+  };
 
   # PaddleOCR-VL-1.6 (0.47B, Apache-2.0) — document parsing: layout, tables,
   # formulas, handwritten scans. A specialized doc-VLM; a general vision model
   # loses structure. llama-server learned the paddleocr arch (#18825), and the
   # GGUF carries its chat template. One page fits 16k with room to spare.
-  ocr = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/ocr/PaddleOCR-VL-1.6-GGUF.gguf \
-      --mmproj ${modelDir}/ocr/PaddleOCR-VL-1.6-GGUF-mmproj.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 16384 -np 1 --flash-attn on --jinja
-  '';
+  ocr = mkLocalCommand {
+    model = "ocr/PaddleOCR-VL-1.6-GGUF.gguf";
+    mmproj = "ocr/PaddleOCR-VL-1.6-GGUF-mmproj.gguf";
+    context = 16384;
+    extraArgs = "--flash-attn on --jinja";
+  };
 
   # The two document-OCR engines measured against the removed tesseract on a
   # 2026-11-08 scan (Russian prose, a table, a formula, noise + 0.4° rotation):
@@ -109,30 +140,27 @@ let
   # 13/14 at 0.65% in ~13 s and emits tables as HTML. The 0.47B PaddleOCR-VL
   # above stays the 2 s path, so these two are for pages that have to be exact
   # and can wait. Both are Qwen2.5-VL-derived, 8k context is one page.
-  ocrOlm = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/ocr-test/allenai_olmOCR-2-7B-1025-Q6_K.gguf \
-      --mmproj ${modelDir}/ocr-test/mmproj-allenai_olmOCR-2-7B-1025-f16.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 8192 -np 1 --flash-attn on --jinja
-  '';
+  ocrOlm = mkLocalCommand {
+    model = "ocr-test/allenai_olmOCR-2-7B-1025-Q6_K.gguf";
+    mmproj = "ocr-test/mmproj-allenai_olmOCR-2-7B-1025-f16.gguf";
+    context = 8192;
+    extraArgs = "--flash-attn on --jinja";
+  };
 
-  ocrDots = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/ocr-test/dots.ocr-Q8_0.gguf \
-      --mmproj ${modelDir}/ocr-test/mmproj-dots.ocr-Q8_0.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 8192 -np 1 --flash-attn on --jinja
-  '';
+  ocrDots = mkLocalCommand {
+    model = "ocr-test/dots.ocr-Q8_0.gguf";
+    mmproj = "ocr-test/mmproj-dots.ocr-Q8_0.gguf";
+    context = 8192;
+    extraArgs = "--flash-attn on --jinja";
+  };
 
   # Qwen3-Embedding-0.6B (Apache-2.0) — retrieval embeddings. Qwen3 uses
   # last-token pooling, which the GGUF metadata does not set by itself.
-  embed = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/embed/Qwen3-Embedding-0.6B-Q8_0.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 8192 -np 1 --embeddings --pooling last
-  '';
+  embed = mkLocalCommand {
+    model = "embed/Qwen3-Embedding-0.6B-Q8_0.gguf";
+    context = 8192;
+    extraArgs = "--embeddings --pooling last";
+  };
 
   # OProver-8B (Apache-2.0) — Qwen3-8B continued-pretrained and RL'd on Lean 4
   # (the OProofs corpus). It is trained for the agentic loop: retrieve verified
@@ -143,13 +171,11 @@ let
   # fit 16 GB and would decode from RAM, so the 8B is the local pick. Thinking
   # is off: the prover answers with a whole proof, and the lean bench caps the
   # reply at 2000 tokens.
-  oprover = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/oprover/OProver-8B.Q6_K.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 32768 -np 1 --flash-attn on --fit off --jinja \
-      --cache-type-k q8_0 --cache-type-v q8_0 --reasoning off
-  '';
+  oprover = mkLocalCommand {
+    model = "oprover/OProver-8B.Q6_K.gguf";
+    context = 32768;
+    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 --reasoning off";
+  };
 
   # Qwen3.8-27B abliterated (IQ3_S, ~3.5 bpw) — the quality tier: dense 27B,
   # the highest bits-per-weight of anything served here. The image tier runs
@@ -176,13 +202,11 @@ let
   # halving the window buys only ~0.35 GiB — the image graph and the bf16
   # projector dominate. 16k still holds a dozen images, and the margin now
   # survives a browser tab.
-  qwen38 = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/abliterated/Qwen3.8-27B-abliterated-IQ3_S.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 32768 -np 1 --flash-attn on --fit off --reasoning off \
-      --cache-type-k q4_0 --cache-type-v q4_0 --jinja
-  '';
+  qwen38 = mkLocalCommand {
+    model = "abliterated/Qwen3.8-27B-abliterated-IQ3_S.gguf";
+    context = 32768;
+    extraArgs = "--flash-attn on --fit off --reasoning off --cache-type-k q4_0 --cache-type-v q4_0 --jinja";
+  };
 
   # The `vision` tier: same IQ3_S weights, plus the bf16 projector and a
   # smaller window (see the note above). Warm numbers on that screenshot:
@@ -191,14 +215,12 @@ let
   # neutral prompt, but refused the structured "list the table rows verbatim"
   # request outright — the 27B answered it. Abliteration thins refusals, it does not
   # remove them, so the bigger model owns the alias.
-  qwen38vision = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/abliterated/Qwen3.8-27B-abliterated-IQ3_S.gguf \
-      --mmproj ${modelDir}/abliterated/mmproj-qwen38-27b-bf16.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 16384 -np 1 --flash-attn on --fit off --reasoning off \
-      --cache-type-k q4_0 --cache-type-v q4_0 --jinja
-  '';
+  qwen38vision = mkLocalCommand {
+    model = "abliterated/Qwen3.8-27B-abliterated-IQ3_S.gguf";
+    mmproj = "abliterated/mmproj-qwen38-27b-bf16.gguf";
+    context = 16384;
+    extraArgs = "--flash-attn on --fit off --reasoning off --cache-type-k q4_0 --cache-type-v q4_0 --jinja";
+  };
 
   # Same tier, different quantizer: bartowski's IQ3_M of the orcarouter
   # uncensored Qwen3.8-27B (13.9 GB file, i.e. ~18% more bits than the IQ3_S
@@ -212,13 +234,11 @@ let
   #   llmctl bench chem --models qwen3.8-27b-abliterated,qwen3.8-27b-bartowski
   # `llmctl unload` before any llama-bench run: two models on the 16 GB card
   # break the numbers (see the qwen38 comment above).
-  qwen38bart = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/bartowski/orcarouter_Qwen3.8-27B-Uncensored-IQ3_M.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 16384 -np 1 --flash-attn on --fit off --reasoning off \
-      --cache-type-k q4_0 --cache-type-v q4_0 --jinja
-  '';
+  qwen38bart = mkLocalCommand {
+    model = "bartowski/orcarouter_Qwen3.8-27B-Uncensored-IQ3_M.gguf";
+    context = 16384;
+    extraArgs = "--flash-attn on --fit off --reasoning off --cache-type-k q4_0 --cache-type-v q4_0 --jinja";
+  };
 
   # Third quant of the same tier: unsloth's UD-IQ3_S of the *base* (aligned)
   # Qwen3.8-27B, 12.0 GB. This is the size-matched control for `qwen38`: same
@@ -228,13 +248,11 @@ let
   # is why the fleet does not serve it by default. 32k fits here, unlike the
   # bartowski slot above: measured 15.3 GiB with the desktop, i.e. the same
   # footprint as `qwen38` for a 1 GB larger file.
-  qwen38unsloth = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/unsloth/Qwen3.8-27B-UD-IQ3_S.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 32768 -np 1 --flash-attn on --fit off --reasoning off \
-      --cache-type-k q4_0 --cache-type-v q4_0 --jinja
-  '';
+  qwen38unsloth = mkLocalCommand {
+    model = "unsloth/Qwen3.8-27B-UD-IQ3_S.gguf";
+    context = 32768;
+    extraArgs = "--flash-attn on --fit off --reasoning off --cache-type-k q4_0 --cache-type-v q4_0 --jinja";
+  };
 
   # Two Kubernetes specialists, both Q8_0 and new to the fleet: ~0.7 GiB of
   # weights together plus ~0.65 GiB of q8_0 KV. A 0.5B and a 0.6B beat the
@@ -259,13 +277,11 @@ let
   # 32k is the native Qwen2.5 window (KV ~6 KB/token at q8_0, ~0.2 GiB);
   # measured 2026-11-08: +694 MiB of VRAM with the desktop open, 183-382 tok/s
   # decode, 2.0k tok/s prefill, cold start under 2 s.
-  k8s05 = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/k8s/k8s-Qwen2.5-0.5B-Instruct.Q8_0.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 32768 -np 1 --flash-attn on --fit off --jinja \
-      --cache-type-k q8_0 --cache-type-v q8_0
-  '';
+  k8s05 = mkLocalCommand {
+    model = "k8s/k8s-Qwen2.5-0.5B-Instruct.Q8_0.gguf";
+    context = 32768;
+    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
+  };
 
   # magos-k8s-0.6b (Apache-2.0) — Qwen3-0.6B with a full SFT stage (LoRA
   # merged) on ~24.5k kubehealth sessions, built as the local model behind
@@ -286,14 +302,11 @@ let
   # kubelet/kube-system nonsense; handed real evidence it names OOMKilled and
   # writes the fix. It needs a harness that feeds it the evidence and the tool
   # definitions — standalone, a 0.6B loses the thread.
-  magos = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/k8s/magos-k8s-0.6b-q8_0.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 8192 -np 1 --flash-attn on --fit off --jinja \
-      --cache-type-k q8_0 --cache-type-v q8_0 \
-      --reasoning-format deepseek
-  '';
+  magos = mkLocalCommand {
+    model = "k8s/magos-k8s-0.6b-q8_0.gguf";
+    context = 8192;
+    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 --reasoning-format deepseek";
+  };
 
   # Falcon-H1-3B-Instruct (TII, 3B, Falcon LLM license) — the small fast
   # general tier. Falcon-H1's hybrid is *parallel*, not alternating: every one
@@ -313,13 +326,11 @@ let
   # 8/13 (the whole phosphorus problem 0/5), and it
   # slipped 17x23 -> 431 at temperature 0. Use it
   # as the fast chat/rewrite tier, not as a reasoner.
-  falcon3b = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/falcon/Falcon-H1-3B-Instruct-Q8_0.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 65536 -np 1 --flash-attn on --fit off --jinja \
-      --cache-type-k q8_0 --cache-type-v q8_0
-  '';
+  falcon3b = mkLocalCommand {
+    model = "falcon/Falcon-H1-3B-Instruct-Q8_0.gguf";
+    context = 65536;
+    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
+  };
 
   # Falcon-H1R-7B (TII, Oct 2025) — the local reasoner: Falcon-H1-7B-Base
   # cold-started on long reasoning traces and RL'd with GRPO, so it writes a
@@ -345,14 +356,11 @@ let
   # 2000-token cap goes to thoughts, so no code arrives. So this is the local
   # tier that shows its work on easy-to-mid problems; hard ones belong to the
   # 27B quality tier or to Inkling.
-  falconH1r = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/falcon/Falcon-H1R-7B-Q6_K.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 65536 -np 1 --flash-attn on --fit off --jinja \
-      --cache-type-k q8_0 --cache-type-v q8_0 \
-      --reasoning-format deepseek
-  '';
+  falconH1r = mkLocalCommand {
+    model = "falcon/Falcon-H1R-7B-Q6_K.gguf";
+    context = 65536;
+    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 --reasoning-format deepseek";
+  };
 
   # Qwen3.8-4B (Apache-2.0) — the fast commit writer (opt-in). A
   # full-parameter distillation of the 180B Qwen3.8 teacher into the
@@ -369,13 +377,11 @@ let
   # `--reasoning off` is not cosmetic: the distill thinks by default (its
   # teacher's chain of thought), and a client that cannot read
   # `reasoning_content` would wait through thoughts it never sees.
-  qwen38small = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/commit/Qwen3.8-4B-Q4_K_M.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 16384 -np 1 --flash-attn on --fit off --reasoning off --jinja \
-      --cache-type-k q8_0 --cache-type-v q8_0
-  '';
+  qwen38small = mkLocalCommand {
+    model = "commit/Qwen3.8-4B-Q4_K_M.gguf";
+    context = 16384;
+    extraArgs = "--flash-attn on --fit off --reasoning off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
+  };
 
   # gpt-oss-20b (MXFP4, 21B total / 3.6B active) — the only MXFP4 model that
   # fits the 16 GB card. Q4_K_M keeps the MoE experts in MXFP4 and quantizes
@@ -384,14 +390,11 @@ let
   # burning the budget on reasoning. The model lost the FP planning bench in
   # the old abliterated build and returns as the fast MXFP4 tier, not as a
   # planner. Flags follow the removed 2026-11-05 slot (same file size, 12 GB).
-  gptOss20b = ''
-    ${llamaVulkan} --device Vulkan0 \
-      -m ${modelDir}/mxfp4/gpt-oss-20b-Q4_K_M.gguf \
-      --host 127.0.0.1 --port ''${PORT} \
-      -c 65536 -np 1 --flash-attn on --fit off --jinja \
-      --cache-type-k q8_0 --cache-type-v q8_0 -ub 1024 \
-      --reasoning-effort low
-  '';
+  gptOss20b = mkLocalCommand {
+    model = "mxfp4/gpt-oss-20b-Q4_K_M.gguf";
+    context = 65536;
+    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 -ub 1024 --reasoning-effort low";
+  };
 
   # Slot rows for `settings.models`. A local tier is just its command (plus an
   # optional ttl); a remote tier adds the ssh stop command and the proxy
