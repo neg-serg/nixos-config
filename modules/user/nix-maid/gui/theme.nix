@@ -3,7 +3,6 @@
   lib,
   config,
   neg,
-  iosevkaNeg,
   ...
 }:
 let
@@ -115,7 +114,7 @@ in
           gsettingsProfileSchemas # desktop schemas on the profile's XDG_DATA_DIRS
           pkgs.gsettings-desktop-schemas # org.gnome.desktop.interface schemas (dconf + libadwaita dark mode)
           pkgs.kora-icon-theme # flat icon theme
-          iosevkaNeg.nerd-font
+          pkgs.neg.iosevka-neg.nerd-font # custom Iosevka Nerd Font for UI monospace
         ];
 
         # `gsettingsProfileSchemas` puts its compiled database at this prefix,

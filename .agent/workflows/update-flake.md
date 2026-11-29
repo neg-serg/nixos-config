@@ -25,7 +25,7 @@ deploys the commit on its next tick once the tree is clean.
 
 ```bash
 just bump-own              # seven light inputs; commit when the eval passes
-just bump-own --all        # also aurora and iosevka-neg (long rebuilds)
+just bump-own --all        # also aurora (long Rust/Vulkan rebuild)
 just bump-own --no-commit  # leave flake.lock modified for review
 ```
 

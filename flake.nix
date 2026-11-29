@@ -156,10 +156,6 @@
       flake = false;
     };
 
-    iosevka-neg = {
-      url = "github:neg-serg/iosevka-neg";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     lusty = {
       url = "github:neg-serg/lusty";
       inputs.nixpkgs.follows = "nixpkgs";

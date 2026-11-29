@@ -76,13 +76,6 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   makes pleamar the session's shell; the theme pipeline that feeds its palette is
   `packages/pleamar-theme`.
 
-## Extra Arguments (flake extraSpecialArgs)
-
-These are passed from `flake/nixos.nix` (`mkSpecialArgs`) into modules for convenience (camelCase):
-
-- `iosevkaNeg` — system package set from the custom Iosevka flake input. Used in
-  `modules/fonts/default.nix` and `modules/user/nix-maid/gui/theme.nix`.
-
 ## Ready-Made Configurations
 
 - Full: `nix build .#nixosConfigurations.trantor.config.system.build.toplevel`
