@@ -7,6 +7,7 @@ Attrpaths
 Autolearn
 Avahi
 Bazel
+Beattie
 Bergsma's
 Blazingly
 Ceno
@@ -41,6 +42,7 @@ Inno
 Iosevka
 Justfile
 Keybind
+Keycodes
 Klink
 Koito
 Landlock
@@ -241,8 +243,13 @@ inputrc
 inserter
 isync
 kanata
+keycaps
+keycode
+keycodes
 keymap
 keypress
+keysym
+keysyms
 khal
 kmscon
 langmap
@@ -395,6 +402,7 @@ submaps
 substituter
 subwoofer
 sudo's
+supersets
 surfingkeys
 swapfile
 swayimg
