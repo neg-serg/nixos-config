@@ -2,7 +2,6 @@
   lib,
   config,
   pkgs,
-  iosevkaNeg,
   ...
 }:
 let
@@ -13,11 +12,11 @@ let
   # browser and the launcher name "Iosevka Quasi" instead.
   # cost ~180 MiB for one GUI role. The browser and the launcher now name the
   # mono family instead.
-  iosevkaNerd = iosevkaNeg.nerd-font or pkgs.nerd-fonts.iosevka;
+  iosevkaNerd = pkgs.neg.iosevka-neg.nerd-font or pkgs.nerd-fonts.iosevka;
   # Quasi (QP) is the GUI face: patched with --single-width-glyphs, family
   # "Iosevka Quasi" (plus the "Iosevka Quasi Medium" alias Qt apps use).
   # empty share/fonts/truetype directory, so it resolves to nothing today.
-  iosevkaNerdQuasi = iosevkaNeg.nerd-font-quasi or iosevkaNerd;
+  iosevkaNerdQuasi = pkgs.neg.iosevka-neg.nerd-font-quasi or iosevkaNerd;
 
   # Outfit ships only as a variable TTF in the Google Fonts repo, hence the
   # local package (same pattern as alkano-aio in the gui domain).

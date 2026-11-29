@@ -28,6 +28,9 @@ Guidelines
   `final.callPackage (inputs.llm-proxy + "/package.nix")` to keep the `pkgs.neg.llm-proxy` name.
   `llmctl` deliberately stays in the tree: it is this host's fleet controller (unit inspection, the
   `/etc/nixos` commit helper, the measured model catalog), not a portable tool.
+- The custom Iosevka builds and their private build plan live in `github:neg-serg/nixos-pkgs` (live
+  checkout `~/src/nix/nixos-pkgs`), exposed as `pkgs.neg.iosevka-neg.<variant>`. Do not restore a
+  separate `iosevka-neg` flake input or module argument.
 - The Nix builds are no longer packaged here either: `nix-eval-patched` (upstream Nix plus the
   evaluation-speedup patch stack) and `nix-det-pgo` (Determinate Nix rebuilt with PGO) live in
   `github:neg-serg/nix-optimized` (live checkout `~/src/nix/nix-optimized`).

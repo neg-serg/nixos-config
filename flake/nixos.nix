@@ -10,7 +10,6 @@ let
   inherit (nixpkgs) lib;
   hostsDir = ../hosts;
 
-  linuxSystem = "x86_64-linux";
   locale = "en_US.UTF-8";
   timeZone = "Europe/Moscow";
 
@@ -67,8 +66,6 @@ let
       inputs
       filteredSource
       ;
-    iosevkaNeg = inputs.iosevka-neg.packages.${linuxSystem};
-
     # Repo root as a real path literal (not a string): used by
     # config.lib.neg.path to copy individual repo files into the store with
     # proper closure dependencies.

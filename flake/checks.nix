@@ -22,8 +22,8 @@ let
 
   # Module arguments for the evalModules-based checks, built by the same
   # function the real hosts use (flake/nixos.nix mkSpecialArgs). The previous
-  # hand-kept copy had drifted: no `opts`, `iosevkaNeg = { }` and a raw `self`
-  # as `filteredSource`. `pkgs` is added here because lib.evalModules, unlike
+  # hand-kept copy had drifted: no `opts` and a raw `self` as `filteredSource`.
+  # `pkgs` is added here because lib.evalModules, unlike
   # lib.nixosSystem, does not inject it.
   mkStubArgs =
     domainFilter:

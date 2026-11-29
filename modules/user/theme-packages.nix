@@ -1,11 +1,10 @@
 {
   lib,
   pkgs,
-  iosevkaNeg,
   ...
 }:
 let
-  iosevkaFont = iosevkaNeg.nerd-font or pkgs.nerd-fonts.iosevka; # fallback iosevka font
+  iosevkaFont = pkgs.neg.iosevka-neg.nerd-font or pkgs.nerd-fonts.iosevka; # fallback iosevka font
   packages = [
     iosevkaFont # patched Iosevka Nerd Font for UI monospace
     pkgs.kdePackages.qtstyleplugin-kvantum # Qt6 Kvantum bridge for theme consistency
