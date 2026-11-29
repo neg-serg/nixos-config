@@ -26,6 +26,8 @@
 # Exit codes: 0 ok, 1 download failed or the file is missing, 2 bad usage.
 set -euo pipefail
 
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+
 DEFAULT_DIR="/zero/ai/music-ai/audio-cpp"
 FILE="audio-flamingo-next-q8_0.gguf"
 SIZE=9312869120
@@ -74,7 +76,9 @@ case "$DIR" in
     exit 2
     ;;
 esac
-mkdir -p "$DIR" 2> /dev/null || true
+if [[ "$MODE" == "apply" ]]; then
+  mkdir -p "$DIR" 2> /dev/null || true
+fi
 if [[ -d "$DIR" ]]; then
   RESOLVED="$(cd "$DIR" && pwd -P)"
   [[ "$RESOLVED" == "/" ]] && {
@@ -86,11 +90,7 @@ fi
 TARGET="$DIR/$FILE"
 
 verify() {
-  [[ -f "$TARGET" ]] || return 1
-  local size
-  size="$(stat -c %s "$TARGET")"
-  [[ "$size" == "$SIZE" ]] || return 1
-  [[ "$(sha256sum "$TARGET" | cut -d' ' -f1)" == "$SHA256" ]]
+  verify_file "$TARGET" "$SIZE" "$SHA256"
 }
 
 case "$MODE" in
