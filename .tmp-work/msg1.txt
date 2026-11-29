@@ -1,0 +1,13 @@
+[mobile] Make two headless examples say what the code says now
+
+`headless_server` looked for the Russian translation of the connecting state;
+the body's words are a catalog key, and the frame draws whatever language the
+reader chose, so the example now asks the catalog. `headless_back` still walked
+the picker ladder with `back`, which answers one press home for any tab that is
+not the queue — the ladder is `up` — and it compared the footer's label with a
+Russian word instead of the key the model returns. Marks also have an owner now
+(`begin` names the list and its revision).
+
+Both pass; `headless_search` still fails at 360 and that is a real finding, not
+a stale expectation: the search chip is in the composed tree at 360 and answers
+a hit only from 380 (see docs/ci.md).
