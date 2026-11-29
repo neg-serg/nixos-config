@@ -62,7 +62,8 @@ in
           # silently stops caching.
           CCACHE_DIR = "/cache/user";
           CCACHE_COMPRESS = "1";
-          CCACHE_MAXSIZE = "50G";
+          # 40G here and 40G for sccache fit the 100G tank/cache quota with room to spare.
+          CCACHE_MAXSIZE = "40G";
           CMAKE_C_COMPILER_LAUNCHER = "ccache";
           CMAKE_CXX_COMPILER_LAUNCHER = "ccache";
 
@@ -77,12 +78,19 @@ in
           # incremental off globally would buy nothing and cost the fast edit loop;
           # projects that want the workspace crates cached too set
           # `[profile.dev] incremental = false` in their own Cargo.toml.
-          RUSTC_WRAPPER = "sccache"; # routes every rustc call through the cache
+          # Every rustc call goes through the cache. The server is the user unit in
+          # sys/user-services/sccache.nix, not one a client spawns: a server started
+          # from a sandboxed session cannot write the cargo target dirs, so the cache
+          # silently stops growing while still reporting hits from stale entries
+          # (2026-11-29: 1506 compilations and 1506 write errors). The client uses the
+          # default 127.0.0.1:4226, which that unit owns.
+          RUSTC_WRAPPER = "sccache";
           # The local daemon exits after 600 s idle by default, so the first build
           # after a pause pays a server start; 0 keeps it resident (sccache docs).
           SCCACHE_IDLE_TIMEOUT = "0";
           SCCACHE_DIR = "/cache/sccache";
-          SCCACHE_CACHE_SIZE = "50G";
+          # tank/cache is a 100G dataset shared with ccache (40G there); both caps fit.
+          SCCACHE_CACHE_SIZE = "40G";
 
           # Haskell
           GHCUP_USE_XDG_DIRS = "1";
