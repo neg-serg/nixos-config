@@ -17,7 +17,7 @@
       inputs.nixpkgs-23-11.follows = "nixpkgs";
       inputs.nixpkgs-regression.follows = "nixpkgs";
     };
-    nixpkgs.url = "github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f";
+    nixpkgs.url = "github:NixOS/nixpkgs/113c61690ba6e41a3ad5d24e97c0e34f87667543";
     raise = { url = "github:neg-serg/raise"; inputs.nixpkgs.follows = "nixpkgs"; };
     # tint — colouriser for CLI output, extracted to its own project
     tint = { url = "github:neg-serg/tint"; inputs.nixpkgs.follows = "nixpkgs"; };
