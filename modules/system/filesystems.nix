@@ -134,32 +134,35 @@ in
     serviceConfig.RemainAfterExit = true;
     path = [ pkgs.zfs ]; # ZFS filesystem utilities
     script = ''
-      if mountpoint -q /cache; then
-        exit 0
-      fi
-      if ! zfs list tank/cache >/dev/null 2>&1; then
-        # A plain directory on the root dataset cannot be covered by a mount unless it
-        # is empty. Rather than deleting what is there, move it aside once and say so:
-        # the caches rebuild themselves, but a silent rm on a path we do not own would
-        # not be recoverable if /cache ever meant something else.
-        if [ -n "$(ls -A /cache 2>/dev/null)" ]; then
-          mv /cache "/cache.pre-dataset.$(date +%s)"
+      # The properties are applied on every activation, not only when the dataset is created:
+      # a quota or compression change in this file would otherwise never reach a dataset that is
+      # already mounted (the unit also runs when its own definition changes).
+      if ! mountpoint -q /cache; then
+        if ! zfs list tank/cache >/dev/null 2>&1; then
+          # A plain directory on the root dataset cannot be covered by a mount unless it
+          # is empty. Rather than deleting what is there, move it aside once and say so:
+          # the caches rebuild themselves, but a silent rm on a path we do not own would
+          # not be recoverable if /cache ever meant something else.
+          if [ -n "$(ls -A /cache 2>/dev/null)" ]; then
+            mv /cache "/cache.pre-dataset.$(date +%s)"
+          fi
+          mkdir -p /cache
+          zfs create -o mountpoint=/cache tank/cache
         fi
-        mkdir -p /cache
-        zfs create -o mountpoint=/cache tank/cache
+        zfs mount tank/cache 2>/dev/null || true
       fi
       zfs set compression=zstd tank/cache
       zfs set recordsize=128K tank/cache
       zfs set atime=off tank/cache
       zfs set sync=disabled tank/cache
       zfs set primarycache=all tank/cache
-      zfs set quota=50G tank/cache
-      zfs mount tank/cache 2>/dev/null || true
-      # tmpfiles creates /cache/nix, /cache/user and /cache/sccache during
-      # activation, which runs before this unit and therefore lands inside the
-      # directory the dataset later covers — after the mount those dirs are
-      # gone. Create them here, after the mount, so the compiler caches have
-      # somewhere to write on the first boot.
+      # 100G: sccache keeps 40G and ccache 40G (dev.nix), so the two caps sum with room to
+      # spare and each cache evicts its own oldest entries instead of the dataset filling up.
+      zfs set quota=100G tank/cache
+      # tmpfiles creates /cache/nix, /cache/user and /cache/sccache during activation,
+      # which runs before this unit and therefore lands inside the directory the dataset
+      # later covers — after the mount those dirs are gone. Create them here, after the
+      # mount, so the compiler caches have somewhere to write on the first boot.
       install -d -o root -g nixbld -m 0775 /cache/nix
       install -d -o neg -g users -m 0755 /cache/user
       install -d -o neg -g users -m 0700 /cache/sccache
