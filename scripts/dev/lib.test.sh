@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # pmap_ok/pmap_failed are set by pmap in lib.sh
-# Self-test for scripts/dev/lib.sh — pmap only, the helper the gates fan out
-# with. Not wired into `lint` (it tests the harness, not the repo); run it
-# after touching pmap:
+# Self-test for scripts/dev/lib.sh. It runs through the flake `lib-self-test`
+# check and can also be run directly after touching a shared helper:
 #
 #   bash scripts/dev/lib.test.sh
 #
@@ -15,7 +14,10 @@
 #      work really happens concurrently (more than one item overlaps);
 #   4. NUL-separated input survives names with spaces, which is why the gates
 #      feed file lists with -0;
-#   5. an empty list is a clean no-op, not a failed batch.
+#   5. an empty list is a clean no-op, not a failed batch;
+#   6. every supported pyvenv.cfg/version-link shape recovers the right version;
+#   7. repair_venv updates all interpreter links and the stdlib home;
+#   8. verify_file checks both size and SHA-256 without a silent fallback.
 #
 # No `set -e` on purpose: case 2 runs a batch that fails, and the test has to
 # read that status instead of dying on it.
@@ -102,4 +104,62 @@ pmap -j 2 -- show_one < <(printf '') > /dev/null
 ck "empty input returns 0" [ "$?" -eq 0 ]
 ck "counts stay 0" [ "$pmap_ok" -eq 0 -a "$pmap_failed" -eq 0 ]
 
-summary "pmap self-test"
+echo "6. Python version recovery accepts every supported fixture"
+ck "patch version becomes major.minor" [ "$(short_version 3.12.14)" = "3.12" ]
+ck "major.minor stays unchanged" [ "$(short_version 3.12)" = "3.12" ]
+
+mkdir -p "$TMP/venv-current/bin"
+printf 'version_info = 3.12.14\nversion = 3.11.9\nhome = /old/python3.10/bin\n' > "$TMP/venv-current/pyvenv.cfg"
+ck "version_info has priority" [ "$(venv_version "$TMP/venv-current")" = "3.12.14" ]
+
+mkdir -p "$TMP/venv-version/bin"
+printf 'version = 3.11.9\n' > "$TMP/venv-version/pyvenv.cfg"
+ck "plain version is accepted" [ "$(venv_version "$TMP/venv-version")" = "3.11.9" ]
+
+mkdir -p "$TMP/venv-home/bin"
+printf 'home = /old/python3.10.12/bin\n' > "$TMP/venv-home/pyvenv.cfg"
+ck "legacy home records major.minor" [ "$(venv_version "$TMP/venv-home")" = "3.10" ]
+
+mkdir -p "$TMP/venv-link/bin"
+: > "$TMP/venv-link/pyvenv.cfg"
+ln -s /nix/store/gone/bin/python3.13 "$TMP/venv-link/bin/python"
+ck "dangling link is the last fallback" [ "$(venv_version "$TMP/venv-link")" = "3.13" ]
+
+mkdir -p "$TMP/venv-empty/bin"
+: > "$TMP/venv-empty/pyvenv.cfg"
+ck "unknown version stays empty" [ -z "$(venv_version "$TMP/venv-empty")" ]
+
+echo "7. repair_venv updates links and pyvenv.cfg"
+mkdir -p "$TMP/repair/bin" "$TMP/python/bin"
+printf 'home = /old/bin\n' > "$TMP/repair/pyvenv.cfg"
+: > "$TMP/python/bin/python3.12"
+repair_venv "$TMP/repair" "$TMP/python/bin/python3.12" 3.12
+ck "python points at the selected interpreter" [ "$(readlink "$TMP/repair/bin/python")" = "$TMP/python/bin/python3.12" ]
+ck "python3 uses the local trampoline" [ "$(readlink "$TMP/repair/bin/python3")" = "python" ]
+ck "versioned python uses the local trampoline" [ "$(readlink "$TMP/repair/bin/python3.12")" = "python" ]
+ck "existing home is replaced" [ "$(head -n 1 "$TMP/repair/pyvenv.cfg")" = "home = $TMP/python/bin" ]
+
+mkdir -p "$TMP/repair-append/bin"
+printf 'version = 3.12.14\n' > "$TMP/repair-append/pyvenv.cfg"
+repair_venv "$TMP/repair-append" "$TMP/python/bin/python3.12" 3.12
+ck "missing home is appended" [ "$(tail -n 1 "$TMP/repair-append/pyvenv.cfg")" = "home = $TMP/python/bin" ]
+
+echo "8. verify_file enforces size and requested SHA-256"
+printf bad > "$TMP/model"
+model_sha=$(sha256sum -- "$TMP/model" | cut -d' ' -f1)
+zeros=0000000000000000000000000000000000000000000000000000000000000000
+ck "matching size and SHA-256 pass" verify_file "$TMP/model" 3 "$model_sha"
+verify_file "$TMP/model" 3 "$zeros"
+assert_fails "$?" "same-size content with the wrong SHA-256 fails"
+verify_file "$TMP/model" 4 "$model_sha"
+assert_fails "$?" "wrong size fails before hashing"
+mkdir "$TMP/no-sha"
+ln -s "$(command -v stat)" "$TMP/no-sha/stat"
+(
+  # shellcheck disable=SC2123 # Isolate PATH so sha256sum is genuinely absent.
+  PATH="$TMP/no-sha"
+  verify_file "$TMP/model" 3 "$zeros"
+)
+assert_fails "$?" "missing sha256sum cannot skip a requested hash"
+
+summary "lib.sh self-test"
