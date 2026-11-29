@@ -34,6 +34,10 @@ in
       # `--start-server` detaches: the unit is running once that call returns, and the daemon stays
       # in the unit's cgroup, so emptying it is what triggers the restart.
       Type = "forking";
+      # A client may have grabbed the address first — the runner's first job, or a server started
+      # before this unit existed — and then `--start-server` refuses to bind. Stop it so this unit,
+      # the one that survives and is not sandboxed, owns the address; `-`: nothing to stop is fine.
+      ExecStartPre = "-${pkgs.sccache}/bin/sccache --stop-server";
       ExecStart = "${pkgs.sccache}/bin/sccache --start-server";
       # `-`: a server that is already gone (a crash, or the client's own restart) is not a stop
       # failure, it is the state this unit wants.
