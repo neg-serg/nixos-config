@@ -24,7 +24,7 @@ let
     )
   );
 in
-lib.mkIf (cfg.enable or false) (
+lib.mkIf cfg.enable (
   lib.mkMerge [
     {
       environment.systemPackages = [

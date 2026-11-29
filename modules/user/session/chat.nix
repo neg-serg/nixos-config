@@ -5,7 +5,7 @@
   ...
 }:
 let
-  cfg = config.features.web.chat or { };
+  cfg = config.features.web.chat;
   proxyEnabled = config.lib.neg.enabled "net.proxy";
 
   # On-demand launchers: the Telegram and tdl closures stay out of the system
@@ -24,7 +24,7 @@ let
     attr = "telegram-desktop-proxy";
   };
 in
-lib.mkIf (cfg.enable or true) {
+lib.mkIf cfg.enable {
   environment.systemPackages = [
     # Telegram CLI downloader/uploader, built on first call like the GUI.
     (onDemand {
