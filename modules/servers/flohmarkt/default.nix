@@ -156,7 +156,9 @@ in
     # The board is not needed for a login: CouchDB plus the initdb bootstrap sat
     # on the critical path to graphical.target (~3 s: initdb alone waits up to
     # 2.5 s for CouchDB), so the three units move behind post-boot.target
-    # (modules/system/systemd/post-boot.nix). They still pull each other in.
+    # (modules/system/systemd/post-boot.nix). That target starts from a timer
+    # after boot now, so nothing in the boot transaction waits for them. They
+    # still pull each other in.
     systemd.services = {
       "podman-flohmarkt-couchdb".wantedBy = lib.mkForce [ "post-boot.target" ];
       podman-flohmarkt.wantedBy = lib.mkForce [ "post-boot.target" ];
