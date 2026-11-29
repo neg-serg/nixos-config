@@ -10,18 +10,30 @@ let
   };
 in
 {
-  # Define a target for non-critical background services that can start after desktop is up.
+  # Non-critical background services, started once the boot is over.
+  #
+  # Do NOT pull this target in from multi-user.target/graphical.target: a unit
+  # that a target wants is implicitly ordered *before* that target, so every
+  # "deferred" service would gate the boot again. Measured 2026-11-29: the
+  # flohmarkt bootstrap alone held multi-user.target at 9.6 s. The timer starts
+  # the target after boot instead, and nothing in the boot transaction waits
+  # for it. OnBootSec counts from the boot, so a headless host needs no
+  # graphical.target either.
+  #
+  # The timer is not called post-boot.timer on purpose: nixpkgs ships a
+  # post-boot.service (powerManagement.bootCommands) that such a name would
+  # conventionally belong to, and it has nothing to do with this target.
+  systemd.timers.post-boot-deferred = {
+    description = "Start post-boot background services once the boot is over";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      Unit = "post-boot.target";
+      OnBootSec = "10s";
+    };
+  };
+
   systemd.targets.post-boot = {
     description = "Post-boot background services";
-    # Have graphical.target pull this target in; do NOT set After=graphical.target here,
-    # otherwise graphical.target → post-boot.target and post-boot.target → After=graphical.target
-    # creates an ordering cycle. Individual services added to post-boot are ordered After=graphical.target.
-    # Also pull in post-boot on headless systems where multi-user.target is the default.
-    # This ensures deferred services run even without a graphical session.
-    wantedBy = [
-      "graphical.target"
-      "multi-user.target"
-    ]; # reached with graphical or headless boot
   };
 
   # Defer heavier services to post-boot when enabled.
@@ -38,18 +50,17 @@ in
     # Ollama model server
     ollama = lib.mkIf (config.services.ollama.enable or false) (mkPostBoot "ollama");
 
-    # Local DNS stack
-    unbound = lib.mkIf (config.services.unbound.enable or false) (mkPostBoot "unbound");
-    adguardhome = lib.mkIf (config.services.adguardhome.enable or false) (
-      (mkPostBoot "adguardhome")
-      // {
-        # Ensure DNS chain is ready before AdGuard binds on 53
-        after =
-          lib.optional (config.services.unbound.enable or false) "unbound.service"
-          ++ lib.optional (config.services.resolved.enable or false) "systemd-resolved.service";
-        wants = lib.optional (config.services.unbound.enable or false) "unbound.service";
-      }
-    );
+    # The local DNS stack stays on the boot path: the resolver has to answer
+    # before anything that comes up with the network, so it is not deferred.
+    # Without the post-boot override the upstream unit keeps its own
+    # multi-user.target (and, for unbound, nss-lookup.target) install rules.
+    adguardhome = lib.mkIf (config.services.adguardhome.enable or false) {
+      # Ensure DNS chain is ready before AdGuard binds on 53
+      after =
+        lib.optional (config.services.unbound.enable or false) "unbound.service"
+        ++ lib.optional (config.services.resolved.enable or false) "systemd-resolved.service";
+      wants = lib.optional (config.services.unbound.enable or false) "unbound.service";
+    };
 
   };
 }

@@ -71,6 +71,13 @@ in
         CPUWeight = 200;
         IOWeight = 200;
         LimitNOFILE = 1048576;
+        # The daemon's exit after SIGTERM is bimodal: 0.15 s on a normal stop,
+        # ~15 s on two of the measured reboots (2026-11-27 15:45 and 11-25
+        # 18:31), and the journal shows nothing between "Stopping" and
+        # "Stopped" — everything ordered after it, the ZFS unmounts included,
+        # waits those 15 s. The default is 90 s; 5 s bounds the drain and
+        # leaves the fast path alone.
+        TimeoutStopSec = "5s";
       };
 
       # Silence failing ad-hoc nixindex timer/service; prefer proper modules
