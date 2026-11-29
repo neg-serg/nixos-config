@@ -15,10 +15,7 @@ let
     if g == null then mainName else g;
   mainGid = cfg.gid or 1000;
   mainDesc = cfg.description or "Neg";
-  mainAuthorizedKeys =
-    cfg.opensshAuthorizedKeys or [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPKg+t07fFxKPqtDR3rRpvS6Tc9Rrh5yv7fC5GFrBtyK neg@trantor"
-    ];
+  mainAuthorizedKeys = cfg.opensshAuthorizedKeys;
   mainHashedPasswordFile = cfg.hashedPasswordFile;
 in
 with rec {
