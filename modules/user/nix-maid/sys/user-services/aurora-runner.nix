@@ -6,8 +6,10 @@ let
   systemdUser = config.lib.neg.systemdUser;
   home = config.lib.neg.homeDir;
 
-  # The three repository-scoped runners for neg-serg/aurora (the aurora repo documents them in
-  # `docs/ci.md`): two jobs run at once, and the labels are what GitHub matches.
+  # The repository-scoped runners for neg-serg/aurora (the aurora repo documents them in
+  # `docs/ci.md`): two jobs run at once, and the labels are what GitHub matches. A third listener
+  # was measured and removed: with three jobs compiling at the same time the gate's own steps went
+  # from 22 s to 92 s and the run from 2m46s to 3m37s — two Rust builds already fill the machine.
   #
   # Registration is stateful and stays a one-off — `config.sh --url … --token … --name … --labels
   # self-hosted,Linux,X64,trantor --unattended` writes `.runner` and `.credentials` under the
@@ -28,10 +30,6 @@ let
       root = "${home}/.github-runner-2";
       dist = "${home}/.local/share/aurora-ci-runner-2";
     };
-    aurora-ci-runner-3 = {
-      root = "${home}/.github-runner-3";
-      dist = "${home}/.local/share/aurora-ci-runner-3";
-    };
   };
 
   mkRunner =
@@ -46,9 +44,10 @@ let
       serviceConfig = {
         WorkingDirectory = root;
         ExecStart = "${dist}/.nix-runner/bin/run.sh";
-        # The listener forks workers; killing only the main process lets a job finish rather than
-        # orphaning it when systemd restarts the unit.
-        KillMode = "process";
+        # The default KillMode (control-group) is deliberate: `process` kills only `run.sh`, and the
+        # listener is its child, so a `systemctl restart` left the old listener running and the
+        # next one competing with it for the same registration (observed). An explicit stop cancels
+        # the job, which is what a stop means.
         RestartSec = 10;
         Environment = [
           "RUNNER_ROOT=${root}"
