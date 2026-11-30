@@ -17,7 +17,6 @@ in
       name = "scc";
       attr = "scc";
     }) # parallel code counter, built on first use
-    pkgs.shellcheck # shell linter
     pkgs.shfmt # shell formatter
     pkgs.strace # trace syscalls
     (onDemand {

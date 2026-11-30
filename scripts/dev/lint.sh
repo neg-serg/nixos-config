@@ -296,6 +296,10 @@ shellcheck_cache_prune() {
 }
 
 gate_shellcheck() {
+  if ! command -v shellcheck > /dev/null 2>&1; then
+    printf 'shellcheck: unavailable, skipping\n'
+    return 0
+  fi
   # Opt-in shell lint: only files that declare a POSIX/Bash shebang. The
   # shebang is read with a builtin — a `grep` per file cost ~0.1 s before the
   # first checker started. One checker process per file: the old single

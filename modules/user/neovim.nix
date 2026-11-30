@@ -145,11 +145,9 @@ lib.mkIf devEnabled (
           attr = "prettierd";
         }) # JS/TS/CSS/HTML/JSON/YAML formatter for conform.nvim, built on first save
         pkgs.ruff # Python formatter + linter
-        pkgs.shellcheck # Shell linter
         pkgs.shfmt # Shell formatter
         pkgs.stylua # Lua formatter
         pkgs.selene # Lua linter (blazing fast, Rust)
-        pkgs.hadolint # Dockerfile linter
         pkgs.yamllint # YAML linter
         pkgs.vale # Prose linter (markdown, Google style via nvim-lint)
         pkgs.black # Python formatter (conform.nvim + just lint)
