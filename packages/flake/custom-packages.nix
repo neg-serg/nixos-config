@@ -26,6 +26,9 @@
 
   tint = pkgs.neg.tint; # colouriser for CLI output (scanners + per-tool rulesets)
   llm-proxy = pkgs.neg.llm-proxy; # OpenAI-compatible guard in front of llama-swap (context budget + tool protocol)
+  # Install with `nix profile install .#omniroute` or run with `nix run
+  # .#omniroute`; this attr alone does not add the gateway to the NixOS closure.
+  omniroute = pkgs.neg.omniroute;
 
   sola-mpd = pkgs.sola-mpd; # browser MPD client (Node backend + React UI)
 

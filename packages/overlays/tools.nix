@@ -2,6 +2,7 @@
 final: prev:
 let
   callPkg = final.neg.functions.callPkg; # shared helper (functions.nix)
+  pkg = final.neg.functions.pkg; # name → packages/<name>, no relative repo-root paths
 in
 {
   # mprime (Prime95): the source zip on download.mersenne.ca / mersenne.org is
@@ -38,6 +39,9 @@ in
     # here: neg-pkgs (applied after this overlay) provides them under the same
     # names, so the local recipes were dead. Deleting them left every drvPath
     # unchanged.
+    # OmniRoute is exposed only as a flake package for `nix run` / `nix profile`;
+    # its Next.js runtime deliberately stays out of every NixOS system-path.
+    omniroute = callPkg (pkg "omniroute") { };
     hwctl = callPkg (inputs.rust-pkgs + "/hwctl/package.nix") { }; # Hardware control CLI — CPU boost, V-Cache masks, Nuvoton fan control
     hypr-focus = callPkg (inputs.rust-pkgs + "/hypr-focus/package.nix") { }; # Rust-based window focus CLI — set window class on focused Hyprland window
     # The stale python-era copy in neg-serg/nixos-pkgs has no `vid-info`, so
