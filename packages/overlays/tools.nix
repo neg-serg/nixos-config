@@ -20,6 +20,15 @@ in
     sourceRoot = ".";
   });
 
+  # hadolint: the default Haskell set at the 2026-11-29 pin is the
+  # ghc-9.12.4.20261102 nightly, and its 3.14 Cabal-syntax / 1.14 time leave
+  # hadolint 2.15.1's dependency tree unsolvable (spdx 1.1.0.1 wants
+  # Cabal-syntax < 3.13, language-docker 16.0.0 wants time < 1.14), so Cabal
+  # refuses to configure before compiling anything. Build the linter from the
+  # ghc-9.10.3 set, the compiler the previous pin shipped, where that tree
+  # solves; drop this override once nixpkgs resolves it upstream.
+  hadolint = prev.haskell.lib.justStaticExecutables prev.haskell.packages.ghc9103.hadolint;
+
   # Herdr: tab appearance knobs (per-state colours and font style, title
 
   # neg sub-attributes are merged once in packages/overlay.nix — no
