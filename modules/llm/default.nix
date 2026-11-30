@@ -303,7 +303,7 @@
 # One-off override: `RAG_LLM_MODEL=qwen3.8:27b rag-search search --llm "..."`
 #
 #     rag-search index                    # reindex (~227 files, ~2400 chunks, ~5 min)
-#     rag-search search "how to set up tidal cycles" -n 5
+#     rag-search search "how to set up SuperCollider" -n 5
 #     rag-search search --llm "question" # answer from found fragments
 #     rag-search status                   # index and reranker state
 #

@@ -83,19 +83,7 @@ let
     # faust2sc (2 GiB with the Faust compiler) moved to the `pro-audio`
     # devshell and `nix run .#faust2sc`: compile Faust DSP into SC UGens on
     # demand instead of carrying the compiler in every system activation.
-    # Tidal/GHC is a 3.1G Haskell env; it lives in the `haskell` devshell and
-    # this wrapper enters that shell on demand, so nvim, tidal-edit and
-    # tidalctl keep finding `tidal-ghci` from any launch context.
-    (pkgs.writeShellScriptBin "tidal-ghci" ''
-      if [ -n "''${TIDAL_GHCI_SYSTEM:-}" ]; then
-        echo "tidal-ghci: recursion guard hit — no devshell tidal-ghci on PATH" >&2
-        exit 1
-      fi
-      export TIDAL_GHCI_SYSTEM=1
-      exec ${config.nix.package}/bin/nix develop "path:/etc/nixos#haskell" -c tidal-ghci "$@"
-    '')
-    pkgs.neg.tidalctl # TidalCycles session controller — engine start/stop/status, editor, recording
-    pkgs.music.superdirt # SuperDirt — sample-based SuperCollider audio engine (TidalCycles / raw SC live coding)
+    pkgs.music.superdirt # SuperDirt — sample-based SuperCollider audio engine for raw SC live coding
     # Dirt-Samples moved out of the closure: modules/media/audio/assets.nix
     # materialises it into ~/.local/state/nix-apps and supercollider.nix points
     # the SC extension symlink there (535 MiB off every switch together with

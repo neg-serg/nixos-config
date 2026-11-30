@@ -1,7 +1,5 @@
 ##  Module: user/nix-maid/apps/supercollider
-# Purpose: SuperCollider live-coding stack (raw SC via scnvim; tidalctl and the
-# nvim tidal plugin run alongside, the Tidal/GHCi toolchain itself lives in the
-# `haskell` devshell and is entered through the system `tidal-ghci` wrapper).
+# Purpose: SuperCollider live-coding stack (raw SC via scnvim and SuperDirt).
 {
   lib,
   config,
@@ -100,12 +98,11 @@ in
       ];
       sink = "game-stereo";
     };
-    # No separate engine unit: the live-coding flow runs the engine inside the
-    # scnvim sclang session (nvim + scnvim REPL boots scsynth itself under
-    # pw-jack, see lua/plugins/supercollider.lua in the nvim-config checkout).
-    # This keeps code
-    # and engine in one process so edits take effect immediately — the raw
-    # SuperCollider equivalent of Tidal's hot reload, without TidalCycles.
+    # No separate engine unit: scnvim runs the engine inside its sclang session
+    # (nvim + scnvim REPL boots scsynth itself under pw-jack; see
+    # lua/plugins/supercollider.lua in the nvim-config checkout). Keeping code
+    # and engine in one process makes edits take effect immediately and provides
+    # hot reload for raw SuperCollider.
     # SuperDirtMixer keeps its presets in the quark's own presets/ folder
     # ("../../presets/" resolved against the compiled class file path — with
     # the per-subdir symlinks above that lands in the real user dir). Make it

@@ -83,5 +83,3 @@ sources:
   - name: nvim-lsp
     path: ~/.local/state/nvim/lsp.log
     renderers: [nvim-lsp]
-  - name: tidalctl
-    path: ~/.local/state/tidalctl/engine.log
