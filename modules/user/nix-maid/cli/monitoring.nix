@@ -100,7 +100,12 @@ in
     {
       environment.systemPackages = [
         pkgs.btop # A monitor of resources (CPU, Memory, Network)
-        pkgs.hwatch # Modern alternative to watch command with history
+        # Keep hwatch's closure out of every system generation; the first call
+        # builds the flake package and registers a user-owned GC root.
+        (onDemand {
+          name = "hwatch";
+          attr = "hwatch";
+        }) # Modern alternative to watch command with history
         # System-wide visibility tool: needs a probe module built for the
         # running kernel, which this host does not build; the launcher keeps
         # the userspace part out of every switch.

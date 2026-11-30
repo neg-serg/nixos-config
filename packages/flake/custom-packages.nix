@@ -158,6 +158,7 @@
   # builds this on first call. zfsSupport keeps the zpool module of
   # files/fastfetch/config.jsonc working. Drop with the blizzard stack.
   fastfetch = pkgs.fastfetch.override { zfsSupport = true; };
+  hwatch = pkgs.hwatch; # watch with history; on-demand launcher in cli/monitoring.nix
   tshark = pkgs.tshark;
   strace-tui = pkgs.strace-tui; # syscall-trace explorer (TUI/JSON) for strace output
   galaxy-buds-client = pkgs.galaxy-buds-client;
