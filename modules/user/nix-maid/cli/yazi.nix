@@ -18,6 +18,16 @@ let
   onDemand = config.lib.neg.onDemand pkgs;
 
   settings = {
+    plugin.prepend_previewers = [
+      {
+        mime = "application/bittorrent";
+        run = "torrent-preview";
+      }
+      {
+        url = "*.{djvu,djv}";
+        run = "djvu-view";
+      }
+    ];
     mgr = {
       show_hidden = true;
     };
@@ -289,11 +299,27 @@ let
     rev = "6c71385af67c71cb3d62359e94077f2e940b15df";
     sha256 = "00a8frnvc815qbwf4afsn1ysmwlvqkikk6b7qa54x6l59vq37agr";
   };
+
+  torrent-preview-plugin = pkgs.fetchFromGitHub {
+    owner = "kirasok";
+    repo = "torrent-preview.yazi";
+    rev = "f46528243c458de3ffce38c44607d5a0cde67559";
+    hash = "sha256-VhJvNRKHxVla4v2JJeSnP0MOMBFSm4k7gfqjrHOMVlo=";
+  };
+
+  djvu-view-plugin = pkgs.fetchFromGitHub {
+    owner = "Shallow-Seek";
+    repo = "djvu-view.yazi";
+    rev = "f218aa6870dba2eb8f26cf7675be125a502aac50";
+    hash = "sha256-isg1Pd7u3m+TjsPjEWRljTUvybaOJZuspaHUxJig6qw=";
+  };
 in
 lib.mkIf (cfg.enable or false) (
   lib.mkMerge [
     {
       environment.systemPackages = [
+        pkgs.transmission_4 # transmission-show for torrent previews
+        pkgs.djvulibre # ddjvu renderer for DjVu previews
         (onDemand {
           name = "yazi";
           attr = "yazi";
@@ -305,6 +331,8 @@ lib.mkIf (cfg.enable or false) (
       ".config/yazi/yazi.toml".source = tomlFormat.generate "yazi.toml" settings;
       ".config/yazi/theme.toml".source = tomlFormat.generate "theme.toml" theme;
       ".config/yazi/keymap.toml".source = tomlFormat.generate "keymap.toml" keymap;
+      ".config/yazi/plugins/torrent-preview.yazi".source = torrent-preview-plugin;
+      ".config/yazi/plugins/djvu-view.yazi".source = djvu-view-plugin;
       ".config/yazi/plugins/smart-paste.yazi".source = "${yazi-plugins}/smart-paste.yazi";
       ".config/yazi/plugins/paste-to-select.yazi/main.lua".text = paste-to-select-plugin;
     })
