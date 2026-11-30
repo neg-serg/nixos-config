@@ -68,23 +68,28 @@ for stem in "${AUDIO_INPUTS[@]}"; do
 done
 
 echo "[transcribe-high] merging the stems into one MIDI"
-"$BASE/venv-midi2tidal/bin/python" - "$WORK/bp" "$OUT" <<'EOF'
+"@MUSIC_AI_MIDI_PY@" - "$WORK/bp" "$OUT" <<'EOF'
 import sys, glob, os
-import midi
+import mido
 bpdir, out = sys.argv[1], sys.argv[2]
 mids = sorted(glob.glob(os.path.join(bpdir, "*_basic_pitch.mid")))
 if not mids:
     print("  no MIDI output — stopping"); sys.exit(1)
-merged = midi.Pattern()
+merged = None
+merged_count = 0
 for m in mids:
     try:
-        p = midi.read_midifile(m)
-        for tr in p:
-            merged.append(tr)
+        source = mido.MidiFile(m)
+        if merged is None:
+            merged = mido.MidiFile(type=1, ticks_per_beat=source.ticks_per_beat)
+        merged.tracks.extend(source.tracks)
+        merged_count += 1
     except Exception as e:
         print(f"  skipping {m}: {e}")
-midi.write_midifile(out, merged)
-print(f"  merged {len(mids)} MIDI → {out}")
+if merged is None:
+    print("  no readable MIDI output — stopping"); sys.exit(1)
+merged.save(out)
+print(f"  merged {merged_count} MIDI → {out}")
 EOF
 
 echo "[transcribe-high] 5/5 tempo (madmom)"
