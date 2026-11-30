@@ -955,32 +955,11 @@ const skEngines = [
     cb: (r) => JSON.parse(r.text).results.map((s) => skUrlItem(s.package, `https://godoc.org/${s.package}`)),
   },
   {
-    alias: 'ha', name: 'hackage',
-    search: 'https://hackage.haskell.org/packages/search?terms=',
-    compl: 'https://hackage.haskell.org/packages/search.json?terms=',
-    favicon: ddgIcon('hackage.haskell.org'),
-    cb: (r) => JSON.parse(r.text).map((s) => skUrlItem(s.packageName, `https://hackage.haskell.org/package/${s.packageName}`)),
-  },
-  {
     alias: 'hd', name: 'hexdocs',
     search: 'https://hex.pm/packages?sort=downloads&search=',
     compl: 'https://hex.pm/api/packages?sort=downloads&hd&search=',
     favicon: ddgIcon('hex.pm'),
     cb: (r) => JSON.parse(r.text).map((s) => skUrlItem(s.name, `https://hexdocs.pm/${s.name}`)),
-  },
-  {
-    alias: 'ho', name: 'hoogle',
-    search: 'https://www.haskell.org/hoogle/?hoogle=',
-    compl: 'https://www.haskell.org/hoogle/?mode=json&hoogle=',
-    favicon: ddgIcon('www.haskell.org'),
-    cb: (r) => JSON.parse(r.text).map((s) => skUrlItem(s.display, s.url)),
-  },
-  {
-    alias: 'hw', name: 'haskellwiki',
-    search: 'https://wiki.haskell.org/index.php?go=go&search=',
-    compl: 'https://wiki.haskell.org/api.php?action=opensearch&format=json&formatversion=2&namespace=0&limit=10&suggest=true&search=',
-    favicon: ddgIcon('wiki.haskell.org'),
-    cb: (r) => JSON.parse(r.text)[1],
   },
   {
     alias: 'hx', name: 'hex',

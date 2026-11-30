@@ -2,8 +2,6 @@
   pkgs,
   lib,
   config,
-  neg,
-
   ...
 }:
 let
@@ -92,9 +90,6 @@ in
           # tank/cache is a 100G dataset shared with ccache (40G there); both caps fit.
           SCCACHE_CACHE_SIZE = "40G";
 
-          # Haskell
-          GHCUP_USE_XDG_DIRS = "1";
-
           # Go
           GOMODCACHE = "${home}/.cache/gomod";
 
@@ -116,15 +111,6 @@ in
         };
       }
 
-      # GHCi reads $XDG_CONFIG_HOME/ghc/ghci.conf (GHC user's guide, "The .ghci
-      # files") and never ~/.ghci, so the global tuning belongs here.
-      (neg.mkHomeFiles {
-        ".config/ghc/ghci.conf".text = ''
-          -- GHCi tuning: run loaded modules as native code and optimise them.
-          :set -fobject-code
-          :set -O2
-        '';
-      })
     ]
 
   );
