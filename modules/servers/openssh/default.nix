@@ -49,6 +49,18 @@ in
     users.groups.sshd = lib.mkForce { };
     services.openssh = {
       enable = true;
+      # Exclude RSA host keys. Ed25519 preserves compatibility; the
+      # ML-DSA/Ed25519 hybrid is available to clients that support it.
+      hostKeys = lib.mkForce [
+        {
+          path = "/etc/ssh/ssh_host_ed25519_key";
+          type = "ed25519";
+        }
+        {
+          path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+          type = "mldsa44-ed25519";
+        }
+      ];
       # The brute-force alert scanner (hosts/trantor/services/telegram-units.nix)
       # greps the journal for "Failed password", which sshd only logs at
       # VERBOSE. fail2ban used to set this via mkDefault; it stays explicit now
@@ -58,8 +70,8 @@ in
         # TCP/tunnel forwarding (configurable)
         AllowTcpForwarding ${if cfg.allowTcpForwarding then "yes" else "no"}
         PermitTunnel ${if cfg.permitTunnel then "yes" else "no"}
-        # Restrict host key algorithms to modern secure ones
-        HostKeyAlgorithms ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-512,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com
+        # Prefer hybrid post-quantum host authentication; never offer RSA.
+        HostKeyAlgorithms ssh-mldsa44-ed25519,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com
       '';
       settings = {
         # Authentication
@@ -89,8 +101,9 @@ in
           "aes128-ctr"
         ];
 
-        # Modern key exchange algorithms
+        # Prefer hybrid ML-KEM; retain SNTRUP and classical fallbacks for compatibility.
         KexAlgorithms = [
+          "mlkem768x25519-sha256"
           "sntrup761x25519-sha512@openssh.com"
           "curve25519-sha256"
           "curve25519-sha256@libssh.org"
