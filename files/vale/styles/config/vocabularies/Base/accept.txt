@@ -469,3 +469,16 @@ zellij
 zellij's
 zk
 zram
+
+# LibreQoS and virtual-network terminology
+Aquantia
+Dataplane
+NICs
+Realtek
+Ryzen
+dataplane
+dataplanes
+hugepage
+hugepages
+libvirtd
+veth
