@@ -17,6 +17,23 @@ let
       ;
   };
   systemData = import ./hardware/system.nix { inherit pkgs config; };
+
+  # The panel EDID override in two shapes. The initrd needs the bare blob as a
+  # secret (the unprivileged initrd builder cannot create /lib/firmware/edid
+  # under the read-only modules path); the running system needs it under the
+  # merged firmware tree that firmware_class.path points at
+  # (/run/booted-system/firmware), because amdgpu re-reads the EDID on every
+  # suspend/resume and, with only the initrd copy, logs
+  # "Direct firmware load for edid/... failed with error -2" (2026-11-30).
+  # 4K@240 exists only because of this blob — the panel's own EDID cannot carry
+  # that timing — so a connector re-probe after resume must not lose it.
+  edidBlob = pkgs.runCommand "mpg321ux-240-preferred.bin" { } ''
+    cp ${config.lib.neg.path "files/firmware/edid/mpg321ux-240-preferred.bin"} $out
+  '';
+  edidFirmware = pkgs.runCommand "edid-mpg321ux-240-preferred" { } ''
+    mkdir -p $out/lib/firmware/edid
+    cp ${edidBlob} $out/lib/firmware/edid/mpg321ux-240-preferred.bin
+  '';
 in
 {
   # Zen 5: disable idle=nomwait — MWAIT C-states are optimal for Ryzen 9000
@@ -141,12 +158,7 @@ in
       # store context that keeps the blob alive (neg.path is a context-less
       # string by design).
       secrets = {
-        "/lib/firmware/edid/mpg321ux-240-preferred.bin" = "${pkgs.runCommand "mpg321ux-240-preferred.bin"
-          { }
-          ''
-            cp ${config.lib.neg.path "files/firmware/edid/mpg321ux-240-preferred.bin"} $out
-          ''
-        }";
+        "/lib/firmware/edid/mpg321ux-240-preferred.bin" = "${edidBlob}";
       };
       # The secrets copy runs at sysinit alongside module loading; amdgpu must
       # not probe (and read the EDID) before the blob is in /lib/firmware.
@@ -245,6 +257,7 @@ in
     pkgs.linux-firmware-minimal
     pkgs.alsa-firmware
     pkgs.sof-firmware
+    edidFirmware # panel EDID under the post-switch-root firmware path (see the let)
   ];
 
   # Raise the memlock limit for the whole user session. Three layers, because
