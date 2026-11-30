@@ -80,7 +80,6 @@ let
     "swayimg-actions"
     "telegram-notify"
     "tgchat-rs"
-    "tint"
     "topowall"
     "vivaldi-prefs"
     "wineapps"
@@ -93,7 +92,6 @@ let
     "pwroute"
     "solidcraft"
     "sonda"
-    "tint"
     "wl"
     "zalgo"
   ];
