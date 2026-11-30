@@ -54,6 +54,33 @@
   # (modules/system/console/log-ttys.nix) — two writers on that VT would interleave.
   services.bootvine.enable = true;
 
+  # Carry-over of the greetd pre-start until the pleamar-config input is
+  # re-pinned. The real fix is in that repo (modules/login.nix, commit f38bc7e:
+  # wait for bootvine's handover instead of a fixed `sleep 2`), but the lock
+  # still points at a rev whose object is no longer in the local repository, and
+  # re-pinning right now would package the checkout's uncommitted work into the
+  # system. Keep both copies in sync until then; delete this block after the
+  # re-pin. Why the wait: bootvine re-activates tty12 every frame until it sees
+  # greetd's start job, then gives the console up ~0.4 s in; a greetd VT switch
+  # before that brings tty12 back and the logind session never goes active
+  # (2026-11-12, CBackend::create() failed!). The 3 s cap keeps a wedged
+  # bootvine from holding greetd.
+  systemd.services.greetd.preStart = lib.mkForce ''
+    while ! ls /dev/input/event* >/dev/null 2>&1; do
+      sleep 0.2
+    done
+    i=0
+    while [ "$i" -lt 60 ]; do
+      case "$(systemctl show -p ActiveState --value bootvine.service 2>/dev/null)" in
+        active | activating | deactivating | reloading)
+          sleep 0.05
+          i=$((i + 1))
+          ;;
+        *) break ;;
+      esac
+    done
+  '';
+
   # Host-specific overrides (above profile defaults)
   # PGO build of Determinate Nix (github:neg-serg/nix-optimized): -18 % on the toplevel eval,
   # lazy-trees intact, same drvPath. The rebuild restarts nix-daemon; if it ever breaks,
