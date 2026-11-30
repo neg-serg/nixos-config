@@ -35,8 +35,9 @@ Guidelines
   evaluation-speedup patch stack) and `nix-det-pgo` (Determinate Nix rebuilt with PGO) live in
   `github:neg-serg/nix-optimized` (live checkout `~/src/nix/nix-optimized`).
   `packages/overlays/dev.nix` calls
-  `prev.callPackage (inputs.nix-optimized + "/<package>/package.nix")` and keeps the `pkgs.neg.*`
-  attribute names. Do not add a Nix patch stack back into this tree.
+  `prev.callPackage (inputs.nix-optimized + "/<package>/package.nix")` and keeps the top-level
+  `pkgs.nix-eval-patched` / `pkgs.nix-det-pgo` attribute names. Do not add a Nix patch stack back
+  into this tree.
 - The SuperCollider live-coding stack is no longer packaged here either: UGen plugins, sclang
   quarks, Dirt-Samples, VST hosting and their shared `mkScQuark`/`mkScPlugin` builders live in the
   `nixos-music` repository (live checkout `~/src/nix/nixos-music`, consumed as a `git+file:` input

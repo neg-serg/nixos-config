@@ -137,7 +137,7 @@
     # the patched upstream build and the PGO build of Determinate Nix. The
     # packages were developed in packages/ and moved to their own repository so
     # the patch stacks and their measurements live with the code; this flake
-    # keeps the `pkgs.neg.nix-eval-patched` / `pkgs.neg.nix-det-pgo` names and
+    # keeps the top-level `pkgs.nix-eval-patched` / `pkgs.nix-det-pgo` names and
     # builds them against its own package set (overlays/dev.nix). `nix-src`
     # follows the host's input: the PGO build must use the same Determinate tree
     # the system ships.

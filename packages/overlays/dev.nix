@@ -16,8 +16,9 @@ inputs: _final: prev: {
   # when they lived in packages/.
   # Candidate Nix build: nixpkgs' Nix + upstream #16244 + the evaluation-speedup
   # patch stack. Owned by github:neg-serg/nix-optimized (live checkout
-  # ~/src/nix/nix-optimized); this overlay keeps the `pkgs.neg` name and builds
-  # it against this package set. Deliberately not wired into `nix.package` — it
+  # ~/src/nix/nix-optimized); this overlay keeps the top-level
+  # `pkgs.nix-eval-patched` / `pkgs.nix-det-pgo` names and builds them against
+  # this package set. Deliberately not wired into `nix.package` — it
   # is a measurement/candidate artifact, and it lacks Determinate's lazy-trees
   # (the caveat is in the package's header comment).
   nix-eval-patched = prev.callPackage (inputs.nix-optimized + "/nix-eval-patched/package.nix") { };

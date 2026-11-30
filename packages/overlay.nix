@@ -93,7 +93,6 @@ let
     "solidcraft"
     "sonda"
     "wl"
-    "zalgo"
   ];
   chunks =
     functions
@@ -180,13 +179,10 @@ slimChunks
             renoiseSrc = inputs.renoise-src;
           }; # Renoise Redux VST3 plugin (licensed build)
           questyle-ctl = callRustPkg "questyle-ctl"; # USB/ALSA/PipeWire + vendor HID channel of the Questyle QCC dongle
-          pleamar-sysmon = final.callPackage ./pleamar-sysmon { }; # pleamar system monitor worker (procfs/sysfs, JSON lines)
-          pleamar-weather = final.callPackage ./pleamar-weather { }; # pleamar weather worker (Open-Meteo/MET Norway/wttr.in, JSON lines)
-          pleamar-kbdlayout = final.callPackage ./pleamar-kbdlayout { }; # pleamar keyboard-layout worker (hyprctl, JSON lines)
-          pleamar-theme = final.callPackage ./pleamar-theme { }; # pleamar theme pipeline (wallpaper colours -> theme.plm)
-          pleamar-calendar = final.callPackage ./pleamar-calendar { }; # pleamar calendar worker (khal, holidays, production calendar, JSON lines)
-          pleamar-picker = final.callPackage ./pleamar-picker { }; # picker scene commands (wallpaper still/apply, deck CLI)
-          pleamar-harness = final.callPackage ./pleamar-harness { }; # pleamar developer harnesses (measure, describe-snap, smoke) as Rust binaries
+          # The seven pleamar workers and wallpaper-palettes live at the top level
+          # of the pleamar-config flake (pkgs.pleamar-*, applied after this
+          # overlay in flake/lib.nix): the crates and their recipes moved there,
+          # so a callPackage here would only point at a removed directory.
           local-bin-scripts = callRustPkg "local-bin-scripts"; # Rust ports of the small local-bin helper scripts
           local-bin-desktop = callRustPkg "local-bin-desktop"; # Rust ports of the desktop/media local-bin helpers
           local-bin-audio = callRustPkg "local-bin-audio"; # Rust ports of the audio helpers (audio-diag, jam, sc-live, ...)
@@ -223,7 +219,6 @@ slimChunks
           blizzard = callRustPkg "blizzard"; # animated black-metal blizzard WebP generator (fastfetch logos)
           music-apply-tags = callRustPkg "music-apply-tags"; # write ML mood/style into audio tags (was scripts/dev/music-apply-tags.py)
           vivaldi-prefs = callRustPkg "vivaldi-prefs"; # re-assert managed Vivaldi preferences
-          wallpaper-palettes = final.callPackage ./wallpaper-palettes { }; # matugen schemes per wallpaper (picker cards)
           local-bin-tools = callRustPkg "local-bin-tools"; # small $PATH helpers (fetch-covers, gen-unbound-hosts, menu-search, ren, …)
           swayimg-actions = callRustPkg "swayimg-actions"; # rotate/move/copy/wallpaper/range actions for swayimg (Rust port of the local-bin helper)
         };
