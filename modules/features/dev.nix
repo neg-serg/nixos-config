@@ -12,6 +12,7 @@
     # on-demand launchers (modules/dev/craft-anything.nix), so enabling it
     # costs the system closure nothing until the first run.
     craftAnything.enable = mkBool "enable Craft Anything (reverse-engineering workbench + rebuild assistant)" false;
+    awsEmulator.enable = mkBool "install AWS Emulator from its dedicated flake (package only, no service)" false;
     ai = {
       enable = mkBool "enable AI tools (e.g., LM Studio)" true;
       crawl4ai.enable = mkBool "run the local Crawl4AI server (rootless podman, API token from gopass api/crawl4ai)" false;

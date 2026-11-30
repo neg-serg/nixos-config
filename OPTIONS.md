@@ -43,6 +43,12 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
 
 ## Notable Behaviors
 
+- **AWS Emulator** (`features.dev.awsEmulator.enable`, default off): installs only the
+  `aws-emulator` CLI from the separate [`nix-aws-emulator`](https://github.com/olafkfreund/nix-aws-emulator)
+  flake; no service is imported or started. The wrapper disables telemetry by default. It
+  repackages AWS's prebuilt `.deb` from a mutable `latest` URL, so an upstream release can
+  temporarily cause a fixed-output hash mismatch. The module currently pins the AWS-signed
+  1.0.828 archives locally until the wrapper updates its stale 1.0.583 source pin.
 - **Vivaldi** (`features.web.vivaldi.enable`): installed with Wayland flags
   (`--ozone-platform-hint=wayland`); extensions force-installed via Chromium managed policies
   (SurfingKeys); Chromium policies applied: disabled password manager, blocked notifications, no

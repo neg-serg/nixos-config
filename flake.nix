@@ -18,6 +18,11 @@
       inputs.nixpkgs-regression.follows = "nixpkgs";
     };
     nixpkgs.url = "github:NixOS/nixpkgs/113c61690ba6e41a3ad5d24e97c0e34f87667543";
+    # AWS Emulator — the official local AWS API emulator, packaged separately.
+    aws-emulator = {
+      url = "github:olafkfreund/nix-aws-emulator";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     raise = { url = "github:neg-serg/raise"; inputs.nixpkgs.follows = "nixpkgs"; };
     # tint — colouriser for CLI output, extracted to its own project
     tint = { url = "github:neg-serg/tint"; inputs.nixpkgs.follows = "nixpkgs"; };
