@@ -40,7 +40,6 @@ in
     # unchanged.
     hwctl = callPkg (inputs.rust-pkgs + "/hwctl/package.nix") { }; # Hardware control CLI — CPU boost, V-Cache masks, Nuvoton fan control
     hypr-focus = callPkg (inputs.rust-pkgs + "/hypr-focus/package.nix") { }; # Rust-based window focus CLI — set window class on focused Hyprland window
-    tidalctl = callPkg (inputs.rust-pkgs + "/tidalctl/package.nix") { }; # TidalCycles session controller — engine start/stop, editor, recording
     # The stale python-era copy in neg-serg/nixos-pkgs has no `vid-info`, so
     # this one keeps the explicit path into the rust-pkgs input.
     pretty_printer = callPkg (inputs.rust-pkgs + "/pretty-printer/package.nix") { }; # coloured ppinfo + vid-info
