@@ -59,23 +59,19 @@ in
     lusty = callPkg (inputs.lusty.outPath) { }; # Native file/buffer picker for Neovim — external repo ~/src/main/@projects/lusty
     # Extracted to github:neg-serg/tgchat-rs, which owns the build and its tests.
     tgchat-rs = inputs.tgchat-rs.packages.${prev.stdenv.hostPlatform.system}.default; # Telegram chat access on a grammers user session (replaces the retired Telethon tgchat)
-    # Extracted to github:neg-serg/music-index-tools, which owns the crate, its
-    # packaging and the self-check; the host only consumes the package.
-    music-index-tools = inputs.music-index-tools.packages.${prev.stdenv.hostPlatform.system}.default; # Build/query the MERT similarity index (music-index, music-similar; embeddings via music-embed)
+    # rust-pkgs owns the crate and its self-check; the host supplies its package set.
+    music-index-tools = callPkg (inputs.rust-pkgs + "/music-index-tools/package.nix") { }; # Build/query the MERT similarity index (music-index, music-similar; embeddings via music-embed)
     # Extracted to github:neg-serg/music-ai-libs, which owns the payloads and
     # their stdlib suite; the launchers render `@MUSIC_AI_LIB@` from this.
     music-ai-libs = callPkg (inputs.music-ai-libs + "/package.nix") { }; # Music-AI payloads (embeddings, CLAP tagging, MTG heads, captioning)
-    # Extracted to github:neg-serg/mpd-voice, which owns the crate, its packaging
-    # and the flake checks; the host only consumes the package.
-    mpd-voice = inputs.mpd-voice.packages.${prev.stdenv.hostPlatform.system}.default; # Voice control for MPD: microphone -> local STT -> player commands
+    # rust-pkgs owns the crate and CLI check; the host keeps configuration and services.
+    mpd-voice = callPkg (inputs.rust-pkgs + "/mpd-voice/package.nix") { }; # Voice control for MPD: microphone -> local STT -> player commands
     # Extracted to github:neg-serg/genlc, which owns the crate and its packaging.
     genlc = inputs.genlc.packages.${prev.stdenv.hostPlatform.system}.default; # Genelec SAM monitor control over the GLM USB adapter
-    # Extracted to github:neg-serg/hypr-win-list, which owns the crate, its
-    # packaging and the picker fixture check. Its wrapper prepends the binaries
-    # the picker shells out to, so it must carry the host's patched vicinae and
-    # its hyprland: the input's own nixpkgs copies would add a second launcher
-    # and compositor to the closure.
-    hypr-win-list = inputs.hypr-win-list.packages.${prev.stdenv.hostPlatform.system}.default.override {
+    # rust-pkgs owns the crate and picker fixture check. The wrapper must carry
+    # the host's patched vicinae and hyprland: another package set would add a
+    # second launcher and compositor to the closure.
+    hypr-win-list = callPkg (inputs.rust-pkgs + "/hypr-win-list/package.nix") {
       inherit (final) hyprland vicinae;
     }; # Hyprland window picker for vicinae dmenu
     # Extracted to github:neg-serg/telegram-notify, which owns the build and its tests.
@@ -83,9 +79,8 @@ in
     # Extracted to github:neg-serg/sing-box-proxy, which owns the build. The host
     # keeps the user unit, the secrets and the feature flag.
     sing-box-proxy = inputs.sing-box-proxy.packages.${prev.stdenv.hostPlatform.system}.default; # sing-box SOCKS proxy controller (on/off/status/refresh/gen/run)
-    # Extracted to github:neg-serg/shtoy, which owns the crate, its packaging
-    # and the CLI check. The host keeps only the local-bin symlink; shaders are
-    # imported from shadertoy.com into ~/.cache/shtoy at use time.
-    shtoy = inputs.shtoy.packages.${prev.stdenv.hostPlatform.system}.default; # Run Shadertoy shaders fullscreen in esshader
+    # rust-pkgs owns the crate and CLI check. The host keeps only the local-bin
+    # symlink; shaders are imported into ~/.cache/shtoy at use time.
+    shtoy = callPkg (inputs.rust-pkgs + "/shtoy/package.nix") { }; # Run Shadertoy shaders fullscreen in esshader
   };
 }

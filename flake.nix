@@ -30,7 +30,6 @@
     tgchat-rs = { url = "github:neg-serg/tgchat-rs"; inputs.nixpkgs.follows = "nixpkgs"; };
     telegram-notify = { url = "github:neg-serg/telegram-notify"; inputs.nixpkgs.follows = "nixpkgs"; };
     sing-box-proxy = { url = "github:neg-serg/sing-box-proxy"; inputs.nixpkgs.follows = "nixpkgs"; };
-    music-index-tools = { url = "github:neg-serg/music-index-tools"; inputs.nixpkgs.follows = "nixpkgs"; };
 
     # music-ai-libs — the Python payloads behind the music-AI launchers
     # (embeddings, CLAP tagging, MTG heads, audio-flamingo-next, MOSS). The
@@ -55,33 +54,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # mpd-voice — voice control for MPD over local speech recognition, extracted
-    # to github:neg-serg/mpd-voice, which owns the crate, its packaging, the
-    # README and the flake checks; this flake only consumes the package.
-    mpd-voice = {
-      url = "github:neg-serg/mpd-voice";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # hypr-win-list — the Hyprland window picker, extracted to
-    # github:neg-serg/hypr-win-list, which owns the crate, its packaging, the
-    # README and the fixture check; this flake only consumes the package.
-    hypr-win-list = {
-      url = "github:neg-serg/hypr-win-list";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # shtoy — open Shadertoy shaders in esshader, extracted to
-    # github:neg-serg/shtoy, which owns the crate, its packaging, the README and
-    # the CLI check; this flake only consumes the package.
-    shtoy = {
-      url = "github:neg-serg/shtoy";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # rust-pkgs — the Rust crates that used to live in packages/: the
     # local-bin-* $PATH helpers, hwctl, game, questyle-ctl, wineapps
-    # and the rest. The repository owns their manifests, lockfiles, the shared
+    # and the rest. The formerly standalone hypr-win-list, mpd-voice, shtoy and
+    # music-index-tools crates live there too, including their behavioral checks.
+    # The repository owns their manifests, lockfiles, the shared
     # meta builder and the slimming wrapper; this flake calls
     # `final.callPackage (inputs.rust-pkgs + "/<crate>/package.nix") { }` so the
     # binaries keep building against this flake's package set (hyprland, wine,
