@@ -47,7 +47,6 @@
     perlbrew                # perl version from perlbrew (https://github.com/gugod/App-perlbrew)
     phpenv                  # php version from phpenv (https://github.com/phpenv/phpenv)
     scalaenv                # scala version from scalaenv (https://github.com/scalaenv/scalaenv)
-    haskell_stack           # haskell version from stack (https://haskellstack.org/)
     kubecontext             # current kubernetes context (https://kubernetes.io/)
     terraform               # terraform workspace (https://www.terraform.io)
     # terraform_version     # terraform version (https://www.terraform.io)
@@ -279,7 +278,6 @@
   typeset -g POWERLEVEL9K_ASDF_ELIXIR_FOREGROUND=129
   typeset -g POWERLEVEL9K_ASDF_POSTGRES_FOREGROUND=31
   typeset -g POWERLEVEL9K_ASDF_PHP_FOREGROUND=99
-  typeset -g POWERLEVEL9K_ASDF_HASKELL_FOREGROUND=172
   typeset -g POWERLEVEL9K_ASDF_JULIA_FOREGROUND=70
   typeset -g POWERLEVEL9K_NORDVPN_FOREGROUND=39
   typeset -g POWERLEVEL9K_NORDVPN_{DISCONNECTED,CONNECTING,DISCONNECTING}_CONTENT_EXPANSION=
@@ -386,9 +384,6 @@
   typeset -g POWERLEVEL9K_SCALAENV_SOURCES=(shell local global)
   typeset -g POWERLEVEL9K_SCALAENV_PROMPT_ALWAYS_SHOW=false
   typeset -g POWERLEVEL9K_SCALAENV_SHOW_SYSTEM=true
-  typeset -g POWERLEVEL9K_HASKELL_STACK_FOREGROUND=172
-  typeset -g POWERLEVEL9K_HASKELL_STACK_SOURCES=(shell local)
-  typeset -g POWERLEVEL9K_HASKELL_STACK_ALWAYS_SHOW=true
   typeset -g POWERLEVEL9K_KUBECONTEXT_SHOW_ON_COMMAND='kubectl|helm|kubens|kubectx|oc|istioctl|kogito|k9s|helmfile|flux|fluxctl|stern|kubeseal|skaffold|kubent'
   typeset -g POWERLEVEL9K_KUBECONTEXT_CLASSES=(
       '*'       DEFAULT)
