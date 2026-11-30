@@ -80,7 +80,6 @@ let
     "swayimg-actions"
     "telegram-notify"
     "tgchat-rs"
-    "tidalctl"
     "tint"
     "topowall"
     "vivaldi-prefs"
@@ -141,12 +140,6 @@ slimChunks
   });
 
   # Host firmware subset for trantor; replaces the full linux-firmware bundle.
-
-  # GHCi with the TidalCycles library preloaded — used by the nvim tidal
-  # ftplugin (tidal-edit / tidalctl demo/code) to boot a tidal> REPL.
-  tidal-ghci = final.writeShellScriptBin "tidal-ghci" ''
-    exec ${final.ghc.withPackages (ps: [ ps.tidal ])}/bin/ghci "$@"
-  '';
 
   # Merge all pkgs.neg sub-attributes from individual overlays, then slim the
   # Rust ones (inputs.rust-pkgs.lib.slim).

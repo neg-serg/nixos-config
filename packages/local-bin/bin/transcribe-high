@@ -1,24 +1,23 @@
 #!/bin/bash
 # transcribe-high: accurate track-to-MIDI transcription (the price is time).
 # Pipeline: [noisereduce denoise] → [Demucs 2/4 stems] → basic-pitch per
-# stem (ONNX, low thresholds 0.2/0.25) → MIDI merge → tempo (madmom) → [optional midi2tidal].
+# stem (ONNX, low thresholds 0.2/0.25) → MIDI merge → tempo (madmom).
 #
 # Verified 2026-08-28 (Zinovia, piano/ambient): on clean recordings
 # denoise and stems HURT (685 → 170 notes) — use --no-denoise --no-stems;
 # the full chain pays off on dense mixes with overlapping parts.
 #
-# Usage: transcribe-high input.mp3 [-o out.mid] [--tidal] [--no-denoise] [--no-stems]
+# Usage: transcribe-high input.mp3 [-o out.mid] [--no-denoise] [--no-stems]
 set -euo pipefail
 
 BASE="@MUSIC_AI_BASE@"
 export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
 
-SRC="${1:?usage: transcribe-high input.mp3 [-o out.mid] [--tidal] [--no-denoise] [--no-stems]}"; shift
-OUT=""; TIDAL=0; DENOISE=1; STEMS=1
+SRC="${1:?usage: transcribe-high input.mp3 [-o out.mid] [--no-denoise] [--no-stems]}"; shift
+OUT=""; DENOISE=1; STEMS=1
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) OUT="$2"; shift 2;;
-    --tidal) TIDAL=1; shift;;
     --no-denoise) DENOISE=0; shift;;
     --no-stems) STEMS=0; shift;;
     *) echo "unknown arg: $1" >&2; exit 1;;
@@ -103,12 +102,6 @@ try:
 except Exception as e:
     print('?')
 " 2>/dev/null || echo "?")"
-echo "  tempo: ~$BPM BPM (for midi2tidal --tempo)"
-
-if [ "$TIDAL" = "1" ]; then
-  echo "[transcribe-high] converting to Tidal (midi2tidal)"
-  "$BASE/venv-midi2tidal/bin/python" "$BASE/midi_to_tidalcycles/src/midi_to_tidalcycles.py" -H "$OUT" 2>/dev/null || \
-  midi2tidal "$OUT" || true
-fi
+echo "  tempo: ~$BPM BPM"
 
 echo "[transcribe-high] done: $OUT (tempo ~$BPM BPM)"

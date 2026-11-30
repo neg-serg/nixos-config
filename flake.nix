@@ -80,7 +80,7 @@
     };
 
     # rust-pkgs — the Rust crates that used to live in packages/: the
-    # local-bin-* $PATH helpers, hwctl, game, tidalctl, questyle-ctl, wineapps
+    # local-bin-* $PATH helpers, hwctl, game, questyle-ctl, wineapps
     # and the rest. The repository owns their manifests, lockfiles, the shared
     # meta builder and the slimming wrapper; this flake calls
     # `final.callPackage (inputs.rust-pkgs + "/<crate>/package.nix") { }` so the

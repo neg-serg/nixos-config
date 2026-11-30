@@ -548,50 +548,7 @@ subtree-pull-packages:
 bench-eval runs="5":
     bash "{{repo_root}}/scripts/dev/eval-bench.sh" --runs {{ runs }}
 
-# --- TidalCycles Live Coding --------------------------------------------------
-# Engine, editor, recording and monitoring are handled by the `tidalctl` CLI
-# (rust-pkgs/tidalctl); recipes below are thin wrappers over it plus the Renoise
-# launcher, so a daily live-coding session is `just tidal-start` + `just renoise`.
-
-# Start the SuperDirt engine (sclang + scsynth) in the background
-tidal-start:
-    @tidalctl start
-
-# Stop the engine
-tidal-stop:
-    @tidalctl stop
-
-# Restart the engine (applies edits to superdirt_startup.scd / synths.scd)
-tidal-restart:
-    @tidalctl restart
-
-# Engine status: processes, OSC ports, audio links
-tidal-status:
-    @tidalctl status
-
-# Start the engine and open the demo jam scene in nvim
-tidal-demo:
-    @tidalctl demo
-
-# Open the Tidal workspace in nvim with a visible ghci terminal (right split)
-tidal-edit:
-    @$HOME/.local/bin/tidal-edit
-
-# Create a new .tidal file and open it
-tidal-new:
-    @tidalctl new
-
-# Record SuperDirt output (prompts for duration)
-tidal-record:
-    @tidalctl record
-
-# Live PipeWire monitor (pw-top)
-tidal-monitor:
-    @tidalctl monitor
-
-# Open the ZestBay patchbay (distrobox Arch container)
-tidal-patch:
-    @tidalctl patch
+# --- Live Coding --------------------------------------------------
 
 # Run the Renoise tracker under pw-jack (JACK driver into the shared graph)
 renoise:

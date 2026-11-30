@@ -1,6 +1,6 @@
 #!/bin/sh
 # pitch-f0: fundamental frequency tracking via torchcrepe (CPU, >10x realtime).
-# For TidalCycles / analysis: f0 curve + optional MIDI notes.
+# For live coding / analysis: f0 curve + optional MIDI notes.
 # Usage: pitch-f0 FILE [--notes] [--hop MS] [--model tiny|full]
 # Output: "time_seconds f0_hz [midi_note]" per frame (10 ms hop default).
 set -e

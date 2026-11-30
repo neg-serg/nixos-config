@@ -1,6 +1,6 @@
 #!/bin/sh
 # audio-beats: tempo (BPM) + beat times from an audio file (madmom, offline).
-# For TidalCycles sync: feed the BPM into cps and use beats as cues.
+# For live-coding sync: feed the BPM into the sequencer and use beats as cues.
 # Usage: audio-beats FILE
 # Output: "bpm <N>", then beat times in seconds, one per line.
 set -e
