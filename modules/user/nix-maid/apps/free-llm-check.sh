@@ -1,24 +1,36 @@
-# free-llm-check — prove the free LLM routes actually answer as agents.
+# free-llm-check — prove that every armed free route can drive an agent turn.
 #
-# The routes are declared by the roster (`tui/roster.nix`, llmRows, in dsh-app) and are
-# key-gated at request time: pollinations answers anonymously, the rest need
-# a free key. Keys live in ~/.config/dsh/free-llm.env
-# (KEY=VALUE lines, mode 0600); the dsh wrapper sources the same file.
+# The route table is not copied here: it is read from the deployed terminal
+# profile (`cordis.patch.yml`), so this checks the routes the model picker
+# actually shows and the two cannot drift apart.
 #
-# The pass criterion is a tool call, not a chat reply: a route that cannot emit
-# `tool_calls` cannot drive an agent loop. One request per route.
+# The pass criterion is the harness itself: one real run that has to read a
+# random token with a tool and answer with it. A raw HTTP probe is not enough
+# and used to report PASS here while the route was broken — the
+# OpenAI-compatible Gemini endpoint answers a plain chat and then refuses the
+# first tool-call turn with "INVALID_REQUEST: 400 status code (no body)".
 #
-# Gemini refuses direct connections from this region, so it is checked
-# through the local sing-box HTTP inbound (10812). Pollinations, SambaNova,
-# Z.ai and DashScope are checked directly on purpose: they must work without
-# the proxy.
+# Usage: free-llm-check [ROUTE...]    default: every route in the profile
+# Env:   FREE_LLM_PROXY               HTTP proxy for the probe (sing-box inbound)
+#        FREE_LLM_TIMEOUT             per route, seconds (default 300)
+#        FREE_LLM_PROFILE_PATCH       profile patch to read
+#        DSH_BIN                      harness binary to probe with
 #
-# Exit status: 0 when every armed route passed, 1 when any armed route failed.
+# The probe spends real quota: one route needs the turn, its tool follow-up and
+# the session-title request.
+#
+# Exit status: 0 when every armed route passed or was skipped, 1 when any armed
+# route failed.
 
 set -uo pipefail
 
+export PATH=/run/current-system/sw/bin:$PATH
+
 PROXY="${FREE_LLM_PROXY:-http://127.0.0.1:10812}"
+TIMEOUT="${FREE_LLM_TIMEOUT:-300}"
 KEY_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/dsh/free-llm.env"
+PATCH="${FREE_LLM_PROFILE_PATCH:-$HOME/.dsh/profiles/tui/cordis.patch.yml}"
+DSH_BIN="${DSH_BIN:-@dshBin@}"
 
 if [ ! -e "$KEY_FILE" ]; then
   mkdir -p "$(dirname "$KEY_FILE")"
@@ -27,13 +39,18 @@ if [ ! -e "$KEY_FILE" ]; then
     cat > "$KEY_FILE" << 'TEMPLATE'
 # Free LLM routes for dsh. Paste the key after `=`, keep the file mode 0600.
 # Gemini free tier (no card):  https://aistudio.google.com/apikey
+# Kimi Code (membership):      https://www.kimi.com/code/console
 # Z.ai GLM Flash (free):       https://docs.z.ai/guides/overview/pricing
 # SambaNova free tier:         https://docs.sambanova.ai/docs/en/models/rate-limits
 # Alibaba free quota:          https://www.alibabacloud.com/help/en/model-studio/new-free-quota
 GEMINI_API_KEY=
+KIMI_API_KEY=
 ZAI_API_KEY=
 SAMBANOVA_API_KEY=
 DASHSCOPE_API_KEY=
+# Local routes take no real key; the adapters only need the variables set.
+OLLAMA_API_KEY=local
+LLAMA_SWAP_API_KEY=local
 TEMPLATE
   )
   echo "free-llm-check: created $KEY_FILE — paste your free keys there."
@@ -46,84 +63,147 @@ fi
   set +a
 }
 
+# The local routes take no real key — mirror the wrapper's and the credentials
+# service's dummy values so the check does not skip them in a shell that never
+# went through `dsh`.
+export OLLAMA_API_KEY="${OLLAMA_API_KEY:-local}"
+export LLAMA_SWAP_API_KEY="${LLAMA_SWAP_API_KEY:-local}"
+
+# The harness resolves an `apiKeyEnv` through its credentials service as well as
+# the environment (`~/.dsh/.credentials.yaml` holds the local dummy keys), and
+# the per-route probe runs in a throwaway DSH_HOME that cannot see that store.
+# Read the single needed value out of it rather than copying the store: a route
+# whose key lives only there would otherwise be reported as unarmed.
+CREDENTIALS="${DSH_HOME:-$HOME/.dsh}/.credentials.yaml"
+credential_value() {
+  [ -r "$CREDENTIALS" ] || return 1
+  yq -r --arg k "$1" '.refs[$k] // ""' "$CREDENTIALS" 2> /dev/null
+}
+
+for tool in yq jq timeout; do
+  if ! command -v "$tool" > /dev/null 2>&1; then
+    echo "free-llm-check: $tool is not on PATH" >&2
+    exit 1
+  fi
+done
+
+if [ ! -f "$PATCH" ]; then
+  echo "free-llm-check: $PATCH not found — is the tui profile installed?" >&2
+  exit 1
+fi
+
 pass=0
 fail=0
 skip=0
 throttled=0
 
-payload() {
-  jq -nc --arg m "$1" '{
-    model: $m,
-    messages: [{
-      role: "user",
-      content: "Call get_weather for Moscow. Use the tool, do not answer from memory."
-    }],
-    tools: [{
-      type: "function",
-      function: {
-        name: "get_weather",
-        description: "Get the current weather for a city",
-        parameters: {
-          type: "object",
-          properties: { city: { type: "string" } },
-          required: ["city"]
-        }
-      }
-    }],
-    tool_choice: "auto",
-    max_tokens: 256
-  }'
+providers="$(mktemp)"
+work="$(mktemp -d "${TMPDIR:-/tmp}/free-llm-check.XXXXXX")"
+trap 'rm -rf "$providers" "$work"' EXIT
+
+if ! yq -o=json '.[] | select(.id == "llm-pi-ai") | .config.providers' "$PATCH" > "$providers" 2> "$work/yq.err"; then
+  echo "free-llm-check: cannot read the providers from $PATCH:" >&2
+  sed -n '1,3p' "$work/yq.err" >&2
+  exit 1
+fi
+if [ "$(jq -r 'if type == "object" then "ok" else "missing" end' "$providers" 2> /dev/null)" != ok ]; then
+  echo "free-llm-check: $PATCH declares no llm-pi-ai providers" >&2
+  exit 1
+fi
+
+echo "free-llm-check: routes from $PATCH; harness $DSH_BIN; proxy $PROXY"
+
+if [ "$#" -gt 0 ]; then
+  routes=("$@")
+else
+  mapfile -t routes < <(jq -r 'keys[]' "$providers")
+fi
+
+# probe_route NAME MODEL PROVIDER_JSON
+probe_route() {
+  local name="$1" model="$2" provider="$3"
+  local home token out rc
+
+  home="$work/$name"
+  mkdir -p "$home/profiles/probe"
+  # The token is the pass criterion: it is not in the prompt, so only a run
+  # that actually called a tool can answer with it.
+  token="$(head -c 16 /dev/urandom | base32 | tr '[:upper:]' '[:lower:]' | tr -d '=')"
+  printf '%s\n' "$token" > "$home/token.txt"
+
+  cat > "$home/profiles/probe/package.json" << 'JSON'
+{
+  "name": "dsh-profile-probe",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {},
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-headless"
+      ],
+      "patchReload": "startup"
+    }
+  }
+}
+JSON
+  {
+    printf -- '- id: llm-pi-ai\n  config:\n    providers:\n      %s:\n' "$name"
+    printf '%s' "$provider" | yq -p=json -o=yaml '.' | sed 's/^/        /'
+    printf -- '- id: agent-default-model\n  config:\n    provider: %s\n    model: %s\n' "$name" "$model"
+  } > "$home/profiles/probe/cordis.patch.yml"
+
+  out="$(cd "$home" && DSH_HOME="$home" \
+    NODE_USE_ENV_PROXY=1 HTTPS_PROXY="$PROXY" \
+    NO_PROXY="127.0.0.1,localhost,::1,api.deepseek.com" \
+    timeout "$TIMEOUT" "$DSH_BIN" --profile probe \
+    "Read ./token.txt with a tool (bash: cat ./token.txt) and reply with exactly its contents, nothing else." 2>&1)"
+  rc=$?
+
+  if [ "$rc" -eq 0 ] && [ "${out#*"$token"}" != "$out" ]; then
+    printf '%-12s %-34s PASS  tool call answered\n' "$name" "$model"
+    pass=$((pass + 1))
+  elif [ "${out#*QUOTA}" != "$out" ] || [ "${out#*429}" != "$out" ]; then
+    printf '%-12s %-34s THROTTLED  %s\n' "$name" "$model" \
+      "$(printf '%s' "$out" | head -c 150 | tr '\n' ' ')"
+    throttled=$((throttled + 1))
+  else
+    printf '%-12s %-34s FAIL  %s\n' "$name" "$model" \
+      "$(printf '%s' "$out" | head -c 300 | tr '\n' ' ')"
+    fail=$((fail + 1))
+  fi
 }
 
-route() {
-  local name="$1" base="$2" model="$3" keyvar="$4" proxy="$5"
-  local key="" args=() body rc tool err
+for route in "${routes[@]}"; do
+  keyenv="$(jq -r --arg r "$route" '.[$r].apiKeyEnv // ""' "$providers")"
+  model="$(jq -r --arg r "$route" '.[$r].models[0].id // ""' "$providers")"
+  provider="$(jq -c --arg r "$route" '.[$r] // empty' "$providers")"
 
-  if [ -n "$keyvar" ]; then
-    key="${!keyvar:-}"
-    if [ -z "$key" ]; then
-      printf '%-13s %-46s SKIP  %s is unset\n' "$name" "$model" "$keyvar"
+  if [ -z "$provider" ]; then
+    printf '%-12s %-34s SKIP  no such route in the profile\n' "$route" "-"
+    skip=$((skip + 1))
+    continue
+  fi
+  if [ -z "$model" ]; then
+    printf '%-12s %-34s SKIP  the route lists no models\n' "$route" "-"
+    skip=$((skip + 1))
+    continue
+  fi
+  if [ -n "$keyenv" ]; then
+    if [ -z "${!keyenv:-}" ]; then
+      stored="$(credential_value "$keyenv" || true)"
+      [ -n "$stored" ] && export "$keyenv=$stored"
+    fi
+    if [ -z "${!keyenv:-}" ]; then
+      printf '%-12s %-34s SKIP  %s is unset\n' "$route" "$model" "$keyenv"
       skip=$((skip + 1))
-      return
+      continue
     fi
   fi
 
-  args=(--silent --show-error --max-time 180 -H "Content-Type: application/json")
-  [ -n "$proxy" ] && args+=(--proxy "$proxy")
-  [ -n "$key" ] && args+=(-H "Authorization: Bearer $key")
-
-  body=$(curl "${args[@]}" "${base%/}/chat/completions" -d "$(payload "$model")" 2>&1)
-  rc=$?
-
-  if [ "$rc" -ne 0 ]; then
-    printf '%-13s %-46s FAIL  curl rc=%s: %s\n' "$name" "$model" "$rc" "$body"
-    fail=$((fail + 1))
-    return
-  fi
-
-  tool=$(printf '%s' "$body" \
-    | jq -r '.choices[0].message.tool_calls[0].function.name // empty' 2> /dev/null)
-  err=$(printf '%s' "$body" \
-    | jq -r '.error.message // .error // .message // empty' 2> /dev/null)
-
-  if [ "$tool" = "get_weather" ]; then
-    printf '%-13s %-46s PASS  tool call emitted\n' "$name" "$model"
-    pass=$((pass + 1))
-  elif [[ "$body" == *FREE_LIMIT* || "$body" == *"free limit"* ]]; then
-    printf '%-13s %-46s THROTTLED  %s\n' "$name" "$model" "${err:-rate limited}"
-    throttled=$((throttled + 1))
-  else
-    printf '%-13s %-46s FAIL  %s\n' "$name" "$model" "${err:-unexpected response}"
-    fail=$((fail + 1))
-  fi
-}
-
-echo "free-llm-check: keys from $KEY_FILE; proxy $PROXY"
-route pollinations "https://text.pollinations.ai/openai" "openai-fast" "" ""
-route gemini "https://generativelanguage.googleapis.com/v1beta/openai" "gemini-3.6-flash" "GEMINI_API_KEY" "$PROXY"
-route sambanova "https://api.sambanova.ai/v1" "gpt-oss-120b" "SAMBANOVA_API_KEY" ""
-route zai "https://api.z.ai/api/paas/v4" "glm-4.7-flash" "ZAI_API_KEY" ""
-route dashscope "https://dashscope-intl.aliyuncs.com/compatible-mode/v1" "qwen3.8-max" "DASHSCOPE_API_KEY" ""
+  probe_route "$route" "$model" "$provider"
+done
 
 printf '\n%d passed, %d throttled, %d failed, %d skipped\n' \
   "$pass" "$throttled" "$fail" "$skip"
