@@ -10,17 +10,18 @@ let
   # secret was wired (a shell only sources .zshenv at startup).
   #
   # The wrapper also arms the free-tier fallbacks declared in llmRows
-  # (the roster in `github:neg-serg/dsh-app`) and smoke-tested by `free-llm-check`:
-  #   * ~/.config/dsh/free-llm.env carries GEMINI_API_KEY
-  #     (KEY=VALUE, mode 0600, outside the repo). The check script creates the
-  #     template on first run.
+  # (the roster in `github:neg-serg/dsh-app`) and checked end-to-end by
+  # `free-llm-check`:
+  #   * ~/.config/dsh/free-llm.env carries GEMINI_API_KEY (KEY=VALUE, mode
+  #     0600, outside the repo). The check script creates the template on
+  #     first run.
   #   * Gemini refuses direct connections from this region, so
   #     NODE_USE_ENV_PROXY makes Node's fetch honour the local sing-box HTTP
-  #     inbound. NO_PROXY keeps loopback (llama-swap) and the primary DeepSeek
-  #     route on a direct path: a dead proxy must not take the daily driver
-  #     down with it.
-  #   * POLLINATIONS_API_KEY is a dummy credential — the anonymous route needs
-  #     no key, the adapter only needs the variable set.
+  #     inbound. NO_PROXY keeps loopback (llama-swap, ollama) and the primary
+  #     DeepSeek route on a direct path: a dead proxy must not take the daily
+  #     driver down with it.
+  #   * The local routes take no real key; OLLAMA_API_KEY and
+  #     LLAMA_SWAP_API_KEY are dummy credentials the adapters only need set.
   dshWrapped = pkgs.writeShellScriptBin "dsh" ''
     export DEEPSEEK_API_KEY="''${DEEPSEEK_API_KEY:-$(cat /run/secrets/deepseek-api 2>/dev/null)}"
     if [ -r "$HOME/.config/dsh/free-llm.env" ]; then
@@ -33,7 +34,6 @@ let
     # session's bash tool do not suddenly depend on the proxy being up.
     export HTTPS_PROXY="''${HTTPS_PROXY:-http://127.0.0.1:10812}"
     export NO_PROXY="''${NO_PROXY:-127.0.0.1,localhost,::1,api.deepseek.com}"
-    export POLLINATIONS_API_KEY="''${POLLINATIONS_API_KEY:-anonymous}"
     # XDG home (see `tui/xdg-migrate.sh` in dsh-app). Until the one-time migration has moved
     # ~/.dsh, DSH_HOME stays unset and dsh keeps its own default; afterwards the
     # wrapper pins the XDG location explicitly.
@@ -42,10 +42,17 @@ let
     exec ${pkgs.neg.dsh}/bin/dsh "$@"
   '';
 
-  # Smoke test for the free routes: one tool-call request per provider, so a
-  # route that chat-answers but cannot emit tool calls is reported as failed.
+  # End-to-end check of the free routes: it reads the deployed terminal profile,
+  # then runs the harness once per armed route and demands a real tool call, so
+  # a route that chat-answers but cannot drive an agent loop fails here. The
+  # probe needs the *unwrapped* harness: the wrapper above pins DSH_HOME to the
+  # live profile, and the check runs each route in a throwaway profile instead.
   # Run it after pasting keys into ~/.config/dsh/free-llm.env.
-  freeLlmCheck = pkgs.writeShellScriptBin "free-llm-check" (builtins.readFile ./free-llm-check.sh);
+  freeLlmCheck = pkgs.writeShellScriptBin "free-llm-check" (
+    builtins.replaceStrings [ "@dshBin@" ] [ "${pkgs.neg.dsh}/bin/dsh" ] (
+      builtins.readFile ./free-llm-check.sh
+    )
+  );
 in
 {
   # DeepSeek Harness (dsh) — agent harness, everything is a plugin. Terminal
