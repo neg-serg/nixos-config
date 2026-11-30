@@ -20,7 +20,6 @@
     # QML
     pkgs.selene # Lua linter
     # Shell
-    pkgs.shellcheck # shell linter
     pkgs.oils-for-unix # osh/ysh: bash-compatible shell for the osh -n syntax guard
     # TOML
     pkgs.taplo # TOML formatter/linter
