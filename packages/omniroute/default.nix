@@ -89,6 +89,11 @@ buildNpmPackage {
 
   postInstall = ''
     package="$out/lib/node_modules/omniroute"
+    # npm pack omits these workspace source directories even though the copied
+    # production node_modules symlinks point to them. Preserve the source layout.
+    mkdir -p "$package/packages"
+    cp -r packages/ui-kit packages/browser-pool "$package/packages/"
+
     # npm pack excludes nested node_modules. Mirror upstream's Docker runner:
     # copy the complete, locally rebuilt SQLite package into the standalone
     # server tree so bootstrap never falls back to a runtime npm install.
