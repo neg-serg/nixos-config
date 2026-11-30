@@ -60,6 +60,19 @@ let
         inputs.pleamar-config.overlays.default
         # External package flake (github:neg-serg/nixos-pkgs)
         inputs.neg-pkgs.overlays.default
+        # uutils-sort: neg-pkgs patches nixpkgs' uutils-coreutils src with
+        # parallel-collation-keys.patch, and the 2026-11-29 pin moved that src to
+        # a uutils revision whose chunks.rs imports no longer match the patch
+        # (the version stayed 0.13.0, so it only surfaced at build time). Hand
+        # the recipe a rebased copy from this tree until nixos-pkgs ships the
+        # rebase; drop the local patch file together with this entry then.
+        (_final: prev: {
+          neg = (prev.neg or { }) // {
+            uutils-sort = prev.neg.uutils-sort.overrideAttrs (_old: {
+              patches = [ ../packages/overlays/uutils-sort-parallel-collation-keys.patch ];
+            });
+          };
+        })
         # Last overlay wins: neg-pkgs defines python3-lto from prev.python3
         # and drops the untangle src override, so re-apply the vendored-source
         # fix here (upstream tag was re-pushed → hash mismatch otherwise).
