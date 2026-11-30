@@ -80,7 +80,7 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   the scene tree of `github:neg-serg/pleamar-config` (`shells/`, `lib/`) plus a generated
   `~/.config/pleamar/autostart`. The flag is what
   makes pleamar the session's shell; the theme pipeline that feeds its palette is
-  `packages/pleamar-theme`.
+  `pkgs.pleamar-theme` (the pleamar-config flake's own package).
 
 ## Ready-Made Configurations
 
