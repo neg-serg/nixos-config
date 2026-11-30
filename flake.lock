@@ -40,6 +40,27 @@
         "type": "github"
       }
     },
+    "aws-emulator": {
+      "inputs": {
+        "home-manager": "home-manager",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795416061,
+        "narHash": "sha256-8kLfcPRJPTPQcPR+MhEL53mde9H0Imv57P3uWkRHvjw=",
+        "owner": "olafkfreund",
+        "repo": "nix-aws-emulator",
+        "rev": "f92caad36fdd25483678f68a194150b763db973b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "olafkfreund",
+        "repo": "nix-aws-emulator",
+        "type": "github"
+      }
+    },
     "bdwgc": {
       "flake": false,
       "locked": {
@@ -777,6 +798,27 @@
         "rev": "ed89d0b13fc61dd1b2217bf4bba97f32cec27ba7",
         "type": "git",
         "url": "https://github.com/caniko/harbor-rs.git"
+      }
+    },
+    "home-manager": {
+      "inputs": {
+        "nixpkgs": [
+          "aws-emulator",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794278858,
+        "narHash": "sha256-rkrJwLgLSHBnXfgoSKIDa+2LLGdTqynsV3GAxOTGhUU=",
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "rev": "82ce401aa350502897c3f2e85f384d61cd3b0b6d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "type": "github"
       }
     },
     "hypr-win-list": {
@@ -1542,6 +1584,7 @@
       "inputs": {
         "aurora": "aurora",
         "aurora-plugins": "aurora-plugins",
+        "aws-emulator": "aws-emulator",
         "bootvine": "bootvine",
         "determinate": "determinate",
         "dsh-app": "dsh-app",
