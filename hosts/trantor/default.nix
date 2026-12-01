@@ -136,6 +136,13 @@
   # hand" report instead of being applied.
   features.system.rolloutWatch = {
     enable = true;
+    # The shared list covers modules/system/net/vpn/, but the WireGuard unit and
+    # the networkd/NAT glue that can cut the host off live in host files; a bad
+    # edit there must ask for the manual switch instead of deploying in 2 min.
+    riskyPaths = lib.mkAfter [
+      "hosts/trantor/services/vpn.nix"
+      "hosts/trantor/networking.nix"
+    ];
     # Only reported while the local ntfy server (features.net.ntfy) exists.
     ntfyUrl = lib.mkIf config.features.net.ntfy.enable "http://127.0.0.1:2586/system";
     telegramSender = lib.mkIf config.trantor.telegram.enable config.trantor.telegram.sender;

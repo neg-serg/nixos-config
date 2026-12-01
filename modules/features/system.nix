@@ -68,20 +68,17 @@
 
       interval = mkOpt lib.types.str "*-*-* *:0/2:00" "OnCalendar expression for the watcher timer.";
 
-      riskyPaths =
-        mkOpt (lib.types.listOf lib.types.str)
-          [
-            "secrets/"
-            "modules/system/net/vpn/"
-            "modules/security/"
-            "modules/user/nix-maid/sys/user-services/rollout-watch.nix"
-          ]
-          ''
-            Repo paths (regex prefixes) whose change makes the watcher stop and ask for
-            a manual switch instead of deploying: a wrong secret, VPN or security-module
-            change can lock the host out, and the watcher is itself part of the
-            deployment mechanism.
-          '';
+      riskyPaths = mkOpt (lib.types.listOf lib.types.str) [ ] ''
+        Repo paths (regex prefixes) whose change makes the watcher stop and ask for
+        a manual switch instead of deploying: a wrong secret, VPN or security-module
+        change can lock the host out, and the watcher is itself part of the
+        deployment mechanism.
+
+        The module seeds the shared set below as a plain definition rather than as
+        this option's default, because a host that extends the list with
+        `lib.mkAfter` would otherwise replace the default and silently lose the
+        shared entries.
+      '';
 
       ntfyUrl =
         mkOpt (lib.types.nullOr lib.types.str) null
@@ -116,4 +113,16 @@
       heavy = mkBool "also bump aurora (long Rust/Vulkan rebuild)" false;
     };
   };
+
+  # Shared risky paths, as a definition rather than the option's default: a host
+  # extends the list with `lib.mkAfter`, and a list definition wins over an
+  # option default instead of merging into it (a plain `lib.evalModules` run
+  # shows default plus mkAfter yielding only the mkAfter entry, which would
+  # silently drop every entry below).
+  config.features.system.rolloutWatch.riskyPaths = [
+    "secrets/"
+    "modules/system/net/vpn/"
+    "modules/security/"
+    "modules/user/nix-maid/sys/user-services/rollout-watch.nix"
+  ];
 }
