@@ -1,6 +1,6 @@
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -281,6 +281,55 @@
+@@ -281,6 +281,77 @@
      std::env::var(var).with_context(|| format!("missing required environment variable ${var}"))
  }
  
@@ -19,6 +19,28 @@
 +// (the only sysinit unit requiredBy the target here is
 +// systemd-tmpfiles-resetup.service). Any error means "reactivate": the skip
 +// is only allowed when the fingerprint is known-good and unchanged.
++
++// Fingerprint of everything PID1's daemon-reload must pick up: the system
++// unit files and the generator inputs (/etc/fstab, /etc/crypttab). On an
++// unchanged fingerprint there is no new unit metadata to reload, so the
++// ~110 ms reload is skipped. Any error means "reload anyway" (fail open).
++fn daemon_reload_fingerprint() -> Option<String> {
++    let script = r#"
++        {
++            find -L /etc/systemd/system -type f -o -type l -print0 2>/dev/null
++            for f in /etc/fstab /etc/crypttab; do
++                [ -f "$f" ] && sha256sum "$f"
++            done
++        } | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum
++    "#;
++    let out = std::process::Command::new("sh").arg("-c").arg(script).output().ok()?;
++    if !out.status.success() {
++        return None;
++    }
++    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
++    if text.is_empty() { None } else { Some(text) }
++}
++
 +fn sysinit_reactivation_fingerprint() -> Option<String> {
 +    let script = r#"
 +        units=$(systemctl list-dependencies sysinit-reactivation.target --plain --no-pager 2>/dev/null | awk '{print $1}' | sort -u) || exit 1
@@ -56,7 +78,31 @@
  struct UnitState<'a, 'b> {
      state: String,
      substate: String,
-@@ -2413,6 +2462,19 @@
+@@ -1540,8 +1611,22 @@
+     _ = systemd.reexecute();
+ 
+     // Reset failed and reload so that subsequent starts use the new unit files.
++    let reload_stamp = PathBuf::from("/var/lib/nixos/daemon-reload.stamp");
++    let reload_fingerprint = daemon_reload_fingerprint();
++    let reload_unchanged = match (&reload_fingerprint, std::fs::read_to_string(&reload_stamp)) {
++        (Some(now), Ok(previous)) => previous.trim() == now.trim(),
++        _ => false,
++    };
+     _ = systemd.reset_failed();
+-    _ = systemd.reload();
++    if reload_unchanged {
++        eprintln!("skipping PID1 daemon-reload: unit files and generator inputs unchanged");
++    } else {
++        _ = systemd.reload();
++        if let Some(now) = reload_fingerprint {
++            let _ = std::fs::create_dir_all("/var/lib/nixos");
++            let _ = std::fs::write(&reload_stamp, now);
++        }
++    }
+ 
+     print_units("reloading", &units_to_reload);
+     for unit in units_to_reload.keys() {
+@@ -2413,6 +2498,19 @@
                      }
                  };
  
@@ -76,7 +122,7 @@
                  eprintln!("reloading user units for {name}...");
                  let myself = Path::new("/proc/self/exe")
                      .canonicalize()
-@@ -2435,6 +2497,9 @@
+@@ -2435,6 +2533,9 @@
                  if !status.success() {
                      eprintln!("warning: user activation for {name} failed");
                      exit_code = 4;
@@ -86,7 +132,7 @@
                  }
              }
          }
-@@ -2446,13 +2511,29 @@
+@@ -2446,13 +2547,29 @@
      // default dependency on sysinit.target. sysinit-reactivation.target ensures that services
      // ordered BEFORE sysinit.target get re-started in the correct order. Ordering between these
      // services is respected.
