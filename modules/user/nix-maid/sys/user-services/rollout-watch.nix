@@ -66,15 +66,29 @@ let
   # channel already allows.
   telegramEnabled = cfg.telegramSender != null;
   telegramInbox = "/var/lib/nixos-rollout-telegram/inbox";
-  telegramGroup = config.users.users.${config.lib.neg.mainUser}.group;
+  telegramUser = config.lib.neg.mainUser;
+  telegramGroup = config.users.users.${telegramUser}.group;
 
   telegramDrain = pkgs.writeShellApplication {
     name = "nixos-rollout-telegram-drain";
-    runtimeInputs = [ pkgs.coreutils ];
+    runtimeInputs = [
+      pkgs.coreutils # cat/mktemp/rm for the queue and temporary HTML body
+      pkgs.util-linux # setpriv: read the group-writable queue without root privileges
+    ];
     text = ''
       set -euo pipefail
       sender=${escapeShellArg (if telegramEnabled then getExe cfg.telegramSender else "/bin/false")}
       inbox=${escapeShellArg telegramInbox}
+      queue_user=${escapeShellArg telegramUser}
+      queue_group=${escapeShellArg telegramGroup}
+
+      # A queue writer can replace msg-* with a symlink. Open it as the queue
+      # user, never as root: even a link to a root-only file is then unreadable.
+      # One read also avoids mixing different files through a check/read race.
+      queue_read() {
+        setpriv --reuid "$queue_user" --regid "$queue_group" --clear-groups --no-new-privs \
+          cat -- "$1"
+      }
 
       # The path unit fires on every new file; drain whatever is queued and
       # delete each message even when delivery fails (a failing Telegram must
@@ -87,23 +101,37 @@ let
       # switch that installs this script is not lost.
       shopt -s nullglob
       for msg in "$inbox"/msg-*; do
-        if [ "$(head -n 1 "$msg")" = "#html" ]; then
+        if ! content=$(queue_read "$msg"); then
+          echo "telegram: cannot read queued message as $queue_user: $msg" >&2
+          rm -f -- "$msg"
+          continue
+        fi
+        if [[ "$content" == *$'\n'* ]]; then
+          title=''${content%%$'\n'*}
+          body=''${content#*$'\n'}
+        else
+          title=$content
+          body=""
+        fi
+
+        if [ "$title" = "#html" ]; then
           # telegram-send reads the finished body from a file and posts it with
           # parse_mode=HTML; the marker line is not part of the message.
-          body=$(mktemp)
-          tail -n +2 "$msg" > "$body"
-          if ! "$sender" --html-file "$body" 6; then
+          body_file=$(mktemp)
+          printf '%s' "$body" > "$body_file"
+          if ! "$sender" --html-file "$body_file" 6; then
             echo "telegram: delivery failed for $msg" >&2
           fi
-          rm -f "$body"
+          rm -f "$body_file"
         else
-          title=$(head -n 1 "$msg")
-          body=$(tail -n +2 "$msg")
-          if ! "$sender" "$title" "$body" 6; then
+          if [ -n "$body" ]; then
+            title="$title: $body"
+          fi
+          if ! printf '%s' "$title" | "$sender" --stdin 6; then
             echo "telegram: delivery failed for $msg" >&2
           fi
         fi
-        rm -f "$msg"
+        rm -f -- "$msg"
       done
     '';
   };
@@ -331,11 +359,21 @@ let
         exit 0
       fi
 
+      # Without a valid baseline the risky-path diff is unknown. Checks and a
+      # user-owned build are still safe, but activation must fail closed below.
+      # If the built bytes equal the running toplevel, they prove that HEAD is
+      # already active and provide a safe baseline even after complete state loss.
+      baseline_unknown=0
+      if [ -z "$base" ] || ! git -C "$repo" cat-file -e "$base^{commit}" 2> /dev/null; then
+        baseline_unknown=1
+        log "baseline unknown: check/build allowed, activation will be blocked"
+      fi
+
       # Risky paths: a wrong VPN, secret or security-module change can lock the
       # host out, and the watcher must not be the one to apply it. Report once
       # per commit and leave the machine alone.
       changed=""
-      if [ -n "$base" ] && git -C "$repo" cat-file -e "$base^{commit}" 2> /dev/null; then
+      if [ "$baseline_unknown" = 0 ]; then
         changed=$(git -C "$repo" diff --name-only "$base..$head_rev")
       fi
       if [ -n "$changed" ]; then
@@ -375,7 +413,21 @@ let
       if [ "$built" = "$current" ]; then
         record ok
         write_state base "$head_rev"
+        write_state current "$current"
         log "the running system already is $built; nothing to deploy"
+        exit 0
+      fi
+
+      # A different build cannot be activated without a known baseline: any
+      # unreviewed risky change in HEAD would otherwise ride the next rollout.
+      # Record the current path so a real manual switch is observed even when
+      # the state directory was lost completely.
+      if [ "$baseline_unknown" = 1 ]; then
+        record blocked
+        write_state current "$current"
+        log "blocked: no valid deployment baseline and the built toplevel differs"
+        notify blocked "$host: выкатка $(short "$head_rev") ждёт ручного switch" high warning \
+          "@note" "Проверки и сборка завершены, но без baseline автодеплой запрещён. Выполните just switch-sudo."
         exit 0
       fi
 

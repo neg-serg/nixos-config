@@ -38,7 +38,8 @@ in
       type = lib.types.package;
       description = ''
         `telegram-send` wrapper. Plain form: `telegram-send <msg> [detail]
-        [attempts]`; HTML form: `telegram-send --html-file <path|-> [attempts]`,
+        [attempts]`; argv-free plain form: `telegram-send --stdin [attempts]`;
+        HTML form: `telegram-send --html-file <path|-> [attempts]`,
         which posts with parse_mode=HTML and splits a body over the Bot API
         4096-character limit between lines, falling back to plain text if the
         markup is rejected. Both forms go from the SOPS secrets through the

@@ -1957,11 +1957,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795602579,
-        "narHash": "sha256-XkyEGKLHr9lJuNEiYPIQXd5qiaBqPrG5fasJxYmaGlc=",
+        "lastModified": 1796121696,
+        "narHash": "sha256-bBTNCMZcEzrYUyachPWUISQrqgm/B0w172/iF16wlgs=",
         "owner": "neg-serg",
         "repo": "telegram-notify",
-        "rev": "2e49ed76a94821d76bb387f01c914e869c3bd13f",
+        "rev": "d4a7db093bdcd0ff41d7cf7e72f4940ff5d5320b",
         "type": "github"
       },
       "original": {

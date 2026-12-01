@@ -237,6 +237,155 @@ in
     bash ${../scripts/dev}/check-nix-wrapper.sh ${../packages/local-bin/bin/nix}
   '';
 
+  # ── security regression gates ─────────────────────────────────────
+  # Exercise the real generated watcher with only its network/privileged edges
+  # stubbed. Missing state may check and build, but must never reach systemctl;
+  # an exact match with the running toplevel is the one safe way to bootstrap.
+  # The same gate pins the root-owned agent lock, unprivileged Telegram queue
+  # reads, argv-free notification helpers and net1-only RFC1918 exceptions.
+
+  "security-regressions" =
+    let
+      trantor = self.nixosConfigurations.trantor.config;
+      watcher = trantor.systemd.user.services.nixos-rollout-watch.serviceConfig.ExecStart;
+      agentSwitch = lib.getExe (
+        lib.findFirst (p: p.name == "nixos-agent-switch")
+          (throw "security-regressions: nixos-agent-switch is not in systemPackages")
+          trantor.environment.systemPackages
+      );
+    in
+    mkScriptCheck "security-regressions"
+      [
+        pkgs.git
+        pkgs.gnugrep
+        pkgs.sd
+      ]
+      ''
+        fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+
+        firewall=${../files/net/firewall-extra.sh}
+        unscoped=$(grep -E 'dport (10810|2222|5900)' "$firewall" | grep -v -- '-i net1' || true)
+        [ -z "$unscoped" ] || fail "proxy/VM firewall rule without net1: $unscoped"
+        [ "$(grep -cE 'dport (10810|2222|5900)' "$firewall")" = 9 ] || fail "proxy/VM rule count changed"
+        [ "$(grep -c 'dport 53317' "$firewall")" = 6 ] || fail "LocalSend rule count changed"
+        if grep 'dport 53317' "$firewall" | grep -q -- '-i net1'; then
+          fail "LocalSend must remain available on any LAN"
+        fi
+
+        telegram=${../hosts/trantor/telegram/send.sh}
+        minibbs=${../modules/servers/minibbs/default.nix}
+        rollout=${../modules/user/nix-maid/sys/user-services/rollout-watch.nix}
+        agent=${../modules/security/agent-switch.nix}
+        if grep -nE 'chat_id=\$CHAT_ID|text=\$text|bot\$TOKEN' "$telegram"; then
+          fail "Telegram credential or body returned to curl argv"
+        fi
+        if grep -nE 'TELEGRAM_SEND_PLAIN=1 "\$SEND" "\$msg"|"\$SEND" "\$1"|telegram\.sender\} "' \
+          ${../hosts/trantor/notify/digest.sh} \
+          ${../hosts/trantor/notify/netops-vpn-watch.sh} \
+          ${../hosts/trantor/services/telegram-units.nix}; then
+          fail "an internal Telegram caller returned to message argv instead of --stdin"
+        fi
+        if grep -nE -- '--arg t "\$body"|Authorization: Bearer \$token|-d "\$payload"' "$minibbs"; then
+          fail "Minibbs credential or body returned to process argv"
+        fi
+        if grep -nE '^[[:space:]]*(head|tail).*"\$msg"|"\$sender" "\$title"' "$rollout"; then
+          fail "Telegram drain reopened a queue file as root or used message argv"
+        fi
+        grep -q 'setpriv --reuid "\$queue_user"' "$rollout" || fail "queue reader does not drop root"
+
+        if grep -q 'exec 9> "\$work/lock"' "$agent"; then
+          fail "agent lock followed a symlinkable path in the user-owned work directory"
+        fi
+        grep -q '/run/nixos-agent-rollout.lock' "$agent" || fail "root-owned agent lock path is missing"
+
+        mkdir -p "$TMPDIR/agent-repo/.git" "$TMPDIR/agent-work"
+        printf '%s\n' intact > "$TMPDIR/victim"
+        ln -s "$TMPDIR/victim" "$TMPDIR/agent-work/lock"
+        NIXOS_AGENT_SWITCH_WORKER=1 \
+          NIXOS_AGENT_SWITCH_REPO="$TMPDIR/agent-repo" \
+          NIXOS_AGENT_SWITCH_REQUEST="$TMPDIR/no-request" \
+          NIXOS_AGENT_SWITCH_WORK="$TMPDIR/agent-work" \
+          NIXOS_AGENT_SWITCH_LOCK="$TMPDIR/agent-lock" \
+          ${agentSwitch} > "$TMPDIR/agent.log" 2>&1 || fail "agent no-request path failed"
+        [ "$(cat "$TMPDIR/victim")" = intact ] || fail "agent work/lock symlink truncated its target"
+        [ -f "$TMPDIR/agent-lock" ] || fail "agent did not open its independent lock"
+
+        stubs="$TMPDIR/stubs"
+        mkdir -p "$stubs"
+        printf '%s\n' '#!${pkgs.bash}/bin/bash' 'exit 0' > "$stubs/just"
+        printf '%s\n' \
+          '#!${pkgs.bash}/bin/bash' \
+          'set -eu' \
+          'while [ "$#" -gt 0 ]; do' \
+          '  if [ "$1" = "--out-link" ]; then shift; out_link=$1; fi' \
+          '  shift' \
+          'done' \
+          'mkdir -p "$FAKE_BUILT"' \
+          'ln -sfn "$FAKE_BUILT" "$out_link"' > "$stubs/nix"
+        printf '%s\n' \
+          '#!${pkgs.bash}/bin/bash' \
+          'touch "$SYSTEMCTL_MARKER"' \
+          'exit 1' > "$stubs/systemctl"
+        printf '%s\n' \
+          '#!${pkgs.bash}/bin/bash' \
+          'if [ "''${1:-}" = -f ] && [ "''${2:-}" = /run/current-system ]; then' \
+          '  printf "%s\\n" "$FAKE_CURRENT"' \
+          'else' \
+          '  exec ${pkgs.coreutils}/bin/readlink "$@"' \
+          'fi' > "$stubs/readlink"
+        chmod +x "$stubs"/*
+
+        # Keep the real runtimeInputs after the stubs, so git, flock and the
+        # report renderer still run, while just/nix/systemctl cannot escape.
+        sd -p -s 'export PATH="' 'export PATH="$TEST_STUB_BIN:' ${watcher} > "$TMPDIR/watcher"
+        chmod +x "$TMPDIR/watcher"
+
+        repo="$TMPDIR/repo"
+        git init -q -b main "$repo"
+        mkdir -p "$repo/modules/security"
+        printf '%s\n' fixture > "$repo/modules/security/fixture.nix"
+        git -C "$repo" add modules/security/fixture.nix
+        git -C "$repo" -c user.name=Check -c user.email=check@localhost commit -q -m '[security] Add regression fixture'
+
+        export TEST_STUB_BIN="$stubs"
+        export SYSTEMCTL_MARKER="$TMPDIR/systemctl-called"
+        export FAKE_CURRENT="$TMPDIR/current-system"
+        export FAKE_BUILT="$TMPDIR/different-system"
+        mkdir -p "$FAKE_CURRENT"
+
+        if ! output=$(ROLLOUT_WATCH_REPO="$repo" ROLLOUT_WATCH_STATE_DIR="$TMPDIR/state-empty" \
+          ROLLOUT_WATCH_NO_NOTIFY=1 "$TMPDIR/watcher" 2>&1); then
+          printf '%s\n' "$output" >&2
+          fail "missing-baseline watcher run failed instead of reporting blocked"
+        fi
+        printf '%s\n' "$output" | grep -q 'blocked: no valid deployment baseline' || fail "missing baseline was not blocked"
+        [ ! -e "$SYSTEMCTL_MARKER" ] || fail "missing baseline reached systemctl"
+        [ ! -e "$TMPDIR/state-empty/base" ] || fail "missing-baseline run invented a base for a different toplevel"
+        [ "$(cat "$TMPDIR/state-empty/status")" = blocked ] || fail "blocked status was not recorded"
+
+        # Same bytes are already active, so bootstrapping base is safe and avoids
+        # a permanent blocked state when a manual switch would not change /run.
+        if ! output=$(ROLLOUT_WATCH_REPO="$repo" ROLLOUT_WATCH_STATE_DIR="$TMPDIR/state-same" \
+          ROLLOUT_WATCH_NO_NOTIFY=1 FAKE_BUILT="$FAKE_CURRENT" "$TMPDIR/watcher" 2>&1); then
+          printf '%s\n' "$output" >&2
+          fail "same-toplevel baseline initialization failed"
+        fi
+        [ "$(cat "$TMPDIR/state-same/status")" = ok ] || fail "same-toplevel status is not ok"
+        [ "$(cat "$TMPDIR/state-same/base")" = "$(git -C "$repo" rev-parse HEAD)" ] || fail "same-toplevel base is not HEAD"
+        [ ! -e "$SYSTEMCTL_MARKER" ] || fail "same-toplevel initialization reached systemctl"
+
+        # A valid baseline with no risky diff must retain the normal dry-run path.
+        printf '%s\n' next > "$repo/README.md"
+        git -C "$repo" add README.md
+        git -C "$repo" -c user.name=Check -c user.email=check@localhost commit -q -m '[docs] Advance regression fixture'
+        output=$(ROLLOUT_WATCH_REPO="$repo" ROLLOUT_WATCH_STATE_DIR="$TMPDIR/state-same" \
+          ROLLOUT_WATCH_NO_NOTIFY=1 ROLLOUT_WATCH_DRY_RUN=1 FAKE_BUILT="$TMPDIR/next-system" \
+          "$TMPDIR/watcher" 2>&1) || fail "valid-baseline dry run failed"
+        printf '%s\n' "$output" | grep -q 'dry run: would activate' || fail "valid baseline did not reach the normal plan"
+        [ ! -e "$SYSTEMCTL_MARKER" ] || fail "dry run reached systemctl"
+        echo "check: rollout, notification and firewall security regressions OK"
+      '';
+
   # ── nix-maid app directory guard ───────────────────────────────────
   # modules/user/nix-maid/apps/default.nix imports sibling directories via
   # neg.importDir { includeDirs = true; }, which skips any directory without a

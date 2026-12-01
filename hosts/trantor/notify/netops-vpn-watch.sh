@@ -10,7 +10,7 @@ SEND=@sender@/bin/telegram-send
 # Delivery failure is not a unit failure; the shared sender retries
 # ~1 min through the socks proxy on its own.
 send() { # $1 = message text
-  "$SEND" "$1" || true
+  printf '%s' "$1" | "$SEND" --stdin || true
 }
 
 # 1. Down (stopped manually / inactive) is a normal action here — record

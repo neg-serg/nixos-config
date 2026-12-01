@@ -96,7 +96,7 @@ msg="$msg$nl$nl🎧 Scrobbling: listenbrainz-mpd: ${lb_state:-unknown} · koito:
 
 # --- send as a single Telegram message (sender retries ~1 min) --------
 # The digest header carries its own timestamp; keep the plain format.
-TELEGRAM_SEND_PLAIN=1 "$SEND" "$msg"
+printf '%s' "$msg" | TELEGRAM_SEND_PLAIN=1 "$SEND" --stdin
 
 # --- mirror onto the local BBS board ----------------------------------
 # @minibbsPost@ is the minibbs-post helper (empty when the board is disabled).

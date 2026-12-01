@@ -37,7 +37,7 @@ let
       MARKER="/run/telegram-notify-boot.sent"
       [ -e "$MARKER" ] && exit 0
 
-      ${lib.getExe config.trantor.telegram.sender} "🚀 trantor: booted"
+      printf '%s' "🚀 trantor: booted" | ${lib.getExe config.trantor.telegram.sender} --stdin
       touch "$MARKER"
     '';
   };
