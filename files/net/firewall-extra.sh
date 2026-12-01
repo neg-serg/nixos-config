@@ -17,8 +17,8 @@ iptables -A nixos-fw -s 10.0.0.0/8 -p udp --dport 53317 -j nixos-fw-accept
 iptables -A nixos-fw -s 172.16.0.0/12 -p udp --dport 53317 -j nixos-fw-accept
 iptables -A nixos-fw -s 192.168.0.0/16 -p udp --dport 53317 -j nixos-fw-accept
 
-# VM remote control (tc-helper): QEMU forwards host 2222 -> guest 22 (ssh) and
-# host 5900 -> guest 5900 (wayvnc). Restrict both to private sources on the
+# Local VM control ports: QEMU forwards host 2222 -> guest 22 (ssh) and host
+# 5900 -> guest 5900 (vnc). Restrict both to private sources on the
 # trusted net1 uplink: VNC and SSH authentication are the second gate, not a
 # reason to expose them to neighbours on an untrusted LAN.
 iptables -A nixos-fw -i net1 -s 10.0.0.0/8 -p tcp --dport 2222 -j nixos-fw-accept
