@@ -572,6 +572,21 @@ let
   };
 in
 mkIf cfg.enable ({
+  # ARCH-002: the root consumer and the manual recipe still hardcode
+  # /etc/nixos/.agent/switch-request. Keep the watcher and bump checkout options
+  # aligned with that boundary until producer and consumer share one option.
+  assertions = [
+    {
+      assertion = cfg.repo == "/etc/nixos";
+      message = "features.system.rolloutWatch.repo must be /etc/nixos until the root agent-switch consumer and Justfile share the option.";
+    }
+    {
+      assertion =
+        !config.features.system.flakeBump.enable || config.features.system.flakeBump.repo == cfg.repo;
+      message = "features.system.flakeBump.repo must equal features.system.rolloutWatch.repo so the bump commit reaches the watcher.";
+    }
+  ];
+
   systemd.user.services.nixos-rollout-watch = {
     description = "Deploy committed ${config.networking.hostName} changes via nixos-agent-rollout";
     serviceConfig = {
