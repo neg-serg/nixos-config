@@ -72,7 +72,6 @@ post() {
     args+=(--data-urlencode 'reply_markup={"inline_keyboard":[[{"text":"Disable auto-deploy","callback_data":"rollout:disable"}]]}')
   fi
   if [ "$parse" = html ]; then
-    args+=(--data-urlencode "parse_mode=HTML")
     # No link preview: a rollout report is text, and a card under it only eats
     # the screen on a phone.
     args+=(--data-urlencode 'link_preview_options={"is_disabled":true}')

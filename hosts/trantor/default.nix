@@ -66,17 +66,17 @@
   # type would make greetd wait for the boot job to finish).
   systemd.services.bootvine.serviceConfig.RemainAfterExit = true;
 
-  # Carry-over of the greetd pre-start until the pleamar-config input is
-  # re-pinned. The real fix is in that repo (modules/login.nix, commit f38bc7e:
-  # wait for bootvine's handover instead of a fixed `sleep 2`), but the lock
-  # still points at a rev whose object is no longer in the local repository, and
-  # re-pinning right now would package the checkout's uncommitted work into the
-  # system. Keep both copies in sync until then; delete this block after the
-  # re-pin. Why the wait: bootvine re-activates tty12 every frame until it sees
-  # greetd's start job, then gives the console up ~0.4 s in; a greetd VT switch
-  # before that brings tty12 back and the logind session never goes active
-  # (2026-11-12, CBackend::create() failed!). The 3 s cap keeps a wedged
-  # bootvine from holding greetd.
+  # The greetd pre-start is the host-side variant of pleamar's login block
+  # (modules/login.nix, commit f38bc7e): the same bootvine gate, but polling
+  # SubState. pleamar polls ActiveState, and the RemainAfterExit above keeps
+  # bootvine at active(exited) after the handover, so the upstream loop would
+  # always spin its full 3 s cap on this host — a visibly late login prompt.
+  # Keep the override while RemainAfterExit is set: it leaves as soon as the
+  # console is actually handed over (~0.4 s). The wait itself is still needed:
+  # bootvine re-activates tty12 every frame until it sees greetd's start job,
+  # and a greetd VT switch before that brings tty12 back and the logind session
+  # never goes active (2026-11-12, CBackend::create() failed!). The 3 s cap
+  # keeps a wedged bootvine from holding greetd.
   systemd.services.greetd.preStart = lib.mkForce ''
     while ! ls /dev/input/event* >/dev/null 2>&1; do
       sleep 0.2
