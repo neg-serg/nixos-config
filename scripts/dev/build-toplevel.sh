@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Build the host toplevel through the memoized, parallel evaluation
+# (scripts/dev/nixos-eval-gate.sh), then realise exactly that derivation.
+# On a memo hit the evaluation is ~30 ms; on a miss the parallel evaluation is
+# ~2.2 s (vs ~4.0 s plain). The realised output is asserted to equal the
+# toplevel the gate reported, so the artifact is identical to a direct
+# `rom build .#nixosConfigurations.<host>.config.system.build.toplevel`.
+set -euo pipefail
+
+repo="${1:?usage: build-toplevel.sh <repo-root> [host]}"
+host="${2:-trantor}"
+
+json="$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)"
+drv="$(jq -r '.drvPath' <<< "$json")"
+toplevel="$(jq -r '.toplevel' <<< "$json")"
+
+rom build "$drv^*" -- --out-link result \
+  --option substituters "https://cache.nixos.org/" \
+  --option connect-timeout 60 \
+  --option download-attempts 2 \
+  --option stalled-download-timeout 600
+
+out="$(readlink -f result)"
+if [ "$out" != "$toplevel" ]; then
+  printf 'build-toplevel: realised %s, expected %s\n' "$out" "$toplevel" >&2
+  exit 1
+fi
+printf '%s\n' "$out"

@@ -164,17 +164,22 @@ let
       # The flake belongs to the main user; root's libgit2 refuses a user-owned
       # repository ("repository path is not owned by current user"), so build
       # with that user's uid and only activate the verified artifact as root.
-      setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \
+      # Verify with the same memoized, parallel evaluation the build used:
+      # unchanged tree is a memo hit (~30 ms), changed tree is a miss and a
+      # different toplevel is refused. Root never evaluates the flake.
+      PATH="${pkgs.jq}/bin:$PATH"
+      json=$(setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \
         env HOME="${mainHome}" XDG_CACHE_HOME="${mainHome}/.cache" \
-        nix build "$repo#nixosConfigurations.${host}.config.system.build.toplevel" \
-          --out-link "$work/toplevel" --option substitute false
-
-      built="$(readlink -f "$work/toplevel")"
-      if [ "$built" != "$expected" ]; then
-        echo "refusing to switch: the tree now builds $built, not the verified $expected" >&2
+        bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
+      current=$(jq -r '.toplevel' <<<"$json")
+      if [ "$current" != "$expected" ]; then
+        echo "refusing to switch: the tree now builds $current, not the verified $expected" >&2
         echo "rebuild, update $request and start this unit again" >&2
         exit 1
       fi
+      built="$expected"
+      # Fail closed if the verified artifact was garbage-collected meanwhile.
+      nix path-info "$built" > /dev/null
 
       # Activate exactly the verified artifact: set the system profile and run
       # the generation's own switch-to-configuration (what nixos-rebuild and nh do
