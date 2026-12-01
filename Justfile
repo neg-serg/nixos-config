@@ -171,8 +171,8 @@ switch-sudo host="trantor": hooks-ensure
 
 # Cache-status preflight for a rebuild: per host, how much of the *whole closure*
 # still has to be built from source and how much can be substituted. Matters here
-# because the rollout runs with `--option substitute false`, so a flake bump that
-# drops a host out of cache means hours of compiling.
+# because a flake bump that drops a host out of cache means hours of compiling,
+# and `just check-source` (deliberately substituter-free) pays the same bill.
 # nix-eval-jobs walks the closure (neededBuilds/neededSubstitutes), ~20s per host;
 # 2 workers because one NixOS eval peaks at ~3.6GiB.
 # The substituter override is not optional (see `substituter_pin`):
@@ -283,14 +283,30 @@ nvim-lock-sync:
 fmt:
     cd "{{repo_root}}" && nix fmt
 
+# Evaluate every flake output and build every `checks.<system>.*` derivation.
+#
+# Substitution stays ON. A check asserts something about *this tree*; what it
+# takes from nixpkgs is tool outputs (grep, gawk, git, jq, sd, just, and
+# ShellCheck behind nixos-agent-switch), not a from-source toolchain.
+# `--option substitute false` bought no signal the checks test and charged the
+# whole build graph for it: 5.7k store paths / ~39 GiB across the 24 checks,
+# with GHC, LLVM, clang and rustc among them, all compiled here once nixpkgs
+# moves. The checks themselves are never substitutable, so they still build
+# locally from the checkout; only their tools may be fetched.
 check:
+    nix flake check -L
+
+# Same checks, no substituters: every tool in their build graph is compiled
+# here. The deliberate from-scratch proof, and the run that needs no cache
+# lookup at all when the proxy is down. Budget hours after a nixpkgs bump.
+check-source:
     nix flake check -L --option substitute false
 
 # Same check set as `just check`, but as a parallel queue: nix-eval-jobs
 # evaluates every `checks.<system>.*` attr concurrently, nix-build builds only
 # what no substituter has yet (`--skip-cached`). Substitution stays ON here —
-# the point is throughput, not a from-source determinism proof; use `just check`
-# when the question is "does it build from scratch".
+# the point is throughput, not a from-source determinism proof; use
+# `just check-source` when the question is "does it build from scratch".
 # `--eval-workers 2`: one NixOS eval peaks ~3.6GiB (see `preflight` above).
 check-fast:
     nix-fast-build --flake .#checks --skip-cached --eval-workers 2 --no-link
