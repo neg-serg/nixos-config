@@ -9,11 +9,51 @@ let
   home = config.users.users.${mainUser}.home;
   repo = "${home}/src/remote-harness-mcp";
   envFile = "${home}/.config/remote-harness-mcp/standalone.env";
-  # The connector is reached over a localtunnel, so the public name is a
-  # *.loca.lt subdomain and not the tailnet name. One variable feeds both the
-  # Host allowlist and the tunnel unit: they cannot drift apart.
+  # Written at runtime by the tunnel unit: the host localtunnel actually gave
+  # us. It is a separate file because localtunnel only honours --subdomain the
+  # first time a name is claimed; a restart usually gets a random name, so the
+  # allowed host is not known at build time.
+  tunnelEnvFile = "${home}/.config/remote-harness-mcp/tunnel.env";
+  # Best-effort pin: honoured while the name is free, and the fallback allowlist
+  # entry when the tunnel has not reported its host yet.
   tunnelSubdomain = "neg-trantor-mesh";
   publicHost = "${tunnelSubdomain}.loca.lt";
+
+  # Runs localtunnel, then keeps the server in step with the host it was given.
+  # Without this, a random subdomain answers 403 (the allowlist is exact) and the
+  # connector looks like a broken node rather than a refused Host header.
+  tunnelRunner = pkgs.writeShellScript "rhm-localtunnel" ''
+    set -uo pipefail
+    env_file=${lib.escapeShellArg tunnelEnvFile}
+    args=(--port 8096)
+    if [ -n "''${MESH_TUNNEL_SUBDOMAIN:-}" ]; then
+      args+=(--subdomain "$MESH_TUNNEL_SUBDOMAIN")
+    fi
+
+    coproc TUNNEL { exec ${lib.getExe' pkgs.localtunnel "lt"} "''${args[@]}"; }
+    while IFS= read -r line <&"''${TUNNEL[0]}"; do
+      printf '%s\n' "$line"
+      case "$line" in
+        *"your url is: "*)
+          # The client prints "your url is: https://<host>"; the scheme is
+          # always https, so the host is the rest of the line.
+          url="''${line##*your url is: }"
+          host="''${url#https://}"
+          host="''${host%%/*}"
+          current=$(sed -n 's/^MESH_ALLOWED_HOSTS=//p' "$env_file" 2>/dev/null || true)
+          if [ "$current" != "$host" ]; then
+            umask 077
+            printf 'MESH_ALLOWED_HOSTS=%s\nMESH_PUBLIC_URL=https://%s\n' \
+              "$host" "$host" > "$env_file"
+            # The server reads the allowlist once at start, so the new host only
+            # takes effect after a restart.
+            systemctl --user restart rhm-standalone.service || true
+          fi
+          ;;
+      esac
+    done
+    wait "$TUNNEL_PID"
+  '';
 in
 {
   # Funnel maps and serves the node; the main user must be able to update that
@@ -46,7 +86,13 @@ in
     };
     serviceConfig = {
       WorkingDirectory = repo;
-      EnvironmentFile = "-${envFile}";
+      # Order matters: systemd applies these files in order and the later value
+      # wins, so the host reported by the tunnel overrides the build-time
+      # fallback in `environment` above.
+      EnvironmentFile = [
+        "-${envFile}"
+        "-${tunnelEnvFile}"
+      ];
       ExecStart = "${lib.getExe pkgs.python3} -u -m core.server --host=127.0.0.1 --port=8096";
       RestartSec = 5;
 
@@ -68,19 +114,28 @@ in
   # Public ingress to the loopback server above. The Funnel unit below is the
   # intended long-term path, but it cannot obtain a TLS certificate while the
   # node has no control-plane session, so the connector is published through a
-  # localtunnel instead. The requested subdomain is part of the contract: this
-  # unit, `publicHost` (the Host allowlist of the server) and the connector URL
-  # must name the same host. localtunnel honours --subdomain only while the name
-  # is unclaimed; a concurrent claim silently falls back to a random name, and
-  # that name is rejected by the allowlist above with HTTP 403.
+  # localtunnel instead.
+  #
+  # localtunnel only honours --subdomain the first time a name is claimed; every
+  # restart after that comes back with a random one. The runner therefore reads
+  # the assigned URL, writes it to tunnelEnvFile and restarts the server, which
+  # is the only way the exact-match Host allowlist stays usable. A client that
+  # reconnects will get a new URL, and the connector's configured URL has to be
+  # updated by hand: only a stable ingress (Funnel) removes that step.
   systemd.user.services.rhm-localtunnel = config.lib.neg.systemdUser.mkUserService {
     description = "Publish the Remote Harness MCP node through a localtunnel";
     presets = [
       "defaultWanted"
       "restartOnFailure"
     ];
+    environment = {
+      MESH_TUNNEL_SUBDOMAIN = tunnelSubdomain;
+    };
     serviceConfig = {
-      ExecStart = "${lib.getExe' pkgs.localtunnel "lt"} --port 8096 --subdomain ${tunnelSubdomain}";
+      ExecStart = tunnelRunner;
+      # localtunnel can exit 0 when the edge drops the tunnel, so on-failure
+      # alone would leave the unit dead and the connector answering 502.
+      Restart = "always";
       # A new tunnel needs a few seconds before the edge routes the subdomain;
       # 10 s keeps a flapping edge from burning through start attempts.
       RestartSec = 10;
