@@ -429,15 +429,23 @@ let
           exit 1
         fi
       }
+      # Pin the substituter list for the build: without it the client inherits
+      # the installer's dead `install.determinate.systems` from /etc/nix/nix.conf
+      # and every missing path pays a stalled lookup. The user config in
+      # modules/user/nix-maid/sys/nix.nix normally pins it too; this flag keeps
+      # the watcher correct before that config is installed and on a scratch
+      # checkout.
       if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
         json=$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
         drv=$(jq -r '.drvPath' <<<"$json")
         expected=$(jq -r '.toplevel' <<<"$json")
-        do_build nix build "$drv^*" --out-link "$state/toplevel"
+        do_build nix build "$drv^*" --out-link "$state/toplevel" \
+          --option substituters https://cache.nixos.org/
       else
         expected=""
         do_build nix build "$repo#nixosConfigurations.$host.config.system.build.toplevel" \
-          --out-link "$state/toplevel"
+          --out-link "$state/toplevel" \
+          --option substituters https://cache.nixos.org/
       fi
       built=$(readlink -f "$state/toplevel")
       if [ -n "$expected" ] && [ "$built" != "$expected" ]; then
