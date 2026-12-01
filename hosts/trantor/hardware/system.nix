@@ -60,6 +60,103 @@
     systemctl kexec
   '';
 
+  # The Genelec GLM adapter intermittently fails USB enumeration with error -71
+  # and disappears until its physical port is power-cycled. Poll the VID/PID
+  # rather than genlc's user socket so recovery also works before login. Limit a
+  # failed recovery burst to three cycles and back off for 15 minutes: an
+  # unplugged adapter must not leave the port toggling forever.
+  genlcUsbRecovery = pkgs.writeShellApplication {
+    name = "genlc-usb-recovery";
+    runtimeInputs = [
+      pkgs.coreutils # date, rm and sleep for recovery delays and backoff state
+    ];
+    text = ''
+      shopt -s nullglob
+
+      # Test-only overrides; the system unit uses the real sysfs and /run.
+      sysfs_root=''${GENLC_USB_SYSFS_ROOT:-/sys}
+      retry_file=''${GENLC_USB_RETRY_FILE:-/run/genlc-usb-recovery-retry-after}
+
+      adapter_present() {
+        local device
+        for device in "$sysfs_root"/bus/usb/devices/*; do
+          [[ -r "$device/idVendor" && -r "$device/idProduct" ]] || continue
+          [[ $(<"$device/idVendor") == "1781" && $(<"$device/idProduct") == "0e39" ]] && return 0
+        done
+        return 1
+      }
+
+      if adapter_present; then
+        rm -f "$retry_file"
+        exit 0
+      fi
+
+      echo "genlc-usb-recovery: GLM adapter is absent; confirming before a port power cycle"
+      sleep 5
+      if adapter_present; then
+        rm -f "$retry_file"
+        echo "genlc-usb-recovery: GLM adapter returned without intervention"
+        exit 0
+      fi
+
+      now=$(date +%s)
+      retry_after=0
+      if [[ -r "$retry_file" ]]; then
+        read -r retry_after < "$retry_file" || retry_after=0
+      fi
+      [[ $retry_after =~ ^[0-9]+$ ]] || retry_after=0
+      if (( now < retry_after )); then
+        exit 0
+      fi
+
+      # The adapter is on port 1 of the USB 2.0 root hub behind this xHCI
+      # controller (5-1 in the current boot). Discover the root hub by its PCI
+      # address and idProduct instead of assuming that its bus number stays 5.
+      # Port 2 carries the wireless receiver and is deliberately untouched.
+      ports=()
+      for hub in "$sysfs_root"/bus/pci/devices/0000:7c:00.4/usb*; do
+        [[ -r "$hub/idProduct" ]] || continue
+        [[ $(<"$hub/idProduct") == "0002" ]] || continue
+        hub_name=''${hub##*/}
+        bus_number=''${hub_name#usb}
+        candidate="$hub/$bus_number-0:1.0/$hub_name-port1"
+        [[ -d "$candidate" ]] && ports+=("$candidate")
+      done
+      if (( ''${#ports[@]} != 1 )); then
+        echo "genlc-usb-recovery: expected one GLM USB 2.0 port, found ''${#ports[@]}" >&2
+        exit 1
+      fi
+      disable="''${ports[0]}/disable"
+      if [[ ! -w "$disable" ]]; then
+        echo "genlc-usb-recovery: $disable is not writable" >&2
+        exit 1
+      fi
+
+      for attempt in 1 2 3; do
+        echo "genlc-usb-recovery: power-cycling ''${ports[0]} (attempt $attempt/3)"
+        if ! printf '1\n' > "$disable"; then
+          echo "genlc-usb-recovery: failed to disable the GLM port" >&2
+          exit 1
+        fi
+        sleep 2
+        if ! printf '0\n' > "$disable"; then
+          echo "genlc-usb-recovery: failed to re-enable the GLM port" >&2
+          exit 1
+        fi
+        sleep 8
+        if adapter_present; then
+          rm -f "$retry_file"
+          echo "genlc-usb-recovery: GLM adapter is back"
+          exit 0
+        fi
+      done
+
+      printf '%s\n' "$(( $(date +%s) + 900 ))" > "$retry_file"
+      echo "genlc-usb-recovery: adapter is still absent; backing off for 15 minutes" >&2
+      exit 1
+    '';
+  };
+
   # MediaTek MT6639/MT7927 BT RAM code — not in linux-firmware yet (only
   # WiFi blobs are); needed by the backported btmtk driver (btmtk_fw_get_filename
   # requests mediatek/mt7927/BT_RAM_CODE_MT6639_2_1_hdr.bin for dev_id 0x6639).
