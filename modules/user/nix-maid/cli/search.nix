@@ -20,9 +20,9 @@
         RIPGREP_CONFIG_PATH = "${config.users.users.neg.home}/.config/ripgrep/ripgreprc";
 
         FZF_DEFAULT_COMMAND = "${lib.getExe pkgs.fd} --type=f --hidden --exclude=.git";
-        # The lusty pickers mirror this profile (lua/lusty/theme.toml in
-        # ~/src/nix/nvim-config: prompt/pointer/marker glyphs and the fg/fg+/hl/hl+/border roles).
-        # Change both together, or the two pickers drift apart.
+        # The lusty pickers keep this profile's layout and prompt/pointer/marker
+        # glyphs in lua/lusty/theme.toml (~/src/nix/nvim-config). Their colours
+        # deliberately come from neg.nvim instead: keep only the glyphs in sync.
         FZF_DEFAULT_OPTS = neg.guardFzfOpts "FZF_DEFAULT_OPTS" (
           builtins.concatStringsSep " " (
             builtins.filter (x: builtins.typeOf x == "string") [
