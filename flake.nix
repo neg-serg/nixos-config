@@ -1,5 +1,12 @@
 {
   description = "Neg-Serg configuration";
+  # `pipe-operators` is not optional here: lib/neg-helpers.nix,
+  # modules/nix/default.nix and hosts/trantor/networking.nix use `|>`. The
+  # activated system also sets it in nix.settings.experimental-features; this
+  # entry covers evaluation before that config exists (fresh checkout,
+  # `nix flake check` on another machine). accept-flake-config is off
+  # system-wide, so nix asks once per command before applying it; answering no
+  # still evaluates on this host, since the system already has the feature.
   nixConfig = {
     extra-experimental-features = "pipe-operators";
   };

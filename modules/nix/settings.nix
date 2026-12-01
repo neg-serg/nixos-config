@@ -88,7 +88,12 @@ in
     # the system closure for no runtime benefit.
     nixPath = [ "nixpkgs=flake:nixpkgs" ];
     settings = {
-      accept-flake-config = true;
+      # Off on purpose: with `trusted-users = [ "root" <main> ]` any flake the
+      # user evaluates could otherwise plant extra substituters, trusted keys or
+      # a post-build-hook in nix-daemon's privileged settings without a prompt.
+      # Flakes that need a setting still ask (interactive) or warn (non-tty);
+      # this tree's own `pipe-operators` is already in experimental-features.
+      accept-flake-config = false;
       builders-use-substitutes = true;
       show-trace = false;
       netrc-file = config.sops.secrets."github-netrc".path;
