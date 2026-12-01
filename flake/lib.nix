@@ -60,6 +60,13 @@ let
         inputs.pleamar-config.overlays.default
         # External package flake (github:neg-serg/nixos-pkgs)
         inputs.neg-pkgs.overlays.default
+        # telegram-notify: handle the rollout-disable button from the watcher's
+        # Telegram reports (stops nixos-rollout-watch.timer for the main user).
+        (_final: prev: {
+          telegram-notify = prev.neg.telegram-notify.overrideAttrs (_: {
+            patches = [ ../packages/overlays/telegram-notify-rollout-disable.patch ];
+          });
+        })
         # uutils-sort: neg-pkgs patches nixpkgs' uutils-coreutils src with
         # parallel-collation-keys.patch, and the 2026-11-29 pin moved that src to
         # a uutils revision whose chunks.rs imports no longer match the patch

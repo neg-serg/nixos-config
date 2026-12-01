@@ -1,0 +1,19 @@
+--- a/src/pill_bot.rs
++++ b/src/pill_bot.rs
+@@ -590,6 +590,16 @@
+         _ => String::new(),
+     };
+     let _ = api.call("answerCallbackQuery", &[("callback_query_id", query_id)]);
++    if data_field == "rollout:disable" {
++        let _ = std::process::Command::new("runuser")
++            .args(["-u", "neg", "--", "systemctl", "--user", "stop", "nixos-rollout-watch.timer"])
++            .status();
++        let _ = api.call("sendMessage", &[
++            ("chat_id", chat_id),
++            ("text", "Auto-deploy disabled (nixos-rollout-watch.timer stopped). Re-enable with `systemctl --user start nixos-rollout-watch.timer`."),
++        ]);
++        return;
++    }
+     if data_field != "pill_taken" {
+         return;
+     }

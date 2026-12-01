@@ -82,6 +82,8 @@ let
     text = ''
       set -euo pipefail
       sender=${escapeShellArg (if telegramEnabled then getExe cfg.telegramSender else "/bin/false")}
+      # Ask the sender to attach the disable button to these reports.
+      export TELEGRAM_SEND_ROLLOUT=1
       inbox=${escapeShellArg telegramInbox}
       queue_user=${escapeShellArg telegramUser}
       queue_group=${escapeShellArg telegramGroup}
