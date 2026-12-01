@@ -26,6 +26,11 @@
 set -euo pipefail
 
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+CHANGED=0
+if [ "${1:-}" = "--changed" ]; then
+  CHANGED=1
+  shift
+fi
 REPO_ROOT="$(repo_root "${1:-}")"
 cd "$REPO_ROOT"
 
@@ -229,6 +234,29 @@ GATES=(
   annotations
 )
 
+# With `--changed`, a gate listed here runs only when a file it covers changed
+# vs HEAD (staged + unstaged). Gates not listed always run: they are cheap or
+# tree-wide by nature. Patterns are space-separated git pathspecs.
+declare -A GATE_PATHS=(
+  [nix]='*.nix'
+  [python]='*.py'
+  [toml]='*.toml'
+  [lua]='*.lua *.luau'
+  [music]='*music*'
+  [hyprland_vars]='*hypr*'
+  [doc_links]='*.md'
+  [markdown_language]='*.md'
+  [prose]='*.md'
+  [all_syntax]='*.lua *.luau *.js *.json *.jsonc *.toml *.css'
+  [osh_syntax]='*.sh *.bash'
+  [annotations]='modules/*'
+)
+
+gate_changed() {
+  # Unquoted on purpose: the pattern string is a list of pathspecs.
+  git diff HEAD --name-only -- ${GATE_PATHS[$1]} | head -1 | grep -q .
+}
+
 # ── runner ───────────────────────────────────────────────────────────────────
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/lint.XXXXXXXX")"
@@ -240,6 +268,15 @@ trap 'rm -rf "$TMP"' EXIT
 declare -a pids=()
 running=0
 for name in "${GATES[@]}"; do
+  if [ "$CHANGED" -eq 1 ] && [ -n "${GATE_PATHS[$name]:-}" ] && ! gate_changed "$name"; then
+    (
+      printf '0\n' > "$TMP/$name.rc"
+      printf '%s %s\n' "$EPOCHREALTIME" "$EPOCHREALTIME" > "$TMP/$name.time"
+      printf '>>> %s (skipped: no relevant changes)\n' "$name" > "$TMP/$name.log"
+    ) &
+    pids+=("$!")
+    continue
+  fi
   (
     start=$EPOCHREALTIME
     rc=0

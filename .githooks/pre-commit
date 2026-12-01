@@ -3,5 +3,6 @@ set -euo pipefail
 
 # Run the lint suite directly: it is already fast (~0.8 s on this host), so
 # paying ~0.75 s of `nix develop` startup for a devshell was pure overhead.
-# Tool-dependent gates degrade to a skip with a notice when a tool is missing.
-just lint
+# `--changed` skips gates whose file types did not change, so unrelated
+# commits do not pay for the whole suite.
+just lint --changed
