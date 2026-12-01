@@ -59,8 +59,12 @@ Rollout
   the journal (`journalctl -u nixos-agent-rollout`; the work unit is
   `nixos-agent-rollout-work`).
 - Human: `just switch-sudo` builds with the invoking user's credentials and gives root only
-  `nix-env --set` plus `switch-to-configuration`. `just deploy` adds `pleamar-sync`,
-  `check-eval` and `hooks-ensure`; it is what the `rebuild` scratchpad (`Super+Shift+N`) runs.
+  `nix-env --set` plus `switch-to-configuration`, both in one root shell (one password prompt).
+  `just deploy` adds `pleamar-sync` and `hooks-ensure`; it is what the `rebuild` scratchpad
+  (`Super+Shift+N`) runs. Neither runs `check-eval` any more: the build evaluates the toplevel
+  itself and fails at the same stage, so a second full flake evaluation only added ~3 s to
+  every deploy. Use `just check-eval` by hand after touching `checks/`, `packages/` or a
+  devShell; `just check` remains the gate of record.
 - Agent order: clean/intentional `git status` (the tree is what gets activated) → `just fmt` →
   `just lint` → build the closure → verify what `result` contains →
   `just agent-switch "$(readlink -f result)"`.

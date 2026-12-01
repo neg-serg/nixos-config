@@ -33,28 +33,48 @@ seed host="trantor":
 # The build runs through rom (the build-graph monitor installed by
 # modules/tools), so the rebuild scratchpad gets the dependency tree instead of
 # raw nix output; `--` separates rom's own flags from the ones passed to nix.
+# No eval gate of its own: the build evaluates the toplevel and reports a broken
+# flake at the same stage with the same error and a non-zero exit, while
+# `just check-eval` spends a second full evaluation of every other flake output
+# — ~3 s on a dirty tree, the normal case — on attributes that no activation
+# reads. `just check` stays the gate for changes to checks/, packages/ and
+# devShells.
 # Usage: just deploy [host]
-deploy host="trantor": pleamar-sync check-eval hooks-ensure
+deploy host="trantor": pleamar-sync hooks-ensure
+    #!/usr/bin/env bash
+    set -euo pipefail
+
     # Build system closure with network tuning
-    rom build .#nixosConfigurations.{{ host }}.config.system.build.toplevel \
+    rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
       -- --out-link result \
       --option connect-timeout 60 \
       --option download-attempts 2 \
       --option stalled-download-timeout 600
+    out="$(readlink -f result)"
 
-    # Update system profile
-    sudo nix-env -p /nix/var/nix/profiles/system --set $(readlink -f result)
-    # Switch to new configuration
-    sudo ./result/bin/switch-to-configuration switch
+    # Profile and activation share one root shell: a single password prompt, and
+    # no generation that was written but never activated.
+    sudo sh -c '
+      set -eu
+      "$1" -p /nix/var/nix/profiles/system --set "$2"
+      exec "$2/bin/switch-to-configuration" switch
+    ' sh "$(command -v nix-env)" "$out"
 
 # Deploy with maximum verbosity (logs + verbose). Same split as `deploy` and
 # `switch-sudo` — Nix's own logs on the terminal, root only for the profile
 # and the activation — so it does not hit the root-side fetch described above.
-deploy-debug host="trantor": check-eval hooks-ensure
-    rom build .#nixosConfigurations.{{ host }}.config.system.build.toplevel \
+deploy-debug host="trantor": hooks-ensure
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
       -- --out-link result -L -v
-    sudo nix-env -p /nix/var/nix/profiles/system --set $(readlink -f result)
-    sudo env NIXOS_INSTALL_BOOTLOADER=1 ./result/bin/switch-to-configuration switch
+    out="$(readlink -f result)"
+    sudo env NIXOS_INSTALL_BOOTLOADER=1 sh -c '
+      set -eu
+      "$1" -p /nix/var/nix/profiles/system --set "$2"
+      exec "$2/bin/switch-to-configuration" switch
+    ' sh "$(command -v nix-env)" "$out"
 
 # Refresh the git+file: flake input of the shell after committing in its checkout.
 #
@@ -92,20 +112,29 @@ switch host="trantor":
 # switch-to-configuration skips the bootloader, so a kernel change would never
 # reach the boot menu.
 # Usage: just switch-sudo [host]
-switch-sudo host="trantor": check-eval hooks-ensure
+switch-sudo host="trantor": hooks-ensure
+    #!/usr/bin/env bash
+    set -euo pipefail
+
     # Build as the user: the private input is fetched with this user's key and
     # ssh config, and substitution stays on like in every deploy target.
-    rom build .#nixosConfigurations.{{ host }}.config.system.build.toplevel \
+    rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
       -- --out-link result \
       --option connect-timeout 60 \
       --option download-attempts 2 \
       --option stalled-download-timeout 600
+    out="$(readlink -f result)"
 
-    # Only these two steps are root's: the profile directory is root-owned and
-    # the activation is what needs the privileges. The closure above is the
-    # verified one.
-    sudo nix-env -p /nix/var/nix/profiles/system --set $(readlink -f result)
-    sudo env NIXOS_INSTALL_BOOTLOADER=1 ./result/bin/switch-to-configuration switch
+    # Only the two steps below are root's: the profile directory is root-owned
+    # and the activation is what needs the privileges. The closure above is the
+    # verified one. Both run in a single root shell, so the password is asked
+    # once and the profile never points at a configuration that was not
+    # activated.
+    sudo env NIXOS_INSTALL_BOOTLOADER=1 sh -c '
+      set -eu
+      "$1" -p /nix/var/nix/profiles/system --set "$2"
+      exec "$2/bin/switch-to-configuration" switch
+    ' sh "$(command -v nix-env)" "$out"
 
 # Cache-status preflight for a rebuild: per host, how much of the *whole closure*
 # still has to be built from source and how much can be substituted. Matters here
@@ -130,7 +159,7 @@ preflight host="":
 # the toplevel the agent already built and verified — the root-owned unit refuses to
 # switch when the tree now builds something else (modules/security/agent-switch.nix).
 # Usage: just agent-switch /nix/store/…-nixos-system-trantor-…
-agent-switch toplevel: check-eval hooks-ensure
+agent-switch toplevel: hooks-ensure
     #!/usr/bin/env bash
     set -uo pipefail
     rc=0
@@ -197,9 +226,13 @@ check:
 check-fast:
     nix-fast-build --flake .#checks --skip-cached --eval-workers 2 --no-link
 
-# Cheap eval gate before a deploy: catches a broken flake before root builds
-# or activates anything. It does not build the check scripts; use `just check`
-# for the full gate.
+# Full flake eval gate: evaluates every output (checks, packages, devShells,
+# apps) without building anything. The deploy recipes do not run it — the build
+# they start already evaluates the toplevel and fails at the same stage, and a
+# second full evaluation costs ~3 s on a dirty tree (the normal case) for
+# attributes the activation never reads. Call it by hand after touching checks/,
+# packages/ or a devShell (or a module only those import); `just check` builds
+# the same set and is the verdict of record.
 check-eval:
     nix flake check --no-build
 
