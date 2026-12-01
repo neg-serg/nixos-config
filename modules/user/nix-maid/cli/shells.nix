@@ -75,9 +75,6 @@ let
     cp ${zshNativeThemeText} $out/theme.ini
   '';
 
-  # Kitty Scrollback Path (for session variable)
-  nixKsbPath = "${pkgs.vimPlugins.kitty-scrollback-nvim}/python/kitty_scrollback_nvim.py";
-
   shellAliases = {
     ping = "mtr";
   };
@@ -118,7 +115,6 @@ in
         MANWIDTH = "80";
         GREP_COLOR = "37;45";
         GREP_COLORS = "ms=0;32:mc=1;33:sl=:cx=:fn=1;32:ln=1;36:bn=36:se=1;30";
-        KITTY_KSB_NIX_PATH = nixKsbPath;
       };
     }
 
@@ -142,8 +138,6 @@ in
 
       ".config/kitty/kitty.conf".source = "${kittyConfLive}/kitty.conf";
       ".config/kitty/mouse.conf".source = "${kittyConfLive}/mouse.conf";
-      ".config/kitty/scroll_mark.py".source = "${kittyConfLive}/scroll_mark.py";
-      ".config/kitty/search.py".source = "${kittyConfLive}/search.py";
       ".config/kitty/tab_bar.py".source = "${kittyConfLive}/tab_bar.py";
       ".config/kitty/tab.conf".source = "${kittyConfLive}/tab.conf";
       ".config/kitty/theme.conf".source = "${kittyConfLive}/theme.conf";

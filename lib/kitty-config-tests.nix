@@ -8,7 +8,7 @@
 #    and the rest, and the rest is the action's argument string (conf/utils.py —
 #    key_pat, val.split(maxsplit=1)). A trailing `# n→т` after `new_tab` ran the
 #    command "#" (the tab died with *Failed to launch child: #*), and after
-#    `kitty_scrollback_nvim`/`neghints` it was passed to the kitten.
+#    `neghints` it was passed to the kitten.
 #
 # 2. Custom mappings default to the `shifted` fallback only, so a Latin bind
 #    stops matching under a non-Latin layout unless the map carries
