@@ -115,6 +115,7 @@
   features.net.netHealth.enable = true; # Periodic net/DNS/zapret2 health check with self-heal
   features.net.ntfy.enable = false; # local ntfy push server (:2586) off; net-health still checks, transitions go to journald
   features.net.ceno.enable = true; # Ceno/Ouinet P2P client (censorship-circumvention node)
+  features.net.tailscale.enable = true; # Tailscale Funnel ingress for Remote Harness MCP
   features.net.proxy.enable = true; # sing-box SOCKS5 proxy (+ xray.service), no full-TUN mode
   features.virt.docker.enable = true; # Podman + docker-compat stack (for the Ceno/Ouinet container)
   features.dev.ai.rocm.enable = true; # ROCm training tooling: nightjob + rocm-smi (torch comes from `nightjob env init` wheels)
