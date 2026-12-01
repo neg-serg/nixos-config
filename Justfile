@@ -94,9 +94,26 @@ deploy-debug host="trantor": hooks-ensure
 # The deployed scene links point at the checkout (live), so a scene edit needs
 # nothing here. The module and worker sources come from the pinned revision
 # instead, and a new commit is invisible to the build until the lock follows it.
-# This is local and cheap; `deploy` runs it first.
+# `deploy` runs it first, so it stays off the hot path: a checkout whose HEAD is
+# already the locked revision is a no-op (no `nix flake lock`, no re-evaluation).
+#
+# The update goes through `--override-input` with the checkout's HEAD spelled
+# out, not through `--update-input`: nix 2.35 refuses to lock a dirty git+file
+# input at all ("unlocked input"), and --allow-dirty-locks only makes it write
+# an *unlocked* entry, which would drop the pinned revision. An explicit rev
+# locks the committed HEAD either way — verified that the resulting lock
+# evaluates with no hash mismatch — so uncommitted scene work in the checkout
+# no longer breaks `just deploy`.
 pleamar-sync:
-    nix flake lock --update-input pleamar-config
+    #!/usr/bin/env bash
+    set -euo pipefail
+    repo="$HOME/src/nix/pleamar-config"
+    head_rev="$(git -C "$repo" rev-parse HEAD)"
+    locked_rev="$(jq -r '.nodes["pleamar-config"].locked.rev // empty' "{{repo_root}}/flake.lock")"
+    if [ "$head_rev" = "$locked_rev" ]; then
+      exit 0
+    fi
+    nix flake lock --override-input pleamar-config "git+file://$repo?rev=$head_rev"
 
 # Alias for deploy
 switch host="trantor":
