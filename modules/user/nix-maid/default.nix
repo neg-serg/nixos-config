@@ -68,13 +68,33 @@ in
     touch "$XDG_RUNTIME_DIR/maid-started"
   '';
 
-  # Activation script to force restart maid-activation for 'neg'.
-  # This ensures user configs are reapplied on every switch, working around
-  # NixOS's behavior of not automatically restarting user services reliably.
+  # Restart the user activation only when it actually changed. The patched
+  # activate script embeds all-maid, so its store path is a complete
+  # fingerprint of the user configuration: an unchanged path means there are
+  # no new home files to apply, and the forced restart was pure overhead —
+  # ~200 ms of work (measured 2026-12-01: `systemctl --user restart
+  # maid-activation.service` = 201 ms) plus the user-units orchestration it
+  # adds to every switch.
+  #
+  # The stamp is only a third safety net, not the mechanism that applies
+  # changes: switch-to-configuration already restarts maid-activation when
+  # all-maid moves (X-Restart-Triggers, journal 2026-12-01 12:50:
+  # "stopping/starting the following user units: maid-activation.service"),
+  # and upstream's maid-system-activation is the second trigger for the same
+  # change. Keeping this restart conditional means an unchanged activation
+  # costs nothing, while a real user-config change is still covered three
+  # times over. /var/lib is used because the stamp must survive the switch;
+  # the /run/current-system guard keeps the initrd activation stage out.
   system.activationScripts.maidForceRestart = lib.stringAfter [ "users" ] ''
-    if [ -e /run/user/1000 ]; then
-      echo "Restarting maid-activation for user 1000..."
-      (${lib.getExe' pkgs.util-linux "runuser"} -u neg -- ${lib.getExe' pkgs.bash "bash"} -c "XDG_RUNTIME_DIR=/run/user/1000 ${lib.getExe' pkgs.systemd "systemctl"} --user restart --no-block maid-activation.service" >/dev/null 2>&1 &) || true
+    stamp="/var/lib/nix-maid/activate-fast.stamp"
+    current="${activateFast}"
+    if [ -d /run/current-system ] && [ "$(cat "$stamp" 2>/dev/null || true)" != "$current" ]; then
+      if [ -e /run/user/1000 ]; then
+        echo "Restarting maid-activation for user 1000..."
+        (${lib.getExe' pkgs.util-linux "runuser"} -u neg -- ${lib.getExe' pkgs.bash "bash"} -c "XDG_RUNTIME_DIR=/run/user/1000 ${lib.getExe' pkgs.systemd "systemctl"} --user restart --no-block maid-activation.service" >/dev/null 2>&1 &) || true
+      fi
+      mkdir -p "$(dirname "$stamp")"
+      printf '%s\n' "$current" > "$stamp"
     fi
   '';
 }
