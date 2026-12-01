@@ -6,59 +6,56 @@ ______________________________________________________________________
 
 ## Steps
 
-1. **Create module directory**:
+1. Pick the owning domain under `modules/<domain>/`. A domain's `default.nix`
+   auto-imports sibling `.nix` files and module subdirectories that carry their
+   own `default.nix` via `neg.importDir`; there is no central module registry.
 
-   ```bash
-   mkdir -p modules/my-domain/
-   ```
+1. Add the module as either:
 
-1. **Create main module file**:
+   - a flat file: `modules/<domain>/my-module.nix`;
+   - a module subdirectory: `modules/<domain>/my-module/default.nix`.
 
-   ```nix
-   # modules/my-domain/default.nix
-   { pkgs, lib, config, ... }: {
-     imports = [ ./modules.nix ];
-   }
-   ```
-
-1. **Create modules.nix**:
+   Do not add `imports = [ ./modules.nix ];` and do not edit an aggregate import
+   list for a normal module.
 
    ```nix
-   # modules/my-domain/modules.nix
-   { pkgs, lib, config, ... }: {
-     # Your configuration here
+   # modules/my-domain/my-module.nix
+   { pkgs, ... }:
+   {
      environment.systemPackages = [
-       pkgs.some-package  # description
+       pkgs.some-package # short role comment
      ];
    }
    ```
 
-1. **Create README.md**:
+1. If the module is optional, declare its flag in
+   `modules/features/<domain>.nix` and gate the module body with the same
+   `config.lib.neg.enabled` path. See `modules/AGENTS.md` and
+   `modules/README.md`.
 
-   ```markdown
-   # My Domain Module
+1. A new top-level domain is a directory with a `default.nix` aggregator modeled
+   on `modules/cli/default.nix`; the domain list is derived from the tree in
+   `flake/nixos.nix`. Do not maintain a second hand-written domain list.
 
-   Description in English.
-
-   ## Includes
-   - Feature 1
-   - Feature 2
-   ```
-
-1. **Add to imports**: Edit the appropriate role or profile to import your module.
+1. Document behavior where it lives: module header comments and `mkOption`
+   descriptions. README and `.agent/workflows/` must remain consistent with
+   `AGENTS.md`.
 
 ## Module Structure
 
 ```
-modules/my-domain/
-├── default.nix      # Entry point
-├── modules.nix      # Main configuration
-├── pkgs.nix         # Package lists (optional)
-└── README.md        # Documentation
+modules/<domain>/
+├── default.nix      # domain aggregator; auto-imports this tree
+├── my-module.nix    # flat module
+└── my-module/
+    └── default.nix  # module subdirectory
 ```
+
+Data directories without `default.nix` are skipped by the importer. Do not add
+`modules.nix` registration; feature flags live in `modules/features/`.
 
 ## Naming Conventions
 
 - Lowercase directory names
 - Use hyphens for multi-word names
-- `modules.nix` for submodule imports
+- A module subdirectory uses its own `default.nix` as the entry point

@@ -14,7 +14,7 @@ systemd.services.my-service = {
   
   serviceConfig = {
     Type = "simple";
-    ExecStart = "${pkgs.my-package}/bin/my-binary";
+    ExecStart = "${pkgs.neg.my-package}/bin/my-binary";
     Restart = "on-failure";
     RestartSec = 5;
     User = "my-user";
@@ -25,14 +25,21 @@ systemd.services.my-service = {
 
 ## User Service
 
-Using nix-maid helpers:
+Use the module-shaped helper for `systemd.user.services`; it returns the unit
+definition and applies scheduling/service defaults from the preset table.
+Caller `serviceConfig` keys win over preset defaults.
 
 ```nix
-config.lib.neg.systemdUser.mkUnitFromPresets {
+systemd.user.services.my-service = config.lib.neg.systemdUser.mkUserService {
   description = "My User Service";
-  ExecStart = "${pkgs.my-package}/bin/my-binary";
-}
+  presets = [ "defaultWanted" "restartOnFailure" ];
+  serviceConfig.ExecStart = "${pkgs.neg.my-package}/bin/my-binary";
+};
 ```
+
+`mkUnitFromPresets` is the lower-level scheduling fragment used by the helper;
+it does not create a module-shaped unit. For a login oneshot, use
+`mkUserOneshot { description = "…"; script = "…"; }`.
 
 ## Timer Service
 
