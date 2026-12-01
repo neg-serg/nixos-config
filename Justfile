@@ -193,13 +193,27 @@ preflight host="":
 # Agent rollout: activate the /etc/nixos flake without a password. The argument is
 # the toplevel the agent already built and verified — the root-owned unit refuses to
 # switch when the tree now builds something else (modules/security/agent-switch.nix).
+# A successful launcher start is not activation success: this recipe waits for the
+# transient worker and returns nonzero unless the requested generation is current.
 # Usage: just agent-switch /nix/store/…-nixos-system-trantor-…
 agent-switch toplevel: hooks-ensure
     #!/usr/bin/env bash
     set -uo pipefail
     rc=0
-    mkdir -p /etc/nixos/.agent
-    printf '%s\n' "{{toplevel}}" > /etc/nixos/.agent/switch-request
+    requested="$(readlink -f -- "{{toplevel}}" 2>/dev/null)" || {
+      echo "agent switch: cannot resolve toplevel: {{toplevel}}" >&2
+      exit 1
+    }
+    case "$requested" in
+      /nix/store/*) ;;
+      *)
+        echo "agent switch: toplevel is not a store path: $requested" >&2
+        exit 1
+        ;;
+    esac
+    request=/etc/nixos/.agent/switch-request
+    mkdir -p /etc/nixos/.agent || exit 1
+    printf '%s\n' "$requested" > "$request" || exit 1
     # polkit allows the main user to start exactly this unit, so no sudo here:
     # setuid sudo cannot run inside a session sandbox (no_new_privs).
     # nixos-agent-rollout is the constant unit file; the legacy name only exists
@@ -210,15 +224,35 @@ agent-switch toplevel: hooks-ensure
     else
       unit=nixos-agent-switch.service
     fi
+    work_unit=nixos-agent-rollout-work.service
     systemctl start "$unit" || rc=$?
     # The unit only launches the rollout (a Type=oneshot kept running would
     # deadlock the activation that starts it); the work is in the transient
-    # nixos-agent-rollout-work unit, so wait for that one to finish.
-    for _ in $(seq 1 900); do
-      systemctl is-active --quiet nixos-agent-rollout-work.service || break
-      sleep 1
-    done
-    systemctl show -p ActiveState -p ExecMainStatus "$unit"
+    # work unit. Give systemd-run time to make it visible, then wait for it.
+    if [ "$rc" -eq 0 ]; then
+      for _ in $(seq 1 15); do
+        systemctl is-active --quiet "$work_unit" && break
+        [ ! -f "$request" ] && break
+        sleep 1
+      done
+      waited=0
+      while systemctl is-active --quiet "$work_unit"; do
+        if [ "$waited" -ge 1800 ]; then
+          echo "agent switch: timed out waiting for $work_unit" >&2
+          rc=1
+          break
+        fi
+        sleep 1
+        waited=$((waited + 1))
+      done
+      active="$(readlink -f /run/current-system 2>/dev/null)" || active=""
+      if [ "$active" != "$requested" ]; then
+        echo "agent switch: requested $requested, active ${active:-unknown}" >&2
+        rc=1
+      fi
+    fi
+    systemctl show -p ActiveState -p ExecMainStatus "$unit" || true
+    systemctl show -p ActiveState -p ExecMainStatus "$work_unit" 2>/dev/null || true
     journalctl -u nixos-agent-rollout-work -n 40 --no-pager | tail -n 40
     exit "$rc"
 
@@ -495,9 +529,11 @@ flag flag-path="features.cli.yazi.enable":
 #                         eval-cores 16, and falls back to the plain command when
 #                         that primop is missing), ~29 ms on a hit of a clean
 #                         tree, ~76 ms on one with ~1700 changed paths. What a
-#                         rollout needs. Key: the WHOLE tree, because the toplevel
-#                         embeds the flake source — preserve-flake pins
-#                         self.outPath — so any content change moves the drvPath.
+#                         rollout needs. Key: the WHOLE tree. The host disables
+#                         preserveFlake, so the old self.outPath rationale is
+#                         stale; whole-tree keying remains deliberately
+#                         conservative until an evaluation dependency proof
+#                         supports a narrower key.
 #                         It is built from git's own content addresses (HEAD,
 #                         `ls-files -s` blob OIDs, one batched `hash-object` for
 #                         every path status calls dirty or untracked) instead of a
