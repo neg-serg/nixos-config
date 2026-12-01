@@ -310,6 +310,7 @@ in
           fail "agent lock followed a symlinkable path in the user-owned work directory"
         fi
         grep -q '/run/nixos-agent-rollout.lock' "$agent" || fail "root-owned agent lock path is missing"
+        grep -q -- '--no-cache --drv --json' ${agentSwitch} || fail "root verification may answer from the user-writable eval-gate cache"
 
         mkdir -p "$TMPDIR/agent-repo/.git" "$TMPDIR/agent-work"
         printf '%s\n' intact > "$TMPDIR/victim"
