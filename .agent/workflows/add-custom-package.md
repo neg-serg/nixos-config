@@ -40,8 +40,8 @@ pkgs.stdenv.mkDerivation {
 
 ### 3. Add to the owning domain overlay:
 
-Do not patch `packages/overlay.nix` for a normal local package. Add it to the
-domain overlay that owns the package, for example `packages/overlays/tools.nix`:
+Do not patch `packages/overlay.nix` for a normal local package. Add it to the domain overlay that
+owns the package, for example `packages/overlays/tools.nix`:
 
 ```nix
 # packages/overlays/tools.nix
@@ -58,9 +58,8 @@ in
 }
 ```
 
-`pkg "<name>"` resolves `packages/<name>` without relative repo-root paths, and
-`callPkg` injects `inputs` when the package declares it. Use `final.callPackage`
-directly only for an external recipe.
+`pkg "<name>"` resolves `packages/<name>` without relative repo-root paths, and `callPkg` injects
+`inputs` when the package declares it. Use `final.callPackage` directly only for an external recipe.
 
 ### 4. Use in configuration:
 

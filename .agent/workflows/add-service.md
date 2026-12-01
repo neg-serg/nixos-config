@@ -25,9 +25,9 @@ systemd.services.my-service = {
 
 ## User Service
 
-Use the module-shaped helper for `systemd.user.services`; it returns the unit
-definition and applies scheduling/service defaults from the preset table.
-Caller `serviceConfig` keys win over preset defaults.
+Use the module-shaped helper for `systemd.user.services`; it returns the unit definition and applies
+scheduling/service defaults from the preset table. Caller `serviceConfig` keys win over preset
+defaults.
 
 ```nix
 systemd.user.services.my-service = config.lib.neg.systemdUser.mkUserService {
@@ -37,9 +37,8 @@ systemd.user.services.my-service = config.lib.neg.systemdUser.mkUserService {
 };
 ```
 
-`mkUnitFromPresets` is the lower-level scheduling fragment used by the helper;
-it does not create a module-shaped unit. For a login oneshot, use
-`mkUserOneshot { description = "…"; script = "…"; }`.
+`mkUnitFromPresets` is the lower-level scheduling fragment used by the helper; it does not create a
+module-shaped unit. For a login oneshot, use `mkUserOneshot { description = "…"; script = "…"; }`.
 
 ## Timer Service
 
