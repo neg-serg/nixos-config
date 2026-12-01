@@ -388,10 +388,17 @@ let
   };
 
   nixAppsRoot = "/var/lib/nix-apps";
-  ollamaRoot = "${nixAppsRoot}/ollama";
+  systemRoot = "/var/lib/nix-apps-system";
+  ollamaStaging = "${nixAppsRoot}/ollama";
+  ollamaRoot = "${systemRoot}/ollama";
+  # Root-owned pin for the system service; see lib/nix-app-pin.nix.
+  ollamaPin = (config.lib.neg.onDemandPin pkgs) {
+    name = "ollama";
+    pattern = "ollama";
+  };
   ollamaEnsure = pkgs.writeShellScriptBin "ollama-ensure" ''
     set -eu
-    root=${lib.escapeShellArg ollamaRoot}
+    root=${lib.escapeShellArg ollamaStaging}
     if [ -e "$root" ]; then
       exit 0
     fi
@@ -418,7 +425,7 @@ in
         };
 
         systemd.services.ollama-ensure = {
-          description = "Materialise the on-demand ollama root (GC root at /var/lib/nix-apps)";
+          description = "Materialise the on-demand ollama root (staging GC root at /var/lib/nix-apps)";
           wantedBy = [ "multi-user.target" ];
           before = [ "ollama.service" ];
           after = [
@@ -432,9 +439,27 @@ in
           script = "${ollamaEnsure}/bin/ollama-ensure";
         };
 
+        systemd.services.ollama-pin = {
+          description = "Pin the on-demand ollama build as a root-owned GC root";
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "ollama-ensure.service" ];
+          after = [
+            "ollama-ensure.service"
+            "systemd-tmpfiles-setup.service"
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${ollamaPin}/bin/nix-app-pin-ollama";
+          };
+        };
+
         systemd.services.ollama = {
           wants = [ "ollama-ensure.service" ];
-          after = [ "ollama-ensure.service" ];
+          requires = [ "ollama-pin.service" ];
+          after = [
+            "ollama-ensure.service"
+            "ollama-pin.service"
+          ];
           serviceConfig.ExecStart = lib.mkForce "${ollamaRoot}/bin/ollama serve";
         };
 

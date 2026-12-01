@@ -130,6 +130,17 @@ in
             nix = config.nix.package;
           };
 
+        # Root-side pin for an on-demand app that a *system* service runs
+        # (lib/nix-app-pin.nix): resolves the user's staging root once and
+        # re-pins it under the root-owned /var/lib/nix-apps-system, so the unit
+        # never execs a path the main user can rewrite.
+        onDemandPin =
+          pkgs:
+          import (repo.path "lib/nix-app-pin.nix") {
+            inherit pkgs;
+            nix = config.nix.package;
+          };
+
         # PipeWire/JACK unit shapes (lib/jack-app.nix): the port watcher and the
         # pw-jack launcher, built on the same mkUserService as every other user
         # unit here. `pipewire` is the package the host actually runs, so a unit

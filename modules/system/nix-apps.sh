@@ -2,14 +2,21 @@
 # nix-apps — maintainer CLI for the on-demand GC roots.
 #
 # Every root in ~/.local/state/nix-apps (per user) and /var/lib/nix-apps
-# (system services) pins one store path built from the flake. `list` shows
-# them, `status` compares each with what the current flake would build,
+# (system services, staging) pins one store path built from the flake. `list`
+# shows them, `status` compares each with what the current flake would build,
 # `update` re-points a root, `clean` drops it (the store path survives
 # until the next GC). The launchers themselves only build when a root is
 # missing; this is the tool for refreshing one before that happens.
+#
+# A system service does not exec the staging root: a root oneshot re-pins the
+# resolved path under /var/lib/nix-apps-system (lib/nix-app-pin.nix), and that
+# pin is what the unit runs. `update` followed by a service restart therefore
+# moves a system service to the new build; `clean` only drops the staging link
+# and leaves the root-owned pin (and the running service) alone.
 flake="${NIX_APPS_FLAKE:-git+file:///etc/nixos}"
 user_root="${XDG_STATE_HOME:-$HOME/.local/state}/nix-apps"
 system_root="${NIX_APPS_SYSTEM_ROOT:-/var/lib/nix-apps}"
+system_pin_root="${NIX_APPS_PIN_ROOT:-/var/lib/nix-apps-system}"
 
 usage() {
   cat << 'EOF'
@@ -260,6 +267,12 @@ cmd_clean() {
       found=1
       rm -f "$path"
       printf '%-26s %-7s removed (store path stays until GC)\n' "$name" "$scope"
+      # A system service execs the root-owned pin, not this link: dropping the
+      # staging root does not stop the service and does not free the closure.
+      if [ "$scope" = system ] && [ -e "$system_pin_root/$name" ]; then
+        printf '%-26s %-7s note: %s/%s still pins the running build; remove it as root\n' \
+          "$name" pin "$system_pin_root" "$name"
+      fi
     done < <(each_root)
     [ "$found" = 1 ] || printf 'nix-apps: no root named %s\n' "$want" >&2
   done
