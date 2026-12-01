@@ -396,6 +396,24 @@ in
           "$TMPDIR/watcher" 2>&1) || fail "valid-baseline dry run failed"
         printf '%s\n' "$output" | grep -q 'dry run: would activate' || fail "valid baseline did not reach the normal plan"
         [ ! -e "$SYSTEMCTL_MARKER" ] || fail "dry run reached systemctl"
+
+        # SEC-003: the weekly bump commits flake.lock and nothing else. No
+        # signature check covers the own-repository inputs the lock pins, so
+        # the lock is the remote-to-root gate: the watcher must report it and
+        # leave the switch to a human. The state keeps the baseline from the
+        # dry-run case above, so the diff is known.
+        printf '%s\n' '{"nodes":{}}' > "$repo/flake.lock"
+        git -C "$repo" add flake.lock
+        git -C "$repo" -c user.name=Check -c user.email=check@localhost commit -q -m '[flake] Bump own project inputs'
+        if ! output=$(ROLLOUT_WATCH_REPO="$repo" ROLLOUT_WATCH_STATE_DIR="$TMPDIR/state-same" \
+          ROLLOUT_WATCH_NO_NOTIFY=1 FAKE_BUILT="$TMPDIR/lock-system" "$TMPDIR/watcher" 2>&1); then
+          printf '%s\n' "$output" >&2
+          fail "flake.lock-only commit failed instead of reporting blocked"
+        fi
+        printf '%s\n' "$output" | grep -q 'blocked: manual-only paths changed' || fail "flake.lock commit was not blocked"
+        printf '%s\n' "$output" | grep -q '^flake\.lock$' || fail "flake.lock was not named in the block report"
+        [ "$(cat "$TMPDIR/state-same/status")" = blocked ] || fail "flake.lock block was not recorded"
+        [ ! -e "$SYSTEMCTL_MARKER" ] || fail "flake.lock commit reached systemctl"
         echo "check: rollout, notification and firewall security regressions OK"
       '';
 

@@ -220,11 +220,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796041307,
-        "narHash": "sha256-1pmESmaiHmD7ZzARPg4jDrt1K7RrHIALCOE9aQDkrwA=",
+        "lastModified": 1796165031,
+        "narHash": "sha256-xIyCYZDuFyfWWESMWSOmDX4n/iLbtWqML85VL7IKUJE=",
         "owner": "neg-serg",
         "repo": "dsh-app",
-        "rev": "852bfcab5cd65314d81b10f5be3536036f3c3d9e",
+        "rev": "2ddb8e5d69373875807d53d7e58173252663c89b",
         "type": "github"
       },
       "original": {
@@ -1555,7 +1555,6 @@
         "sing-box-proxy": "sing-box-proxy",
         "sops-nix": "sops-nix",
         "steam-config-nix": "steam-config-nix",
-        "tailray": "tailray",
         "telegram-notify": "telegram-notify",
         "tgchat-rs": "tgchat-rs",
         "tint": "tint",
@@ -1911,26 +1910,6 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
-        "type": "github"
-      }
-    },
-    "tailray": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1791521899,
-        "narHash": "sha256-Yve2xJYsEZyD2Xwd6D+pXQS4a7daCPfsBxa5soXTFdE=",
-        "owner": "NotAShelf",
-        "repo": "tailray",
-        "rev": "f8d3d4567b9c487bb6b5d072af980c96a6d3adc4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NotAShelf",
-        "repo": "tailray",
         "type": "github"
       }
     },

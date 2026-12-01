@@ -54,10 +54,16 @@ let
         inputs.neg-pkgs.overlays.default
         # telegram-notify: handle the rollout-disable button from the watcher's
         # Telegram reports (stops nixos-rollout-watch.timer for the main user).
+        # The override must stay on `neg.telegram-notify`: every consumer
+        # (hosts/trantor/notify-*.nix, services/telegram-units.nix) reads
+        # pkgs.neg.telegram-notify, and a top-level `telegram-notify` here is a
+        # second, unused derivation — the patch then silently never ships.
         (_final: prev: {
-          telegram-notify = prev.neg.telegram-notify.overrideAttrs (_: {
-            patches = [ ../packages/overlays/telegram-notify-rollout-disable.patch ];
-          });
+          neg = (prev.neg or { }) // {
+            telegram-notify = prev.neg.telegram-notify.overrideAttrs (_: {
+              patches = [ ../packages/overlays/telegram-notify-rollout-disable.patch ];
+            });
+          };
         })
         # uutils-sort: neg-pkgs patches nixpkgs' uutils-coreutils src with
         # parallel-collation-keys.patch, and the 2026-11-29 pin moved that src to

@@ -72,7 +72,9 @@
         Repo paths (regex prefixes) whose change makes the watcher stop and ask for
         a manual switch instead of deploying: a wrong secret, VPN or security-module
         change can lock the host out, and the watcher is itself part of the
-        deployment mechanism.
+        deployment mechanism. `flake.lock` belongs here too: the lock is the only
+        gate on every external input the system closure is built from, and nothing
+        verifies those upstream commits cryptographically.
 
         The module seeds the shared set below as a plain definition rather than as
         this option's default, because a host that extends the list with
@@ -119,10 +121,17 @@
   # option default instead of merging into it (a plain `lib.evalModules` run
   # shows default plus mkAfter yielding only the mkAfter entry, which would
   # silently drop every entry below).
+  #
+  # `flake.lock` is the remote-to-root gate: the weekly bump rewrites it and
+  # every input that points at a GitHub repository (19 of them) enters the
+  # system closure through it. No signature check exists for those commits, so
+  # an upstream account compromise would otherwise become a root switch within
+  # minutes of the bump. With the lock here, a human has to run the switch.
   config.features.system.rolloutWatch.riskyPaths = [
     "secrets/"
     "modules/system/net/vpn/"
     "modules/security/"
     "modules/user/nix-maid/sys/user-services/rollout-watch.nix"
+    "flake.lock"
   ];
 }

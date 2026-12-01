@@ -1,16 +1,27 @@
 --- a/src/pill_bot.rs
 +++ b/src/pill_bot.rs
-@@ -590,6 +590,16 @@
+@@ -590,6 +590,27 @@
          _ => String::new(),
      };
      let _ = api.call("answerCallbackQuery", &[("callback_query_id", query_id)]);
 +    if data_field == "rollout:disable" {
++        // `systemctl --user` needs the caller's runtime dir and session bus.
++        // runuser sets neither, so this call failed with "$XDG_RUNTIME_DIR
++        // not defined" and the timer kept deploying. Resolve both for the
++        // account we drop to; the uid is read, not hardcoded.
 +        let _ = std::process::Command::new("runuser")
-+            .args(["-u", "neg", "--", "systemctl", "--user", "stop", "nixos-rollout-watch.timer"])
++            .args([
++                "-u",
++                "neg",
++                "--",
++                "sh",
++                "-c",
++                "XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus systemctl --user stop nixos-rollout-watch.timer",
++            ])
 +            .status();
 +        let _ = api.call("sendMessage", &[
-+            ("chat_id", chat_id),
-+            ("text", "Auto-deploy disabled (nixos-rollout-watch.timer stopped). Re-enable with `systemctl --user start nixos-rollout-watch.timer`."),
++            ("chat_id", chat_id.to_string()),
++            ("text", "Auto-deploy disabled (nixos-rollout-watch.timer stopped). Re-enable with `systemctl --user start nixos-rollout-watch.timer`.".to_string()),
 +        ]);
 +        return;
 +    }
