@@ -114,7 +114,7 @@ switch host="trantor":
     just deploy {{ host }}
 
 # Manual switch: build as the invoking user, hand the profile and the activation
-# to root.
+# to root through sudo.
 #
 # This is the fallback when the agent rollout is off, not activated yet, or the
 # change *is* the mechanism. It used to be `sudo nixos-rebuild switch`, which
@@ -155,13 +155,19 @@ switch-sudo host="trantor": hooks-ensure
     out="$(readlink -f result)"
 
     # Only the two steps below are root's: the profile directory is root-owned
-    # and the activation is what needs the privileges. The closure above is the
-    # verified one. Activation goes through the same narrow polkit path as
-    # `just agent-switch` (nixos-agent-rollout verifies the artifact and runs
-    # nix-env --set plus switch-to-configuration with
-    # NIXOS_INSTALL_BOOTLOADER=1 as root), so there is no sudo and no password
-    # prompt — polkit lets the main user start exactly that one unit.
-    just agent-switch "$out"
+    # and the activation is what needs the privileges. The build above stays
+    # with the user, so this is `sudo nixos-rebuild switch` minus the root-side
+    # evaluation that cannot fetch `aurora`.
+    #
+    # sudo here, not polkit: this is the break-glass path for when
+    # nixos-agent-rollout.service or its polkit rule is unavailable — the
+    # mechanism is off, not activated yet, or *is* the change. It prompts for
+    # the password on purpose (tpmSudo is off and no NOPASSWD entry covers
+    # these commands): nothing here grants passwordless root.
+    sudo env NIXOS_INSTALL_BOOTLOADER=1 sh -c '
+      nix-env -p /nix/var/nix/profiles/system --set "$1"
+      exec "$1/bin/switch-to-configuration" switch
+    ' sh "$out"
 
 # Cache-status preflight for a rebuild: per host, how much of the *whole closure*
 # still has to be built from source and how much can be substituted. Matters here
