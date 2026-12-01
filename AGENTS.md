@@ -41,7 +41,7 @@ Quick Commands
 Automatic rollout (hard fact)
 
 - `features.system.rolloutWatch` is enabled on trantor (`hosts/trantor/default.nix`): every two
-  minutes `nixos-rollout-watch.timer` takes a clean `main`, runs `just check`, builds the
+  minutes `nixos-rollout-watch.timer` takes a clean `main`, runs `just check-fast`, builds the
   toplevel and starts `nixos-agent-rollout.service` with the verified store path. A commit on
   `main` is a deploy request.
 - Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/` and the watcher itself
