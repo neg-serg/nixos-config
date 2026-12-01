@@ -45,7 +45,15 @@ in
       # Fully-qualified: no unqualified-search registries are configured on
       # trantor (see /etc/containers/registries.conf), so a bare short-name fails
       # with "did not resolve to an alias".
-      default = "docker.io/itzcrazykns1337/vane:latest";
+      #
+      # Tag *and* digest: `:latest` is a floating reference, so a pull on any
+      # other day installs different code with the same name. The digest is what
+      # actually runs; the tag stays for humans. Bump both together:
+      #   podman manifest inspect docker.io/itzcrazykns1337/vane:latest \
+      #     | jq -r .digest
+      # then `podman rm -f vane` and restart the unit — the existing container
+      # keeps the old image otherwise.
+      default = "docker.io/itzcrazykns1337/vane:latest@sha256:a8555014a50eb23712ff3e49653872deb7517b44a72801440f136481eb436951";
       description = "OCI image (single container: UI + API + private SearXNG).";
     };
     port = lib.mkOption {
@@ -86,8 +94,8 @@ in
         # Reuse the container that already exists: `podman run --replace --rm`
         # recreated it on every login (~10 s in blame). The container lives
         # between sessions (it stops together with the unit), so usually
-        # `podman start -a` is enough. To refresh the image: `podman rm -f vane` and
-        # restart the unit.
+        # `podman start -a` is enough. To refresh the image: bump the digest in
+        # the `image` option, `podman rm -f vane` and restart the unit.
         ExecStart = "${pkgs.writeShellScript "vane-run" ''
           set -euo pipefail
           # Rootless podman maps the subuid range through setuid helpers and fails
