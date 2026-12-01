@@ -1,6 +1,6 @@
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -281,6 +281,30 @@
+@@ -281,6 +281,55 @@
      std::env::var(var).with_context(|| format!("missing required environment variable ${var}"))
  }
  
@@ -13,10 +13,35 @@
 +//
 +// Any failure returns None, and the caller then performs the full switch:
 +// the skip is strictly an optimization for the provably-unchanged case.
++
++// Fingerprint of what sysinit-reactivation.target restarts on this host:
++// the target's own dependency list plus those unit files and /etc/tmpfiles.d
++// (the only sysinit unit requiredBy the target here is
++// systemd-tmpfiles-resetup.service). Any error means "reactivate": the skip
++// is only allowed when the fingerprint is known-good and unchanged.
++fn sysinit_reactivation_fingerprint() -> Option<String> {
++    let script = r#"
++        units=$(systemctl list-dependencies sysinit-reactivation.target --plain --no-pager 2>/dev/null | awk '{print $1}' | sort -u) || exit 1
++        {
++            printf '%s\n' "$units"
++            for u in $units; do
++                [ -f "/etc/systemd/system/$u" ] && sha256sum "/etc/systemd/system/$u"
++            done
++            find -L /etc/tmpfiles.d -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum
++        } | sha256sum
++    "#;
++    let out = std::process::Command::new("sh").arg("-c").arg(script).output().ok()?;
++    if !out.status.success() {
++        return None;
++    }
++    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
++    if text.is_empty() { None } else { Some(text) }
++}
++
 +fn user_switch_fingerprint(name: &str) -> Option<String> {
 +    let script = format!(
 +        "for d in /etc/systemd/user /etc/xdg/user-tmpfiles.d /home/{name}/.config/systemd/user; do \
-+           [ -d \"$d\" ] && find -L \"$d\" \\( -type f -o -type l \\) -print0; \
++           [ -d \"$d\" ] && find \"$d\" \\( -type f -o -type l \\) -print0; \
 +         done | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum",
 +        name = name
 +    );
@@ -31,7 +56,7 @@
  struct UnitState<'a, 'b> {
      state: String,
      substate: String,
-@@ -2413,6 +2437,19 @@
+@@ -2413,6 +2462,19 @@
                      }
                  };
  
@@ -51,7 +76,7 @@
                  eprintln!("reloading user units for {name}...");
                  let myself = Path::new("/proc/self/exe")
                      .canonicalize()
-@@ -2435,6 +2472,9 @@
+@@ -2435,6 +2497,9 @@
                  if !status.success() {
                      eprintln!("warning: user activation for {name} failed");
                      exit_code = 4;
@@ -60,4 +85,38 @@
 +                    let _ = std::fs::write(&stamp, now);
                  }
              }
+         }
+@@ -2446,13 +2511,29 @@
+     // default dependency on sysinit.target. sysinit-reactivation.target ensures that services
+     // ordered BEFORE sysinit.target get re-started in the correct order. Ordering between these
+     // services is respected.
+-    eprintln!("restarting {SYSINIT_REACTIVATION_TARGET}");
+-    match systemd.restart_unit(SYSINIT_REACTIVATION_TARGET, "replace") {
+-        Ok(job_path) => {
++    let sysinit_stamp = PathBuf::from("/var/lib/nixos/sysinit-reactivation.stamp");
++    let sysinit_fingerprint = sysinit_reactivation_fingerprint();
++    let sysinit_unchanged = match (&sysinit_fingerprint, std::fs::read_to_string(&sysinit_stamp)) {
++        (Some(now), Ok(previous)) => previous.trim() == now.trim(),
++        _ => false,
++    };
++
++    if sysinit_unchanged {
++        eprintln!("skipping {SYSINIT_REACTIVATION_TARGET}: tmpfiles rules and sysinit units unchanged");
++    } else {
++        eprintln!("restarting {SYSINIT_REACTIVATION_TARGET}");
++    }
++    match (sysinit_unchanged, systemd.restart_unit(SYSINIT_REACTIVATION_TARGET, "replace")) {
++        (true, _) => {}
++        (false, Ok(job_path)) => {
+             let mut jobs = submitted_jobs.borrow_mut();
+             jobs.insert(job_path, Job::Restart);
++            if let Some(now) = sysinit_fingerprint {
++                let _ = std::fs::create_dir_all("/var/lib/nixos");
++                let _ = std::fs::write(&sysinit_stamp, now);
++            }
+         }
+-        Err(err) => {
++        (false, Err(err)) => {
+             eprintln!("Failed to restart {SYSINIT_REACTIVATION_TARGET}: {err}");
+             exit_code = 4;
          }
