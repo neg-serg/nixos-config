@@ -821,26 +821,6 @@
         "type": "github"
       }
     },
-    "hypr-win-list": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795609625,
-        "narHash": "sha256-GfPeoDwElHZCWAkOHKnZ1GxstSfQLxmUWr3dneqPP04=",
-        "owner": "neg-serg",
-        "repo": "hypr-win-list",
-        "rev": "ff8731f810eca22f4f66f43187ab586a88f4fed6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "neg-serg",
-        "repo": "hypr-win-list",
-        "type": "github"
-      }
-    },
     "hyprscratch": {
       "inputs": {
         "nixpkgs": [
@@ -958,26 +938,6 @@
         "type": "github"
       }
     },
-    "mpd-voice": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795609010,
-        "narHash": "sha256-7o9bTdUIjuLDCLVw4dNiS29hF6dTgHflSP5/F13jfA0=",
-        "owner": "neg-serg",
-        "repo": "mpd-voice",
-        "rev": "2835c88b25cbf1fd5baf662627dc7664724d3601",
-        "type": "github"
-      },
-      "original": {
-        "owner": "neg-serg",
-        "repo": "mpd-voice",
-        "type": "github"
-      }
-    },
     "multiverse": {
       "locked": {
         "lastModified": 1788216404,
@@ -1011,26 +971,6 @@
       "original": {
         "owner": "neg-serg",
         "repo": "music-ai-libs",
-        "type": "github"
-      }
-    },
-    "music-index-tools": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795608511,
-        "narHash": "sha256-rHJkA6orJST61mwNsKmlYpO10raN+VcqsJXWfjzmL80=",
-        "owner": "neg-serg",
-        "repo": "music-index-tools",
-        "rev": "09102f5d68ceaf98a2964063923dd522a8c7d5ae",
-        "type": "github"
-      },
-      "original": {
-        "owner": "neg-serg",
-        "repo": "music-index-tools",
         "type": "github"
       }
     },
@@ -1077,11 +1017,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795969303,
-        "narHash": "sha256-5ICFTXZQcCEMOM0wj9sO9oDggBBOXnCG6nGNIICgQKY=",
+        "lastModified": 1796118421,
+        "narHash": "sha256-eVQM18fjR+Ovwr2BeIgWveNqrA/7j99WtWM1gdUFFy0=",
         "owner": "neg-serg",
         "repo": "nixos-pkgs",
-        "rev": "81b274104b5dfa1cebe14e1acd5b857723e90d9d",
+        "rev": "af35193a783619f20ea214a007c405dcbe8d957f",
         "type": "github"
       },
       "original": {
@@ -1591,15 +1531,12 @@
         "dsh-plugins": "dsh-plugins",
         "flake-parts": "flake-parts_2",
         "genlc": "genlc",
-        "hypr-win-list": "hypr-win-list",
         "hyprscratch": "hyprscratch",
         "import-tree": "import-tree_2",
         "llm-proxy": "llm-proxy",
         "lusty": "lusty",
-        "mpd-voice": "mpd-voice",
         "multiverse": "multiverse",
         "music-ai-libs": "music-ai-libs",
-        "music-index-tools": "music-index-tools",
         "neg-pkgs": "neg-pkgs",
         "neovim-nightly": "neovim-nightly",
         "nightjob": "nightjob",
@@ -1615,7 +1552,6 @@
         "renoise-src": "renoise-src",
         "rsmetrx": "rsmetrx",
         "rust-pkgs": "rust-pkgs",
-        "shtoy": "shtoy",
         "sing-box-proxy": "sing-box-proxy",
         "sops-nix": "sops-nix",
         "steam-config-nix": "steam-config-nix",
@@ -1738,36 +1674,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1795614894,
-        "narHash": "sha256-COvrUKzEPnRQ41VHAIGFXyWR8GaslBEinsmApuoV+OQ=",
+        "lastModified": 1796118399,
+        "narHash": "sha256-JWYqIKM0G5mWD07mZhVW8O2numVwHT3YsGaWtQu+0aA=",
         "owner": "neg-serg",
         "repo": "rust-pkgs",
-        "rev": "0897820472bd680974e7ec26b992ac02fd2ee048",
+        "rev": "7a39032adc3066b8f770d0d380c3e913daee922e",
         "type": "github"
       },
       "original": {
         "owner": "neg-serg",
         "repo": "rust-pkgs",
-        "type": "github"
-      }
-    },
-    "shtoy": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795610831,
-        "narHash": "sha256-gUfbLFqJnHRrSts/CIukc6vNIGX+mD2YF6IPnCvt1yA=",
-        "owner": "neg-serg",
-        "repo": "shtoy",
-        "rev": "334e0b5b6a0e93bc96d7b85d1bdc8b37bf009030",
-        "type": "github"
-      },
-      "original": {
-        "owner": "neg-serg",
-        "repo": "shtoy",
         "type": "github"
       }
     },
