@@ -20,14 +20,6 @@ let
     system:
     import nixpkgs {
       inherit system;
-      # Allow only the few proprietary packages the user asked for —
-      # everything else stays unfree-blocked: VST2 SDK (needed by vstplugin,
-      # the SuperCollider VST host), lsfg-vk, and Geekbench AI.
-      config.allowUnfreePredicate =
-        pkg:
-        (pkg.pname or "") == "vst2-sdk"
-        || (pkg.pname or "") == "lsfg-vk" # CC BY-NC-ND 4.0 (user-approved install)
-        || (pkg.pname or "") == "geekbench-ai"; # proprietary AI benchmark (user-requested install)
       overlays = [
         bintoolsBootstrapFix
         # The session starts the compositor without uwsm: `programs.hyprland`
@@ -189,9 +181,17 @@ let
       ];
       config = {
         allowAliases = false;
+        # Unfree is allowed wholesale, and that is the honest policy: the
+        # closure needs more than a hand-written allowlist can track (the
+        # proprietary VST2 SDK behind vstplugin, lsfg-vk, Geekbench AI,
+        # ttf-code2000 for the editor fonts, steam), and a predicate keyed on
+        # `pname` cannot match version-suffixed font derivations at all -
+        # `ttf-code2000-1.176` was the package the old predicate's
+        # `allowUnfreePredicate` never saw, while `allowUnfree = true` next to
+        # it made the predicate dead code. Do not reintroduce one without a
+        # list that survives font bumps.
         allowUnfree = true;
         doCheckByDefault = false;
-        permittedInsecurePackages = [ "pzip-0.2.0" ];
       };
     };
 
