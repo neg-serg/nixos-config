@@ -445,7 +445,6 @@ STICKY_OTHER_WRITABLE  38;2;20;135;135;48;2;21;24;31;1 # Dir that is sticky and 
 .ini                  00;38;2;80;106;125     # Config
 .json                 00;38;2;80;106;125     # Config
 *known_hosts          03;38;2;80;106;125     # Config
-.mf                   00;38;2;80;106;125     # Java manifest(config)
 .msmtprc              00;38;2;80;106;125     # Config
 .muttrc               00;38;2;98;137;179     # Config unusual
 .netrc                03;38;2;98;137;179     # Config
@@ -572,7 +571,6 @@ STICKY_OTHER_WRITABLE  38;2;20;135;135;48;2;21;24;31;1 # Dir that is sticky and 
 .mod                  00;38;2;116;107;158    # Another audio formats
 .s3m                  01;38;2;116;107;158    # Another audio formats
 .S3M                  01;38;2;116;107;158    # Another audio formats
-.sid                  00;38;2;116;107;158    # Another audio formats
 .sid                  01;38;2;116;107;158    # Another audio formats
 .spl                  00;38;2;116;107;158    # Another audio formats
 .wv                   00;38;2;116;107;158    # Another audio formats
@@ -751,8 +749,7 @@ STICKY_OTHER_WRITABLE  38;2;20;135;135;48;2;21;24;31;1 # Dir that is sticky and 
 .lagda.tex            00;38;2;0;122;102      # Agda
 .ml                   03;38;2;0;122;102      # ML
 .pas                  03;38;2;53;123;99      # Pascal
-.ctp                  00;38;2;57;85;115      # Code (interpreted) (PHP CakePHP)
-.ctp                  00;38;2;57;85;115      # Code (interpreted) (PHP Twig)
+.ctp                  00;38;2;57;85;115      # Code (interpreted) (PHP CakePHP, Twig)
 .jl                   03;38;2;18;121;120     # Code (interpreted) (Julia)
 .php                  00;38;2;57;85;115      # Code (interpreted) (PHP)
 .pl                   00;38;2;53;123;99      # Code (interpreted) (Perl)
@@ -814,7 +811,7 @@ STICKY_OTHER_WRITABLE  38;2;20;135;135;48;2;21;24;31;1 # Dir that is sticky and 
 .ipynb                03;38;2;98;137;179     # Code (interpreted) (Python)
 .irb                  01;38;2;98;137;179
 .lhs                  03;38;2;0;122;102      # Haskell (literate)
-.mf                   03;38;2;165;193;230
+.mf                   03;38;2;165;193;230     # Java manifest (wins over the Config group above)
 .nim                  00;38;2;18;122;87      # Nim
 .nimble               00;38;2;18;122;87      # Nim
 .pc                   00;38;2;57;85;115
