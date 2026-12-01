@@ -43,7 +43,7 @@
 # ## Step 3 — rebuild
 #
 #     just fmt && just check
-#     sudo nixos-rebuild switch --flake /etc/nixos#trantor --option substitute false < /dev/null
+#     just switch-sudo
 #
 # ## Step 4 — verify the TPM
 #
@@ -85,7 +85,7 @@
 #
 #     features.security.tpmSudo.enable = false;
 #
-#     sudo nixos-rebuild switch --flake /etc/nixos#trantor --option substitute false < /dev/null
+#     just switch-sudo
 #
 # TPM is disabled again: the modules are blacklisted, `/dev/tpmrm0` is not created, and `sudo` works
 # with a password as before.

@@ -55,7 +55,8 @@ Rollout
 
 - Agent (no password): `just agent-switch "$(readlink -f result)"`. It writes the verified
   toplevel to `.agent/switch-request` and starts the root-owned `nixos-agent-rollout.service`
-  (the old `nixos-agent-switch.service` name is a one-generation bootstrap alias). The unit
+  (a pre-rename generation still ships `nixos-agent-switch.service`, so the recipes fall back to
+  it). The unit
   re-builds the flake as the main user, refuses when the tree now builds a different toplevel,
   activates only the verified path as root, and logs HEAD, the dirty-file list and the artifact to
   the journal (`journalctl -u nixos-agent-rollout`; the work unit is
