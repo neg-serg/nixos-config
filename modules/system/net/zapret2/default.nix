@@ -59,6 +59,23 @@ let
     builtins.readFile (config.lib.neg.path "files/net/zapret2-nftables.conf")
   );
 
+  # Tailscale must not be desynced. The RKN hostlist this module feeds nfqws
+  # (domains_all.txt) contains `tailscale.com`, and nfqws applies a hostlist
+  # entry to its subdomains, so hostfakesplit/md5sig was rewriting the TLS to
+  # controlplane.tailscale.com: tailscaled kept an established socket with
+  # unacked bytes, never received a netmap ("no netmap available"), and the
+  # knock-on effects were no ACME certificate and a dead Funnel ingress.
+  # Verified against nfqws: --hostlist-exclude is checked before desync and
+  # covers subdomains. The tailnet's own path is not affected by the RKN block,
+  # so excluding it loses nothing.
+  excludeDomains = [
+    "tailscale.com"
+  ];
+
+  excludeFile = pkgs.writeText "zapret-hosts-exclude.txt" (
+    builtins.concatStringsSep "\n" excludeDomains
+  );
+
   # Multi-strategy (nfqws applies the first strategy whose port filter
   # matches; common flags --qnum/hostlist must precede the first --new):
   #   TCP-TLS:  --filter-tcp=443 hostfakesplit/md5sig
@@ -73,6 +90,7 @@ let
   strategyFlags = [
     "--qnum=1"
     hostlistArg
+    "--hostlist-exclude=${excludeFile}"
     "--filter-tcp=443"
     "--dpi-desync=hostfakesplit"
     "--dpi-desync-fooling=md5sig"
