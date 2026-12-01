@@ -136,9 +136,13 @@ in
       # Half threads per build: qtwebengine v8 jumbo units need ~1.3GB each,
       # so 2 builds x 32 procs blew the 40G MemoryMax cap (memcg OOM 2026-08-24,
       # failcnt 51k, RAM+swap 40G/42G both exhausted). 16 procs peaks ~20-30GB.
-      cores = 16;
-      max-jobs = 1; # serialize builds: 2 x 16 procs ≈ 41GB still exceeds the cap
-      min-free = 8192; # MB reserved for ZFS ARC (~32GB) + 1 parallel build (~20-30GB peak) on 64GB system
+      # 2 jobs x 8 procs keeps the same total of 16 procs (and the same jumbo-unit
+      # count) as 1 x 16, but doubles throughput on the many small derivations a
+      # system closure is made of: 4 identical sleep derivations measured
+      # 2026-12-01 were 20.4 s at 1 job and 10.3 s at 2 jobs (5.3 s at 4 x 4).
+      cores = 8;
+      max-jobs = 2;
+      min-free = 8192; # MB reserved for ZFS ARC (~32GB) + 2 parallel builds (~20-30GB peak) on 64GB system
       build-poll-interval = 3; # seconds between polling for finished builds
       log-lines = 50; # lines of build output to show on failure
       max-silent-time = 3600; # 1h for slow npm/node_modules builds
