@@ -54,6 +54,18 @@
   # (modules/system/console/log-ttys.nix) — two writers on that VT would interleave.
   services.bootvine.enable = true;
 
+  # Do not let switch-to-configuration start bootvine again on every switch.
+  # It is a boot-time job: Type=simple means it goes inactive as soon as
+  # kmscon exits, and switch-to-configuration's "start units that were not
+  # active previously" then starts it on *every* activation (journal
+  # 2026-12-01 15:48/15:49: kmscon on /dev/tty12 from bootvine.service). Each
+  # such start switches the display to tty12 and back — the visible screen
+  # flicker. RemainAfterExit keeps the service active(exited) after the boot
+  # job is done, so an unchanged activation has no reason to start it again;
+  # Type stays simple, so boot ordering with greetd is unchanged (a oneshot
+  # type would make greetd wait for the boot job to finish).
+  systemd.services.bootvine.serviceConfig.RemainAfterExit = true;
+
   # Carry-over of the greetd pre-start until the pleamar-config input is
   # re-pinned. The real fix is in that repo (modules/login.nix, commit f38bc7e:
   # wait for bootvine's handover instead of a fixed `sleep 2`), but the lock
