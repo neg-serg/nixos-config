@@ -334,7 +334,10 @@ tier_b_expr() {
   fi
 }
 
-REPO_ROOT="$(repo_root)"
+# Resolve the repo from this script's location, not from the caller's cwd:
+# the agent rollout unit runs with WorkingDirectory=/, where `git rev-parse`
+# finds no repository and the old fallback used to evaluate `/` instead.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ROOT_REAL="$(cd "$REPO_ROOT" && pwd -P)"
 
 # The cache root: EVAL_GATE_CACHE_DIR (self-test) wins, then the documented XDG
