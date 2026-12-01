@@ -83,8 +83,11 @@
     done
     i=0
     while [ "$i" -lt 60 ]; do
-      case "$(systemctl show -p ActiveState --value bootvine.service 2>/dev/null)" in
-        active | activating | deactivating | reloading)
+      # RemainAfterExit keeps ActiveState at `active` for the rest of the boot,
+      # so the poll has to read the phase: `running` while kmscon still owns
+      # tty12, `exited` once it handed the console over (~0.4 s in).
+      case "$(systemctl show -p SubState --value bootvine.service 2>/dev/null)" in
+        running | start-pre | start | start-post | reload | auto-restart)
           sleep 0.05
           i=$((i + 1))
           ;;
