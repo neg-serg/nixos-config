@@ -395,7 +395,9 @@ let
       fi
 
       log "gate: just check-fast"
-      if ! ( cd "$repo" && just check-fast ) > "$state/check.log" 2>&1; then
+      # The watcher's PATH is deliberately small; nix-fast-build and
+      # nix-eval-jobs are in systemPackages but not on it, so add them here.
+      if ! ( cd "$repo" && PATH="${pkgs.nix-fast-build}/bin:${pkgs.nix-eval-jobs}/bin:$PATH" just check-fast ) > "$state/check.log" 2>&1; then
         record failed-check
         notify failed-check "$host: выкатка $(short "$head_rev") не прошла just check-fast" high warning \
           "@note" "Проверки упали, система не тронута." \
