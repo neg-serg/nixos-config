@@ -24,9 +24,8 @@ let
   # Per-user unit constructor (lib/systemd-user.nix, see modules/AGENTS.md).
   systemdUser = config.lib.neg.systemdUser;
 
-  # music-index is the Rust binary from its own project
-  # (github:neg-serg/music-index-tools, wired up as
-  # `pkgs.neg.music-index-tools`). It shells out to the `music-embed` wrapper for
+  # music-index comes from rust-pkgs/music-index-tools as
+  # `pkgs.neg.music-index-tools`. It shells out to the `music-embed` wrapper for
   # embeddings, so the unit can address the store path directly; the deployed
   # ~/.local/bin copy is gone.
   #

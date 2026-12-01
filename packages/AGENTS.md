@@ -22,7 +22,8 @@ Guidelines
   `~/src/nix/rust-pkgs`), which owns their manifests, lockfiles and `package.nix` files. This tree
   calls `final.callPackage (inputs.rust-pkgs + "/<crate>/package.nix") { }` against its own package
   set and keeps the `pkgs.neg.<crate>` names (see `packages/overlay.nix`); do not copy a crate back
-  in.
+  in. This also covers `hypr-win-list`, `mpd-voice`, `shtoy` and `music-index-tools`: their old
+  standalone inputs stay retired, and their behavioral checks live beside the crates.
 - `llm-proxy` (the context guard in front of llama-swap) is no longer packaged here either: it lives
   in `github:neg-serg/llm-proxy` with its stdlib test suite, and `packages/overlay.nix` calls
   `final.callPackage (inputs.llm-proxy + "/package.nix")` to keep the `pkgs.neg.llm-proxy` name.
