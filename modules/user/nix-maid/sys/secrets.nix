@@ -9,7 +9,6 @@ in
 lib.mkMerge [
   {
     sops = {
-      age.keyFile = lib.mkForce "${config.users.users.neg.home}/.config/sops/age/keys.txt";
       secrets = {
         # github-netrc, mpdas, musicbrainz are managed elsewhere
         "github-token" = lib.mkIf (builtins.pathExists "${secretsDir}/github-token.sops.yaml") {
