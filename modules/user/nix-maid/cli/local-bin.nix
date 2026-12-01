@@ -90,10 +90,6 @@
 
         # 2. Special cases (Substitutions)
 
-        # kitty-scrollback-nvim substitution
-        nixKsbPath = "${pkgs.vimPlugins.kitty-scrollback-nvim}/python/kitty_scrollback_nvim.py";
-        ksbTpl = subst (builtins.readFile (binDir + "/kitty-scrollback-nvim"));
-        ksbText = lib.replaceStrings [ "@NIX_KSB_PATH@" ] [ nixKsbPath ] ksbTpl;
       in
       autoEntries
       // {
@@ -197,10 +193,6 @@
         # The .sh name is kept: files/gui/swayimg/init.lua execs that path.
         ".local/bin/swayimg-actions.sh".source = lib.getExe' pkgs.neg.swayimg-actions "swayimg-actions";
         ".local/bin/gen-unbound-hosts".source = lib.getExe' pkgs.neg.local-bin-tools "gen-unbound-hosts";
-        ".local/bin/kitty-scrollback-nvim" = {
-          executable = true;
-          text = ksbText;
-        };
         ".local/bin/hypr-focus-hist" = {
           executable = true;
           source = "${pkgs.neg.hypr-focus}/bin/hypr-focus";
