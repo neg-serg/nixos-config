@@ -303,10 +303,10 @@ update:
     fi; \
     XDG_CACHE_HOME="$cache" nix flake update
 
-# Bump only the inputs that point at neg's own repositories (raise, wl, lusty,
-# neg-pkgs, hyprscratch, rsmetrx, nix-cache-pin), keep each bump only when the
+# Bump neg's 19 published, non-heavy inputs, keep each bump only when the
 # toplevel still evaluates, and commit flake.lock without pushing. The heavy
-# aurora input is opt-in; rollout-watch deploys the commit on its next tick.
+# aurora and nix-optimized inputs are opt-in; rollout-watch deploys the commit
+# on its next tick. Local git+file inputs stay on their manual workflows.
 # The trantor timer (features.system.flakeBump) runs this script
 # weekly with --allow-skip.
 # Usage: just bump-own [--all] [--no-commit] [--allow-skip]

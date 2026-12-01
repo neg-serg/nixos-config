@@ -3,10 +3,11 @@
 # bumps that still evaluate, and commit the lock (never push).
 #
 # Why a separate recipe: `nix flake update` moves every pin at once, nixpkgs
-# included, and one bad pin hides the rest. Own inputs are the ones neg can
-# move to a branch head without a decision; heavy inputs are opt-in because
-# their rebuild (aurora: Rust/Vulkan) is long and the pin is part of the
-# package's release choice.
+# included, and one bad pin hides the rest. Own GitHub inputs are the ones neg
+# can move to a branch head without a decision. Heavy inputs are opt-in because
+# their rebuilds are long (aurora: Rust/Vulkan; nix-optimized: patched/PGO Nix).
+# The local git+file inputs nixos-music and pleamar-config stay manual because
+# they follow local commit/live-editing workflows rather than published heads.
 #
 # Guards: git work tree, branch main, clean tree (untracked files ignored — the
 # same rule rollout-watch uses), nix and jq on PATH. Each input keeps its bump
@@ -20,7 +21,7 @@
 # passes: a dirty tree or another branch is then a quiet skip, not a failure.
 #
 # Usage: flake-bump-own.sh [--all] [--no-commit] [--allow-skip]
-#   --all         also bump aurora
+#   --all         also bump aurora and nix-optimized
 #   --no-commit   leave the updated flake.lock in the working tree for review
 #   --allow-skip  exit 0 instead of 1 when the tree is dirty or not on main
 #   -h, --help    print this help
@@ -91,10 +92,30 @@ lock_rev() {
   jq -r --arg name "$1" '.nodes[$name].locked.rev // empty' "$repo/flake.lock"
 }
 
-# Inputs that are neg's own repositories and cheap enough to rebuild weekly.
-inputs=(raise wl lusty neg-pkgs hyprscratch rsmetrx nix-cache-pin)
+# Published own inputs that are cheap enough to rebuild weekly.
+inputs=(
+  aurora-plugins
+  dsh-app
+  dsh-plugins
+  genlc
+  hyprscratch
+  llm-proxy
+  lusty
+  music-ai-libs
+  neg-pkgs
+  nightjob
+  nix-cache-pin
+  raise
+  rsmetrx
+  rust-pkgs
+  sing-box-proxy
+  telegram-notify
+  tgchat-rs
+  tint
+  wl
+)
 if [ "$include_heavy" -eq 1 ]; then
-  inputs+=(aurora)
+  inputs+=(aurora nix-optimized)
 fi
 
 moved=()
