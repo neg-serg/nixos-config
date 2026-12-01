@@ -112,11 +112,13 @@ Two paths, preferred one first:
    just switch-sudo
    ```
 
-   The recipe builds with the invoking user's credentials and gives root only `nix-env --set` on
-   `/nix/var/nix/profiles/system` plus `switch-to-configuration`. A root-side build is not possible
-   here: `aurora` is a private `git+ssh` flake input and root has no access to it, while the fetcher
-   clones a git input on every evaluation (root's per-user fetcher cache stays empty even after the
-   user built the same tree). `sudo nixos-rebuild switch` therefore stops at
+   The recipe builds with the invoking user's credentials and activates through the same narrow
+   polkit path as `just agent-switch` (no sudo, no password prompt): nixos-agent-rollout verifies
+   the artifact and runs `nix-env --set` on `/nix/var/nix/profiles/system` plus
+   `switch-to-configuration` with `NIXOS_INSTALL_BOOTLOADER=1` as root. A root-side build is not
+   possible here: `aurora` is a private `git+ssh` flake input and root has no access to it, while
+   the fetcher clones a git input on every evaluation (root's per-user fetcher cache stays empty
+   even after the user built the same tree). `sudo nixos-rebuild switch` therefore stops at
    `error: Failed to fetch git repository 'ssh://git@github.com/neg-serg/aurora'` — measured
    2026-11-26 17:15:48, twelve seconds in, and the same failure hit the agent unit on 2026-11-25.
 
