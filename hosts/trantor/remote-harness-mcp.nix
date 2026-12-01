@@ -9,8 +9,13 @@ let
   home = config.users.users.${mainUser}.home;
   repo = "${home}/src/remote-harness-mcp";
   envFile = "${home}/.config/remote-harness-mcp/standalone.env";
+  publicHost = "trantor.taileb1ba3.ts.net";
 in
 {
+  # Funnel maps and serves the node; the main user must be able to update that
+  # serve config without a blanket sudo rule.
+  services.tailscale.extraSetFlags = [ "--operator=${mainUser}" ];
+
   # Remote Harness MCP is a user-level loopback service. The public ingress is
   # Tailscale Funnel (features.net.tailscale); this unit only listens on 127.0.0.1.
   # The checkout is intentionally outside the Nix store and pinned by git. The
@@ -23,6 +28,8 @@ in
       "restartOnFailure"
     ];
     environment = {
+      MESH_ALLOWED_HOSTS = publicHost;
+      MESH_PUBLIC_URL = "https://${publicHost}";
       MESH_UPDATE_AUTO = "0";
       MESH_UPDATE_CHECK = "0";
       MESH_UPDATE_RESTART = "0";
