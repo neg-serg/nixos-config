@@ -865,8 +865,33 @@ let
   # they resolve the namespace at press time. Re-runnable in a live session
   # (`hyprcapture-setup`); the load of an already loaded plugin fails
   # harmlessly.
+  hyprcaptureLua = pkgs.writeText "hyprcapture.lua" (
+    builtins.readFile (config.lib.neg.path "files/gui/hypr/hyprcapture.lua")
+  );
   hyprcaptureSetup = pkgs.writeShellScriptBin "hyprcapture-setup" ''
     hyprctl_bin=${lib.getExe' pkgs.hyprland "hyprctl"}
+    root="$HOME/.local/state/nix-apps/hyprcapture"
+    settingsFile=${hyprcaptureLua}
+    stamp="''${XDG_RUNTIME_DIR:-/tmp}/hyprcapture-setup.stamp"
+
+    exec >> "''${XDG_RUNTIME_DIR:-/tmp}/hyprcapture-setup.log" 2>&1
+    echo "--- $(date '+%F %T') hyprcapture-setup"
+
+    loaded() {
+      "$hyprctl_bin" plugin list 2>/dev/null | grep -q "HyprCapture"
+    }
+
+    # Cheap no-op for an unchanged activation: the plugin is loaded, the built
+    # pin has not moved, the compositor is the same and the settings file is
+    # unchanged. This skips both the `nix build` that re-resolves the pin and
+    # the config re-push, so an unrelated switch no longer costs an eval or a
+    # compositor redraw. A compositor restart (plugin not loaded), a new
+    # compositor version, a moved pin or edited settings all force a full run.
+    current="$(readlink -f "$root" 2>/dev/null):$settingsFile:$("$hyprctl_bin" version 2>/dev/null | head -n 1)"
+    if loaded && [ -n "$(readlink -f "$root" 2>/dev/null)" ] && [ "$(cat "$stamp" 2>/dev/null || true)" = "$current" ]; then
+      echo "unchanged, skipping"
+      exit 0
+    fi
 
     # The plugin (217 MiB with its TFLite runtime and models) is not in the
     # system closure: the on-demand root below pins the flake attr, and the
@@ -880,7 +905,6 @@ let
     # left the compositor wedged on the dead session's poll fds). Resolve the
     # flake attr on every load so the pin tracks the compositor; the build is a
     # cache hit unless Hyprland moved.
-    root="$HOME/.local/state/nix-apps/hyprcapture"
     mkdir -p "$(dirname "$root")"
     out=$(${config.nix.package}/bin/nix build --no-link --print-out-paths "git+file:///etc/nixos#hyprcapture" |
       while IFS= read -r candidate; do
@@ -895,19 +919,12 @@ let
     fi
     plugin="$root/lib/libhyprcapture.so"
 
-    exec >> "''${XDG_RUNTIME_DIR:-/tmp}/hyprcapture-setup.log" 2>&1
-    echo "--- $(date '+%F %T') hyprcapture-setup"
-
     # The stub package (plugin not ported to the running Hyprland) has no .so:
     # skip cleanly instead of polling for it and failing the unit.
     if [ ! -e "$plugin" ]; then
       echo "not ported to this Hyprland, skipping"
       exit 0
     fi
-
-    loaded() {
-      "$hyprctl_bin" plugin list 2>/dev/null | grep -q "HyprCapture"
-    }
 
     # ~5 s budget, the hyprdynamiccursors pattern: a load issued while the
     # compositor is still busy with the login transition does not stick, so
@@ -928,7 +945,10 @@ let
     # be part of hyprland.lua: the plugin registers its config keys only in
     # PLUGIN_INIT.
     "$hyprctl_bin" eval "
-    $(cat ${pkgs.writeText "hyprcapture.lua" (builtins.readFile (config.lib.neg.path "files/gui/hypr/hyprcapture.lua"))})"
+    $(cat ${hyprcaptureLua})"
+
+    current="$(readlink -f "$root" 2>/dev/null):$settingsFile:$("$hyprctl_bin" version 2>/dev/null | head -n 1)"
+    printf '%s\n' "$current" > "$stamp"
   '';
 
   # HyprDynamicCursors (cursor stretch): same load-then-push pattern as
@@ -943,9 +963,14 @@ let
   # unloaded, while a manual run right after worked. exec_cmd discards both
   # streams, so the failure was silent — log every run and poll until the
   # plugin really reports as loaded instead of trusting the first load.
+  hyprdynamiccursorsLua = pkgs.writeText "hyprdynamiccursors.lua" (
+    builtins.readFile (config.lib.neg.path "files/gui/hypr/hyprdynamiccursors.lua")
+  );
   hyprdynamiccursorsSetup = pkgs.writeShellScriptBin "hyprdynamiccursors-setup" ''
     hyprctl_bin=${lib.getExe' pkgs.hyprland "hyprctl"}
     plugin=${pkgs.hyprlandPlugins."hypr-dynamic-cursors"}/lib/libhypr-dynamic-cursors.so
+    settingsFile=${hyprdynamiccursorsLua}
+    stamp="''${XDG_RUNTIME_DIR:-/tmp}/hyprdynamiccursors-setup.stamp"
 
     exec >> "''${XDG_RUNTIME_DIR:-/tmp}/hyprdynamiccursors-setup.log" 2>&1
     echo "--- $(date '+%F %T') hyprdynamiccursors-setup"
@@ -964,6 +989,16 @@ let
       "$hyprctl_bin" plugin list 2>/dev/null | grep -q "^Plugin dynamic-cursors "
     }
 
+    # Same unchanged-activation no-op as hyprcapture-setup: if the plugin is
+    # loaded and neither it nor the settings file changed, do not re-push the
+    # config (a redraw) on every switch. A compositor restart or an edited
+    # settings file still forces a full run.
+    current="$plugin:$settingsFile"
+    if loaded && [ "$(cat "$stamp" 2>/dev/null || true)" = "$current" ]; then
+      echo "unchanged, skipping"
+      exit 0
+    fi
+
     # ~5 s budget: enough for the reload to settle and for a load that gets
     # wiped by the reload finalization to be retried.
     for _ in $(seq 1 ${toString pluginLoadAttempts}); do
@@ -980,7 +1015,8 @@ let
     # hyprctl eval takes the code as one argument and reads a leading "--" (Lua
     # comment) as a flag, hence the leading newline.
     "$hyprctl_bin" eval "
-    $(cat ${pkgs.writeText "hyprdynamiccursors.lua" (builtins.readFile (config.lib.neg.path "files/gui/hypr/hyprdynamiccursors.lua"))})"
+    $(cat ${hyprdynamiccursorsLua})"
+    printf '%s\n' "$current" > "$stamp"
   '';
   # No glass plugin: 0.57 has blur materials built in (decoration:blur:variant)
   # and hyprliquid was never ported past 0.56, so nothing is loaded for glass.
