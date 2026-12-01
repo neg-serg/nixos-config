@@ -16,7 +16,7 @@
 +fn user_switch_fingerprint(name: &str) -> Option<String> {
 +    let script = format!(
 +        "for d in /etc/systemd/user /etc/xdg/user-tmpfiles.d /home/{name}/.config/systemd/user; do \
-+           [ -d \"$d\" ] && find \"$d\" \\( -type f -o -type l \\) -print0; \
++           [ -d \"$d\" ] && find -L \"$d\" \\( -type f -o -type l \\) -print0; \
 +         done | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum",
 +        name = name
 +    );
