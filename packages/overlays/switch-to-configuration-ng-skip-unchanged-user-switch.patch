@@ -1,0 +1,63 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -281,6 +281,30 @@
+     std::env::var(var).with_context(|| format!("missing required environment variable ${var}"))
+ }
+ 
++
++// Content fingerprint of everything the per-user switch applies: the NixOS
++// user units, the user tmpfiles rules, and the user's own units (the
++// sd-switch migration pass reads those). Computed from file *contents*
++// (sha256sum follows the unit symlinks), so a rebuild that only relinks the
++// same unit text is correctly treated as unchanged.
++//
++// Any failure returns None, and the caller then performs the full switch:
++// the skip is strictly an optimization for the provably-unchanged case.
++fn user_switch_fingerprint(name: &str) -> Option<String> {
++    let script = format!(
++        "for d in /etc/systemd/user /etc/xdg/user-tmpfiles.d /home/{name}/.config/systemd/user; do \
++           [ -d \"$d\" ] && find \"$d\" \\( -type f -o -type l \\) -print0; \
++         done | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum",
++        name = name
++    );
++    let out = std::process::Command::new("sh").arg("-c").arg(script).output().ok()?;
++    if !out.status.success() {
++        return None;
++    }
++    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
++    if text.is_empty() { None } else { Some(text) }
++}
++
+ struct UnitState<'a, 'b> {
+     state: String,
+     substate: String,
+@@ -2413,6 +2437,19 @@
+                     }
+                 };
+ 
++                let stamp = PathBuf::from(format!("/var/lib/nixos/user-switch-{uid}.stamp"));
++                let fingerprint = user_switch_fingerprint(&name);
++                let unchanged = match (&fingerprint, std::fs::read_to_string(&stamp)) {
++                    (Some(now), Ok(previous)) => previous.trim() == now.trim(),
++                    _ => false,
++                };
++                if unchanged {
++                    eprintln!(
++                        "skipping user switch for {name}: user units and tmpfiles rules unchanged"
++                    );
++                    continue;
++                }
++
+                 eprintln!("reloading user units for {name}...");
+                 let myself = Path::new("/proc/self/exe")
+                     .canonicalize()
+@@ -2435,6 +2472,9 @@
+                 if !status.success() {
+                     eprintln!("warning: user activation for {name} failed");
+                     exit_code = 4;
++                } else if let Some(now) = fingerprint {
++                    let _ = std::fs::create_dir_all("/var/lib/nixos");
++                    let _ = std::fs::write(&stamp, now);
+                 }
+             }
+         }
