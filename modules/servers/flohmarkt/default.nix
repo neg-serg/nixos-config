@@ -46,10 +46,16 @@ let
   # generator it calls lives next to it under $FLOHDRVPATH (the nix-built image
   # bakes the source tree in and exports that variable), and the entrypoint's
   # hardcoded 0.0.0.0:8000 gives way to bindAddress/port.
+  #
+  # No `--proxy-headers --forwarded-allow-ips='*'`: uvicorn listens directly on
+  # the LAN, there is no reverse proxy in front of it, so the only source of
+  # X-Forwarded-For / X-Forwarded-Proto would be the clients themselves - a
+  # board member could rewrite their own address and the scheme in the logs and
+  # in generated links. Add the flags back only together with a real proxy.
   webCommand = ''
     mkdir -p /etc/flohmarkt
     python3 "''${FLOHDRVPATH:-/}/docker/config_generator.py" > /etc/flohmarkt/flohmarkt.conf
-    exec uvicorn --proxy-headers --forwarded-allow-ips='*' \
+    exec uvicorn \
       --host ${cfg.bindAddress} --port ${toString cfg.port} flohmarkt.web:start --factory
   '';
 
