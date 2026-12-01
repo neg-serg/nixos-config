@@ -246,19 +246,13 @@ in
     "L+ /root/.config/nix/nix.conf - - - - ${rootNixConf}"
   ];
 
-  # Determinate Nix overrides netrc-file in /etc/nix/nix.conf after including
-  # nix.custom.conf, so sops-managed netrc path doesn't take effect.
-  # This service copies the sops-decrypted netrc to the Determinate-managed path.
-  systemd.services.fix-determinate-netrc = {
-    description = "Copy sops-decrypted netrc to Determinate Nix path";
-    wantedBy = [ "multi-user.target" ];
-    # sops-nix on this host decrypts via activation script, not a systemd
-    # unit — requiring it would leave the copy service permanently dead.
-    after = [ "network.target" ];
-    serviceConfig.Type = "oneshot";
-    script = ''
-      install -m 600 ${config.sops.secrets."github-netrc".path} /nix/var/determinate/netrc
-    '';
-  };
+  # Determinate Nix owns /nix/var/determinate/netrc and rewrites it on its own
+  # schedule (observed 2026-12-01: after every activation it replaces the file
+  # with a one-byte, root-owned 0644 netrc). Copying the SOPS secret there was
+  # both futile (the next Determinate write erased it) and a source of drift.
+  # Do not copy: this host pins substituters to cache.nixos.org, which needs no
+  # netrc, and aurora is fetched over git+ssh (keys, not netrc). The SOPS secret
+  # stays available for tools that read it directly from
+  # config.sops.secrets."github-netrc".path.
 
 }
