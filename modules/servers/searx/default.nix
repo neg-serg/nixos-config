@@ -8,10 +8,13 @@
 # On-demand: the 347 MiB Python closure of searxng is a GC root
 #         (/var/lib/nix-apps/searx), not part of the system image. The unit runs
 #         as a DynamicUser that cannot fetch the flake, so `searx-ensure`
-#         (oneshot, main user) materialises the root before `searx.service`, and
-#         ExecStart points into that root. Refresh after a flake update:
+#         (oneshot, main user) materialises that staging root, `searx-pin`
+#         (oneshot, root) copies it into /var/lib/nix-apps-system/searx, and
+#         ExecStart points into the root-owned pin so a writable staging link
+#         never decides what the service execs. Refresh after a flake update:
 #             nix-apps update searx && sudo systemctl restart searx
-#         (nix-apps.sh maps the root name `searx` to the `searxng` flake attr).
+#         (the restart re-runs searx-pin; nix-apps.sh maps the root name `searx`
+#         to the `searxng` flake attr).
 {
   lib,
   config,
@@ -32,10 +35,18 @@ let
   };
 
   nixAppsRoot = "/var/lib/nix-apps";
-  searxRoot = "${nixAppsRoot}/searx";
+  systemRoot = "/var/lib/nix-apps-system";
+  searxStaging = "${nixAppsRoot}/searx";
+  searxRoot = "${systemRoot}/searx";
+  # The service execs the root-owned pin, not the staging link: see
+  # lib/nix-app-pin.nix for why the split exists.
+  searxPin = (config.lib.neg.onDemandPin pkgs) {
+    name = "searx";
+    pattern = "searxng";
+  };
   searxEnsure = pkgs.writeShellScriptBin "searx-ensure" ''
     set -eu
-    root=${lib.escapeShellArg searxRoot}
+    root=${lib.escapeShellArg searxStaging}
     if [ -e "$root" ]; then
       exit 0
     fi
@@ -91,7 +102,7 @@ in
     };
 
     systemd.services.searx-ensure = {
-      description = "Materialise the on-demand searx root (GC root at /var/lib/nix-apps)";
+      description = "Materialise the on-demand searx root (staging GC root at /var/lib/nix-apps)";
       wantedBy = [ "multi-user.target" ];
       before = [ "searx.service" ];
       after = [
@@ -105,9 +116,27 @@ in
       script = "${searxEnsure}/bin/searx-ensure";
     };
 
+    systemd.services.searx-pin = {
+      description = "Pin the on-demand searx build as a root-owned GC root";
+      wantedBy = [ "multi-user.target" ];
+      wants = [ "searx-ensure.service" ];
+      after = [
+        "searx-ensure.service"
+        "systemd-tmpfiles-setup.service"
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${searxPin}/bin/nix-app-pin-searx";
+      };
+    };
+
     systemd.services.searx = {
       wants = [ "searx-ensure.service" ];
-      after = [ "searx-ensure.service" ];
+      requires = [ "searx-pin.service" ];
+      after = [
+        "searx-ensure.service"
+        "searx-pin.service"
+      ];
       serviceConfig.ExecStart = lib.mkForce "${searxRoot}/bin/searxng-run";
     };
   };

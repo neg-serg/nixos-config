@@ -56,5 +56,11 @@
   # run as the main user and must be able to add roots there.
   systemd.tmpfiles.rules = [
     "d /var/lib/nix-apps 0755 ${config.lib.neg.mainUser} ${config.lib.neg.mainUser} -"
+    # Root-owned side of the same mechanism (lib/nix-app-pin.nix): the ensure
+    # oneshot stages the build as the main user under /var/lib/nix-apps, then a
+    # root oneshot re-pins the resolved store path here. Unit ExecStart names
+    # this root, so no process under the main user controls what a system
+    # service execs; systemd-tmpfiles recreates it root-owned on every boot.
+    "d /var/lib/nix-apps-system 0755 root root -"
   ];
 }
