@@ -30,10 +30,20 @@ let
   '';
 in
 {
+  # The system identity is the SSH host key, not a generated age key: its public
+  # half is `age1mvk4tj7kp9sp…` (ssh-to-age), which is already a recipient in
+  # every rule of .sops.yaml, so nothing has to be re-encrypted. A generated
+  # /var/lib/sops-nix/key.txt would be a fresh identity that no file is
+  # encrypted for, and the first activation after switching to it would fail
+  # to decrypt.
+  #
+  # Trade-off, stated: rotating or replacing /etc/ssh/ssh_host_ed25519_key
+  # makes the system secrets undecryptable until .sops.yaml is re-keyed; the
+  # user identity stays ~/.config/sops/age/keys.txt for manual `sops` runs.
   sops.age = {
-    generateKey = true;
-    keyFile = "/var/lib/sops-nix/key.txt";
-    sshKeyPaths = [ ];
+    generateKey = false;
+    keyFile = null;
+    sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
   };
 
   # ramfs does not support chown, causing sops-install-secrets to fail silently
