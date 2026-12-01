@@ -164,14 +164,17 @@ let
       # The flake belongs to the main user; root's libgit2 refuses a user-owned
       # repository ("repository path is not owned by current user"), so build
       # with that user's uid and only activate the verified artifact as root.
-      # Verify with the same memoized, parallel evaluation the build used:
-      # unchanged tree is a memo hit (~30 ms), changed tree is a miss and a
-      # different toplevel is refused. Root never evaluates the flake.
+      # Verify with a fresh, parallel evaluation: the tree the build used is
+      # re-evaluated here, and a different toplevel is refused. Root never
+      # evaluates the flake. `--no-cache` is deliberate: the gate's own
+      # ~/.cache/nixos-eval-gate memo is user-writable and would otherwise let
+      # a planted entry name any existing store path as `expected` (~2-4 s
+      # cost, still parallel).
       PATH="${pkgs.jq}/bin:$PATH"
       if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
         json=$(setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \
           env HOME="${mainHome}" XDG_CACHE_HOME="${mainHome}/.cache" \
-          bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
+          bash "$repo/scripts/dev/nixos-eval-gate.sh" --no-cache --drv --json)
         current=$(jq -r '.toplevel' <<<"$json")
       else
         current=$(setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \
