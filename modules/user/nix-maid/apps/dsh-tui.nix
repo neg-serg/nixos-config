@@ -18,10 +18,18 @@ let
   # (`package.nix`, `tui/`); this module is the host side — the units, the
   # activation and the two third-party plugin forks the roster receives.
   dshApp = inputs.dsh-app;
+  # SEC-002: exact registry versions instead of following npm `latest`. Bump a
+  # pin only after reviewing the release and its integrity; the host patches the
+  # external caretaker below and fails evaluation if that contract changes.
+  pinnedPluginVersions = {
+    dshTui = "0.20.2";
+    dshFreeSearch = "0.9.95";
+    dshFindPlugin = "0.4.0";
+  };
   themeJson = dshApp + "/tui/themes/neg.json";
 
   # The tui profile's caretaker. It keeps the profile on the installed harness:
-  # installs/upgrades the dsh-TUI plugin, keeps dsh-free-search and
+  # installs/pins the dsh-TUI plugin, keeps dsh-free-search and
   # dsh-find-plugin, removes a
   # leftover @deepseek-ai store link (dsh's own profile module fallback owns
   # that tree and cannot write through the read-only link), grants the harness's
@@ -107,43 +115,85 @@ let
     ]
   );
 
-  ensureTui = pkgs.writeShellScript "dsh-tui-ensure" (
-    builtins.readFile (
-      pkgs.replaceVars (dshApp + "/tui/ensure.sh") {
-        advisor = advisorDir;
-        categoryPlugin = categoryDir;
-        ttsr = ttsrDir;
-        inherit dshPatch;
-        themeJson = pkgs.copyPathToStore themeJson;
-        inherit homeDir;
-        inherit xdgMigrate;
-        pluginSeeds = roster.seeds;
-        pluginRows = lib.escapeShellArg roster.rows;
-        searchRows = lib.escapeShellArg roster.searchRows;
-        llmRows = lib.escapeShellArg roster.llmRows;
-        pluginDeps = lib.escapeShellArg seededDeps;
-        presetData = presets.json;
+  pinExactlyOnce =
+    label: from: to: text:
+    let
+      parts = lib.splitString from text;
+    in
+    if builtins.length parts == 2 then
+      builtins.concatStringsSep to parts
+    else
+      throw "dsh-tui: ${label} contract changed in dsh-app/tui/ensure.sh; review the SEC-002 pins";
+
+  pinRegistryPlugins =
+    text:
+    lib.foldl' (source: item: pinExactlyOnce item.label item.from item.to source) text [
+      {
+        label = "dsh-tui latest lookup";
+        from = ''TUI_WANT="$(registry_version '@deepseek-harness-tui%2Fdsh-tui')"'';
+        to = ''TUI_WANT="${pinnedPluginVersions.dshTui}"'';
       }
+      {
+        label = "dsh-tui install spec";
+        from = ''install_profile_plugin "@deepseek-harness-tui/dsh-tui@^$TUI_WANT"'';
+        to = ''install_profile_plugin "@deepseek-harness-tui/dsh-tui@${pinnedPluginVersions.dshTui}"'';
+      }
+      {
+        label = "dsh-free-search latest lookup";
+        from = ''FS_WANT="$(registry_version dsh-free-search)"'';
+        to = ''FS_WANT="${pinnedPluginVersions.dshFreeSearch}"'';
+      }
+      {
+        label = "dsh-free-search install spec";
+        from = ''install_profile_plugin "dsh-free-search@^$FS_WANT"'';
+        to = ''install_profile_plugin "dsh-free-search@${pinnedPluginVersions.dshFreeSearch}"'';
+      }
+      {
+        label = "dsh-find-plugin latest lookup";
+        from = ''FP_WANT="$(registry_version dsh-find-plugin)"'';
+        to = ''FP_WANT="${pinnedPluginVersions.dshFindPlugin}"'';
+      }
+      {
+        label = "dsh-find-plugin install spec";
+        from = ''install_profile_plugin "dsh-find-plugin@^$FP_WANT"'';
+        to = ''install_profile_plugin "dsh-find-plugin@${pinnedPluginVersions.dshFindPlugin}"'';
+      }
+    ];
+
+  ensureTui = pkgs.writeShellScript "dsh-tui-ensure" (
+    pinRegistryPlugins (
+      builtins.readFile (
+        pkgs.replaceVars (dshApp + "/tui/ensure.sh") {
+          advisor = advisorDir;
+          categoryPlugin = categoryDir;
+          ttsr = ttsrDir;
+          inherit dshPatch;
+          themeJson = pkgs.copyPathToStore themeJson;
+          inherit homeDir;
+          inherit xdgMigrate;
+          pluginSeeds = roster.seeds;
+          pluginRows = lib.escapeShellArg roster.rows;
+          searchRows = lib.escapeShellArg roster.searchRows;
+          llmRows = lib.escapeShellArg roster.llmRows;
+          pluginDeps = lib.escapeShellArg seededDeps;
+          presetData = presets.json;
+        }
+      )
     )
   );
 
   # Activation-time guard around the caretaker. The script above rewrites the
   # profile layer, re-seeds the plugins and re-copies the theme on every run —
   # all of that is fully determined by its store path, so a rebuild that did not
-  # move any of those inputs has nothing to redo. What is *not* determined by
-  # the store path is the npm registry: ensure.sh asks it for the latest
-  # dsh-tui / dsh-free-search / dsh-find-plugin versions on every run (three
-  # HTTP requests, plus `dsh --version` and two dsh-patch invocations). That is
-  # what made the caretaker cost ~1.1 s of every activation (journal
-  # 2026-12-01 12:50:17.554 -> 12:50:18.636).
+  # move any of those inputs has nothing to redo. The three registry packages are
+  # pinned above; their former `latest` lookups and caret install specs are
+  # replaced below, and evaluation fails if the external contract moves.
   #
   # So the activation runs the caretaker only when the script (or the XDG
   # migrator) actually changed, recording the fingerprint after a successful
   # run; everything declarative is covered by that fingerprint, including the
-  # roster rows, the preset data and the theme. Registry-driven upgrades keep
-  # happening through the login oneshot below and through a daily timer, so
-  # skipping the caretaker on an unchanged activation does not freeze the
-  # profile's plugin versions.
+  # roster rows, the preset data and the theme. The login oneshot and daily timer
+  # still repair the profile, but they do not advance plugin versions.
   ensureTuiConditional = pkgs.writeShellScript "dsh-tui-ensure-conditional" ''
     set -eu
     stamp="$HOME/.local/state/dsh-tui-ensure.stamp"
@@ -159,7 +209,8 @@ in
 {
   # The profile caretaker runs as the user (it writes the profile's files) and
   # before the terminal UI starts. The activation half is gated on the
-  # fingerprint above; the full caretaker still runs at login and daily.
+  # fingerprint above; the full caretaker still runs at login and daily with the
+  # pinned plugin versions.
   system.activationScripts.dshTuiEnsure = systemdUser.mkUserActivation {
     inherit pkgs;
     user = mainUser;
@@ -170,10 +221,10 @@ in
   # Two halves of the caretaker. The default-wanted unit is what the user
   # switch starts on an activation (and on login): it uses the conditional
   # wrapper, so an unchanged profile costs a stamp check (~4 ms) instead of
-  # the full ensure (~0.7–4.5 s, three npm registry lookups plus profile
-  # work). The unconditional ensureTui stays available as dsh-tui-refresh for
-  # the daily timer and for manual `systemctl --user start dsh-tui-refresh`:
-  # that is the path that keeps following the registry's latest versions.
+  # the full ensure. The unconditional ensureTui stays available as
+  # dsh-tui-refresh for the daily timer and for manual
+  # `systemctl --user start dsh-tui-refresh`: it repairs the profile without
+  # advancing the pinned plugin versions.
   systemd.user.services.dsh-tui-ensure = systemdUser.mkUserOneshot {
     description = "dsh-TUI — apply the tui profile when its inputs changed";
     script = ensureTuiConditional;
@@ -182,18 +233,18 @@ in
 
   systemd.user.services.dsh-tui-refresh = systemdUser.mkUserService {
     presets = [ "oneshot" ];
-    description = "dsh-TUI — full registry refresh of the tui profile";
+    description = "dsh-TUI — full profile refresh with pinned plugins";
     serviceConfig.ExecStart = ensureTui;
     after = [ "network.target" ];
   };
 
-  # Registry refreshes do not belong on the activation's critical path: the
-  # activation skips the caretaker when its inputs are unchanged, and this
-  # timer keeps the "follow latest" plugin policy alive on a machine that is
-  # rarely re-logged. No catch-up runs: a missed day is not worth a burst of
+  # Profile repairs do not belong on the activation's critical path: the
+  # activation skips the caretaker when its inputs are unchanged, and this timer
+  # repairs a machine that is rarely re-logged. It does not advance the pinned
+  # plugin versions. No catch-up runs: a missed day is not worth a burst of
   # installs at login.
   systemd.user.timers.dsh-tui-ensure = {
-    description = "Timer: refresh the dsh-TUI profile plugins from the registry";
+    description = "Timer: repair the dsh-TUI profile with pinned plugins";
     timerConfig = {
       OnCalendar = "daily";
       Persistent = false;
