@@ -19,6 +19,10 @@ in
 
     # registry.ollama.ai is flaky/blocked from this region (TLS handshake timeouts,
     # e.g. gemma4:26b manifest). Route model downloads via the sing-box socks5 proxy.
+    # `socks5://` is right here, unlike the nix-daemon settings that need
+    # `socks5h://`: ollama is a Go program and net/http documents that it
+    # "treats socks5 the same as socks5h", i.e. the proxy resolves the name
+    # (go1.26.7 src/net/http/transport.go, Transport.Proxy).
     systemd.services.ollama.environment = {
       HTTPS_PROXY = "socks5://127.0.0.1:10808";
       ALL_PROXY = "socks5://127.0.0.1:10808";
