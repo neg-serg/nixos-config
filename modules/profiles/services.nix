@@ -224,8 +224,8 @@ in
         description = "External URL clients reach the board at (no trailing slash).";
       };
       image = opts.mkStrOpt {
-        default = "codeberg.org/flohmarkt/flohmarkt:0.20.1";
-        description = "Flohmarkt release image; pin a versioned tag, upstream forbids the unstable branches.";
+        default = "codeberg.org/flohmarkt/flohmarkt:0.20.1@sha256:8d26184f3be0da494456d014abfe60ac60f42f35809ce2aa0f4c373586d54ac7";
+        description = "Flohmarkt release image: versioned tag plus the registry digest, because the tag alone is mutable. Bump both together (upstream forbids the unstable branches).";
       };
       dataDir = opts.mkStrOpt {
         default = "/var/lib/flohmarkt";
