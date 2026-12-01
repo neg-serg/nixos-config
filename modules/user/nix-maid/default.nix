@@ -50,6 +50,16 @@ in
     includeDirs = true;
   };
 
+  # ARCH-004: the nix-maid layer still owns fixed neg/UID-1000 activation paths.
+  # Keep that limitation explicit instead of accepting a generic-looking
+  # users.main override that would apply home files to the wrong identity.
+  assertions = [
+    {
+      assertion = mainUser == "neg" && (config.users.users.neg.uid or null) == 1000;
+      message = "nix-maid currently supports only the neg/UID-1000 identity; parameterize its hardcoded activation paths before changing users.main.";
+    }
+  ];
+
   users.users.neg.maid = { };
 
   # Use the patched activation script (same content, minus the per-line forks).
