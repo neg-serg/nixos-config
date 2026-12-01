@@ -171,7 +171,12 @@ Builds and substitution
 
 - `cache.nixos.org` is unreliable directly and answers through the sing-box SOCKS5 proxy, which
   `nix-daemon` uses (`features.net.nixDaemonProxy`); root's `/root/.config/nix/nix.conf` is pinned
-  to the same cache by tmpfiles (`modules/nix/settings.nix`). Deploy targets substitute.
+  to the same cache by tmpfiles (`modules/nix/settings.nix`). The main user's client is pinned the same
+  way through nix-maid (`modules/user/nix-maid/sys/nix.nix`): a build started by that user sends its
+  own substituter list to the daemon, and the list is what removes the installer's dead
+  `install.determinate.systems`. `just check` and `just check-fast` also pass
+  `--option substituters https://cache.nixos.org/`, which keeps the gates correct before the user
+  config is installed. Deploy targets substitute.
 - `just check-source` and `just flag` pass `--option substitute false`; `just check`, `check-fast`
   and the deploy/switch targets do not. `just check` keeps substitution on because its checks take
   tool *outputs* from nixpkgs, not a toolchain: with substitution off the build graph of the 24
