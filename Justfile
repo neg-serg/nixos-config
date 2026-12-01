@@ -13,6 +13,16 @@ repo_root := `git rev-parse --show-toplevel 2>/dev/null || pwd`
 # deploy recipes rather than through `just seed`, because a nested `just` needs a
 # writable runtime dir and dies in a sandboxed runner.
 seed_fods := "bash " + repo_root + "/scripts/dev/nix-seed-fods.sh"
+# Nix flags for the deploy builds: pin the client substituter list instead of
+# inheriting it. /etc/nix/nix.conf ends with the installer's
+# `extra-substituters = https://install.determinate.systems/`, which lands after
+# `!include nix.custom.conf`, so `nix.settings.substituters` cannot remove it and
+# the daemon-side NIX_CONFIG pin (modules/nix/settings.nix) does not reach a
+# build started by this user: the client's list is what the daemon uses. That
+# cache answers 404 in ~0.28 s for every path cache.nixos.org serves (10/10
+# sampled 2026-12-01), so each path a deploy has to look up pays a request that
+# can only fail. `preflight` carries the same pin for the same reason.
+substituter_pin := "--option substituters https://cache.nixos.org/"
 
 # --- System Management -----------------------------------------------------------
 
@@ -46,7 +56,7 @@ deploy host="trantor": pleamar-sync hooks-ensure
 
     # Build system closure with network tuning
     rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
-      -- --out-link result \
+      -- --out-link result {{substituter_pin}} \
       --option connect-timeout 60 \
       --option download-attempts 2 \
       --option stalled-download-timeout 600
@@ -71,7 +81,7 @@ deploy-debug host="trantor": hooks-ensure
     set -euo pipefail
 
     rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
-      -- --out-link result -L -v
+      -- --out-link result {{substituter_pin}} -L -v
     out="$(readlink -f result)"
     sudo env NIXOS_INSTALL_BOOTLOADER=1 sh -c '
       set -eu
@@ -131,7 +141,7 @@ switch-sudo host="trantor": hooks-ensure
     # Build as the user: the private input is fetched with this user's key and
     # ssh config, and substitution stays on like in every deploy target.
     rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
-      -- --out-link result \
+      -- --out-link result {{substituter_pin}} \
       --option connect-timeout 60 \
       --option download-attempts 2 \
       --option stalled-download-timeout 600
@@ -154,13 +164,15 @@ switch-sudo host="trantor": hooks-ensure
 # drops a host out of cache means hours of compiling.
 # nix-eval-jobs walks the closure (neededBuilds/neededSubstitutes), ~20s per host;
 # 2 workers because one NixOS eval peaks at ~3.6GiB.
-# The substituter override is not optional: install.determinate.systems (in the
+# The substituter override is not optional (see `substituter_pin`):
+# install.determinate.systems (in the default list) stalls 120 s per narinfo, one
+# lookup per store path, which turns this into a multi-hour hang.
 # default list) stalls 120s per narinfo, one lookup per store path, which turns
 # this into a multi-hour hang.
 # Usage: just preflight [host]
 preflight host="":
     nix-eval-jobs --check-cache-status \
-      --option substituters "https://cache.nixos.org/" \
+      {{substituter_pin}} \
       --option connect-timeout 15 \
       --workers 2 \
       --select 'cfgs: builtins.mapAttrs (_: c: c.config.system.build.toplevel) cfgs' \
