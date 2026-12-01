@@ -15,10 +15,10 @@ if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
   drv="$(jq -r '.drvPath' <<< "$json")"
   toplevel="$(jq -r '.toplevel' <<< "$json")"
   rom build "$drv^*" -- --out-link result \
-  --option substituters "https://cache.nixos.org/" \
-  --option connect-timeout 60 \
-  --option download-attempts 2 \
-  --option stalled-download-timeout 600
+    --option substituters "https://cache.nixos.org/" \
+    --option connect-timeout 60 \
+    --option download-attempts 2 \
+    --option stalled-download-timeout 600
 
 else
   toplevel=""

@@ -411,26 +411,30 @@ let
       # parallel evaluation is ~2.2 s (vs ~4.0 s plain). Realise exactly that
       # derivation and assert the output equals the gate's toplevel.
       PATH="${pkgs.jq}/bin:$PATH"
-      # Use the memoized evaluation when it is available, but do not require
-      # it: the security-regressions VM uses a baseline checkout without
+      # Use the memoized evaluation when available, but do not require it:
+      # the security-regressions VM uses a baseline checkout without
       # scripts/dev/nixos-eval-gate.sh, and there the plain flake build is the
-      # only correct path.
+      # only correct path. do_build takes the command as arguments and runs it
+      # with proper quoting ("$@"), avoiding both Nix interpolation issues and
+      # Avoids Nix interpolation issues and the array-expansion warnings.
+      do_build() {
+        if ! "$@" > "$state/build.log" 2>&1; then
+          record failed-build
+          notify failed-build "$host: выкатка $(short "$head_rev") не собралась" high warning \
+            "@note" "Сборка упала, система не тронута." \
+            "Журнал" "$(log_tail "$state/build.log")"
+          exit 1
+        fi
+      }
       if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
         json=$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
         drv=$(jq -r '.drvPath' <<<"$json")
         expected=$(jq -r '.toplevel' <<<"$json")
-        build_cmd=(nix build "$drv^*" --out-link "$state/toplevel")
+        do_build nix build "$drv^*" --out-link "$state/toplevel"
       else
         expected=""
-        build_cmd=(nix build "$repo#nixosConfigurations.$host.config.system.build.toplevel" \
-          --out-link "$state/toplevel")
-      fi
-      if ! ''${build_cmd[@]} > "$state/build.log" 2>&1; then
-        record failed-build
-        notify failed-build "$host: выкатка $(short "$head_rev") не собралась" high warning \
-          "@note" "Сборка упала, система не тронута." \
-          "Журнал" "$(log_tail "$state/build.log")"
-        exit 1
+        do_build nix build "$repo#nixosConfigurations.$host.config.system.build.toplevel" \
+          --out-link "$state/toplevel"
       fi
       built=$(readlink -f "$state/toplevel")
       if [ -n "$expected" ] && [ "$built" != "$expected" ]; then
