@@ -2,7 +2,7 @@
 # Module: user/nix-maid/sys/user-services/rollout-watch
 # Purpose: deploy committed changes to the /etc/nixos checkout without a human
 # in the loop. Every `interval` the watcher compares HEAD with the state it last
-# handled, runs the repo's own `just check` gate, builds the host toplevel and
+# handled, runs the repo's own `just check-fast` gate, builds the host toplevel and
 # hands the verified store path to the root-owned nixos-agent-rollout service
 # (modules/security/agent-switch.nix) — the same path an agent uses by hand in
 # .agent/workflows/rebuild.md, now on a timer. The report goes to ntfy, the
@@ -12,19 +12,23 @@
 #
 # Why: every change used to end with "now run the switch yourself". The human
 # was the last step of every rollout; the timer removes that step while keeping
-# the gates (clean tree on the deploy branch, `just check`, and the built-path
+# the gates (clean tree on the deploy branch, `just check-fast`, and the built-path
 # check inside the unit, which still refuses a tree that no longer builds the
 # requested artifact).
 #
-# Gate choice: `just check` (flake eval + checks) and deliberately not
-# `just lint`. Lint's tool set depends on the caller's PATH — the system
+# Gate choice: `just check-fast` (the same check set as `just check`, evaluated
+# and built in parallel with substitution on) and deliberately not `just lint`.
+# `just check` stays the from-source gate for humans (`--option substitute false`);
+# the watcher does not need that determinism proof because its own toplevel build
+# substitutes too. Measured 2026-12-01: 2.84 s `just check` vs 0.12 s
+# `just check-fast` on the same tree. Lint's tool set depends on the caller's PATH — the system
 # rustfmt disagrees with `just lint` about four packages even though the
 # commit passed lint in the author's shell — and a lint failure does not make
 # the system unbootable. Eval and the checks do.
 #
 # Cost, spelled out: anything that can write /etc/nixos can now get root
 # without even asking, because the switch request is written by the timer, not
-# by a human. The gates are `just check` plus the risky-path list, not a
+# by a human. The gates are `just check-fast` plus the risky-path list, not a
 # signature. Flip features.system.rolloutWatch.enable off (and switch once by
 # hand) to stop it.
 #
@@ -42,7 +46,7 @@
 # Key options: features.system.rolloutWatch.{enable,branch,interval,riskyPaths,
 # ntfyUrl,desktopNotify,telegramSender}.
 # Dependencies: features.security.agentSwitch (the unit it triggers), the repo's
-# Justfile (`just check`), config.nix.package.
+# Justfile (`just check-fast`), config.nix.package.
 {
   lib,
   config,
@@ -390,10 +394,10 @@ let
         fi
       fi
 
-      log "gate: just check"
-      if ! ( cd "$repo" && just check ) > "$state/check.log" 2>&1; then
+      log "gate: just check-fast"
+      if ! ( cd "$repo" && just check-fast ) > "$state/check.log" 2>&1; then
         record failed-check
-        notify failed-check "$host: выкатка $(short "$head_rev") не прошла just check" high warning \
+        notify failed-check "$host: выкатка $(short "$head_rev") не прошла just check-fast" high warning \
           "@note" "Проверки упали, система не тронута." \
           "Журнал" "$(log_tail "$state/check.log")"
         exit 1

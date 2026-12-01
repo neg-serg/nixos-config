@@ -131,7 +131,7 @@ one unit and the `start` verb, verified artifact only. Never add `-n` to other s
 `features.system.rolloutWatch` (enabled on trantor, `hosts/trantor/default.nix`) runs
 `nixos-rollout-watch` every two minutes in the user manager
 (`modules/user/nix-maid/sys/user-services/rollout-watch.nix`). For a new commit on a clean `main` it
-runs `just check`, builds the host toplevel and writes the verified store path to
+runs `just check-fast`, builds the host toplevel and writes the verified store path to
 `.agent/switch-request` — the same request an agent makes by hand above — then starts
 `nixos-agent-rollout` itself and waits for the result. The report goes to ntfy, the desktop and
 Telegram.
