@@ -126,21 +126,66 @@ let
       }
     )
   );
+
+  # Activation-time guard around the caretaker. The script above rewrites the
+  # profile layer, re-seeds the plugins and re-copies the theme on every run —
+  # all of that is fully determined by its store path, so a rebuild that did not
+  # move any of those inputs has nothing to redo. What is *not* determined by
+  # the store path is the npm registry: ensure.sh asks it for the latest
+  # dsh-tui / dsh-free-search / dsh-find-plugin versions on every run (three
+  # HTTP requests, plus `dsh --version` and two dsh-patch invocations). That is
+  # what made the caretaker cost ~1.1 s of every activation (journal
+  # 2026-12-01 12:50:17.554 -> 12:50:18.636).
+  #
+  # So the activation runs the caretaker only when the script (or the XDG
+  # migrator) actually changed, recording the fingerprint after a successful
+  # run; everything declarative is covered by that fingerprint, including the
+  # roster rows, the preset data and the theme. Registry-driven upgrades keep
+  # happening through the login oneshot below and through a daily timer, so
+  # skipping the caretaker on an unchanged activation does not freeze the
+  # profile's plugin versions.
+  ensureTuiConditional = pkgs.writeShellScript "dsh-tui-ensure-conditional" ''
+    set -eu
+    stamp="$HOME/.local/state/dsh-tui-ensure.stamp"
+    current=${lib.escapeShellArg "${ensureTui}:${xdgMigrate}"}
+    if [ "$(cat "$stamp" 2> /dev/null || true)" = "$current" ]; then
+      exit 0
+    fi
+    ${ensureTui}
+    mkdir -p "$(dirname "$stamp")"
+    printf '%s\n' "$current" > "$stamp"
+  '';
 in
 {
   # The profile caretaker runs as the user (it writes the profile's files) and
-  # before the terminal UI starts.
+  # before the terminal UI starts. The activation half is gated on the
+  # fingerprint above; the full caretaker still runs at login and daily.
   system.activationScripts.dshTuiEnsure = systemdUser.mkUserActivation {
     inherit pkgs;
     user = mainUser;
     home = homeDir;
-    script = ensureTui;
+    script = ensureTuiConditional;
   };
 
   systemd.user.services.dsh-tui-ensure = systemdUser.mkUserOneshot {
     description = "dsh-TUI — keep the tui profile on the installed harness";
     script = ensureTui;
     after = [ "network.target" ];
+  };
+
+  # Registry refreshes do not belong on the activation's critical path: the
+  # activation skips the caretaker when its inputs are unchanged, and this
+  # timer keeps the "follow latest" plugin policy alive on a machine that is
+  # rarely re-logged. No catch-up runs: a missed day is not worth a burst of
+  # installs at login.
+  systemd.user.timers.dsh-tui-ensure = {
+    description = "Timer: refresh the dsh-TUI profile plugins from the registry";
+    timerConfig = {
+      OnCalendar = "daily";
+      Persistent = false;
+      Unit = "dsh-tui-ensure.service";
+    };
+    wantedBy = [ "timers.target" ];
   };
 
   # Manual entry point: `systemctl --user start dsh-xdg-migrate`. The caretaker
