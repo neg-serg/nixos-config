@@ -2,7 +2,6 @@
   lib,
   config,
   pkgs,
-  inputs,
   neg,
   repoRoot,
   ...
@@ -16,30 +15,6 @@ let
   adguardLists = import ./policy/adguard-lists.nix;
   fanCurves = import ./policy/fan-curves.nix;
 
-  # Resilio Sync is an optional integration: the SOPS file decides whether the
-  # service block exists, and every secret, tmpfiles rule and ExecStartPre entry
-  # depends on the same file plus the service switch. Name the two conditions
-  # once — an edit that enables only part of the integration is exactly the kind
-  # that stays unnoticed while the switch is off.
-  hasResilioSecret = builtins.pathExists (inputs.self + "/secrets/resilio.sops.yaml");
-  resilioActive = hasResilioSecret && config.services.resilio.enable;
-
-  resilioAuthScript = pkgs.writeShellScript "resilio-auth" ''
-    CONFIG_FILE="/run/rslsync/config.json"
-
-    if [ ! -f "$CONFIG_FILE" ]; then
-      echo "Config file not found at $CONFIG_FILE"
-      exit 1
-    fi
-
-    chmod 600 "$CONFIG_FILE"
-
-    LOGIN=$(cat ${config.sops.secrets."resilio/http-login".path})
-    PASS=$(cat ${config.sops.secrets."resilio/http-pass".path})
-
-    ${lib.getExe' pkgs.gnused "sed"} -i "s|placeholder_login|$LOGIN|" "$CONFIG_FILE" # GNU sed, a batch stream editor
-    ${lib.getExe' pkgs.gnused "sed"} -i "s|placeholder_pass|$PASS|" "$CONFIG_FILE" # GNU sed, a batch stream editor
-  '';
 in
 lib.mkMerge [
   {
@@ -106,8 +81,6 @@ lib.mkMerge [
     # consumers. Inkling-2-Mini still keeps no copy on that box, so its start
     # script mounts nothing until the 35 GB of weights move to /srv/models
     # there (see the `inkling-2-mini-q4` slot).
-
-    # Static host rewrites pushed into Unbound (served to AdGuard Home upstream)
 
     # Disable RNNoise virtual mic for this host by default
     hardware.audio.rnnoise.enable = false;
@@ -279,8 +252,6 @@ lib.mkMerge [
         # Static host rewrites pushed into Unbound (served to AdGuard Home upstream)
         unbound.settings.server."local-data" = map (s: "\"${s}\"") unboundLocalData;
 
-        # GNOME Tracker removed — pulls GTK, no search indexing needed
-
         # gnome-keyring — D-Bus Secret Service for browser cookie encryption (Vivaldi 8.x)
         gnome.gnome-keyring.enable = true;
         # Disable gcr SSH agent — conflicts with programs.ssh.startAgent, and we only
@@ -308,47 +279,8 @@ lib.mkMerge [
         # XWayland, which the compositor provides — no Xorg server needed.
         xserver.enable = lib.mkForce false;
 
-        # Resilio Sync (interactive Web UI, auth via SOPS)
-        resilio = lib.mkIf hasResilioSecret {
-          enable = false;
-
-          # state / DB
-          storagePath = "/zero/sync/.state";
-
-          # data root (folders will live under this)
-          directoryRoot = "/zero/sync";
-
-          enableWebUI = true;
-          httpListenAddr = "127.0.0.1";
-          httpListenPort = 9000;
-
-          # Actual credentials come from SOPS and are injected into config.json
-          httpLogin = "placeholder_login";
-          httpPass = "placeholder_pass";
-
-          listeningPort = 41111;
-          useUpnp = false;
-        };
-
       }
     ];
-
-    # (php-fpm settings)
-
-    # Disable runtime logrotate check (build-time check remains). Avoids false negatives
-    # when rotating files under non-standard paths or missing until first run.
-
-    # Resilio Sync: Web UI auth via SOPS, data under /zero/sync
-    sops.secrets."resilio/http-login" = lib.mkIf resilioActive {
-      sopsFile = config.lib.neg.path "secrets/resilio.sops.yaml";
-      owner = "rslsync";
-      mode = "0400";
-    };
-    sops.secrets."resilio/http-pass" = lib.mkIf resilioActive {
-      sopsFile = config.lib.neg.path "secrets/resilio.sops.yaml";
-      owner = "rslsync";
-      mode = "0400";
-    };
 
     environment.variables.GAME_PIN_AUTO_LIMIT = "8"; # Limit auto-picked V-Cache CPU set size for game-run pinning
 
@@ -362,16 +294,6 @@ lib.mkMerge [
     '';
 
     systemd = {
-      # Ensure auxiliary data directories exist with correct ownership
-      tmpfiles.rules = lib.mkAfter (
-        [
-          "d /zero/sync/upload-next 0755 neg neg - -"
-        ]
-        ++ lib.optionals resilioActive [
-          # Resilio state / license storage (service runs as rslsync)
-          "d /zero/sync/.state 0700 rslsync rslsync - -"
-        ]
-      );
       services = {
         # Power saving by default for less heat/noise
         "power-profiles-default" = {
@@ -389,11 +311,6 @@ lib.mkMerge [
         # Disable runtime logrotate check (build-time check remains). Avoids false negatives
         # when rotating files under non-standard paths or missing until first run.
         logrotate-checkconf.enable = false;
-
-        # Inject Resilio Web UI credentials from SOPS into generated config.json
-        resilio = lib.mkIf resilioActive {
-          serviceConfig.ExecStartPre = lib.mkAfter [ resilioAuthScript ];
-        };
       };
 
     };
