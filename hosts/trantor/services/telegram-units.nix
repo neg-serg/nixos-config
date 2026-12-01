@@ -312,11 +312,23 @@ in
           ];
           # Same sandbox as the bridge, except that this one legitimately
           # writes into the panel and the notes notebook: it rewrites the
-          # panel's pill state and the vdirsyncer .ics, and edits notes as
-          # neg (read-only home plus those paths). It runs as root and
-          # chown()s the panel files to neg, so the capability set is left at
-          # systemd's default here — narrowing it is the next step, once a
-          # real button press has been traced.
+          # panel's pill state and the vdirsyncer .ics, adds notes as root and
+          # hands every file back to neg. The capability set is exactly what
+          # those syscalls need, nothing else:
+          #   CAP_DAC_OVERRIDE  the home directory is 0700 and the panel,
+          #                     calendar and notebook directories are
+          #                     neg-owned, so root must bypass DAC to traverse
+          #                     and write them;
+          #   CAP_CHOWN         chown() of the panel state, the .ics and the
+          #                     notes back to neg;
+          #   CAP_FOWNER        the chmod 0644 that follows that chown — the
+          #                     file is neg-owned by then, root is not its owner;
+          #   CAP_SETUID/SETGID runuser drops to neg for zk, nb, git,
+          #                     rag-search, herdr, hyprctl/grim and rutracker.
+          # CAP_DAC_READ_SEARCH would be redundant (DAC_OVERRIDE already covers
+          # the read and search checks); zpool reads the 0666 /dev/zfs, /proc
+          # and the journal need no capability, and the two SOPS secrets are
+          # root-owned 0400 files this root service reads as their owner.
           serviceConfig = commonHardening // {
             ExecStart = "${pillBotScript}";
             Restart = "always";
@@ -334,6 +346,14 @@ in
               "-${pillPanelIcsDir}"
               "-${notesDir}"
             ];
+            CapabilityBoundingSet = [
+              "CAP_CHOWN"
+              "CAP_DAC_OVERRIDE"
+              "CAP_FOWNER"
+              "CAP_SETGID"
+              "CAP_SETUID"
+            ];
+            AmbientCapabilities = [ ];
           };
         };
       }
