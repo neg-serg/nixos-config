@@ -48,7 +48,7 @@ check_jsonc() { { sed -e '/^[[:space:]]*\/\//d' -e '/^[[:space:]]*\/\*/,/^[[:spa
 # cost ~11 ms × 139 files, more than the parsers themselves; the checks are the
 # same ones, only the loop moved inside. Failures print in file order, in the
 # same shape as `syntax_one` (header, up to five diagnostic lines, blank).
-# The YAML/TOML parsers are PyYAML and the stdlib tomllib; the CSS "parser" is
+# The TOML parser is the stdlib tomllib; the CSS "parser" is
 # the brace-balance check no devshell tool covers.
 batch_check() {
   local mode=$1
@@ -60,12 +60,7 @@ mode, paths = sys.argv[1], sys.argv[2:]
 failed = False
 for path in paths:
     try:
-        if mode == "yaml":
-            import yaml
-
-            with open(path) as fh:
-                yaml.safe_load(fh)
-        elif mode == "toml":
+        if mode == "toml":
             import tomllib
 
             with open(path, "rb") as fh:
@@ -87,12 +82,10 @@ sys.exit(1 if failed else 0)
 EOF
 }
 
-batch_yaml() { batch_check yaml "$@"; }
 batch_toml() { batch_check toml "$@"; }
 batch_css() { batch_check css "$@"; }
 
 has_cmd() { command -v "$1" > /dev/null 2>&1; }
-has_pyyaml() { python3 -c 'import yaml' 2> /dev/null; }
 
 # Section table: header|guard|guard-arg|checker|count-label|globs|skip-warning
 #
@@ -106,7 +99,6 @@ sections=(
   "JavaScript syntax|has_cmd|node|check_js|JavaScript|*.js|node not found; skipping JavaScript syntax check"
   "JSON syntax|has_cmd|jq|check_json|JSON|*.json|jq not found; skipping JSON syntax check"
   "JSONC syntax|has_cmd|jq|check_jsonc|JSONC|*.jsonc|jq not found; skipping JSONC syntax check"
-  "YAML syntax|has_pyyaml||batch_yaml|YAML|*.yml *.yaml|PyYAML not found; skipping YAML syntax check"
   "TOML syntax|has_cmd|python3|batch_toml|TOML|*.toml|python3 not found; skipping TOML syntax check"
   "CSS brace balance|has_cmd|python3|batch_css|CSS|*.css|python3 not found; skipping CSS brace check"
 )

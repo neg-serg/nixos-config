@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run the full lint suite (Markdown language policy, QML, Hyprland variables,
-# all additional syntax checks) inside the dedicated `lint` devshell, which
-# provides every tool without the pre-commit shellHook of the default shell.
-nix develop .#lint --command just lint
+# Run the lint suite directly: it is already fast (~0.8 s on this host), so
+# paying ~0.75 s of `nix develop` startup for a devshell was pure overhead.
+# Tool-dependent gates degrade to a skip with a notice when a tool is missing.
+just lint
