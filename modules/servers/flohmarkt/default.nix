@@ -36,7 +36,7 @@ let
       bindAddress = "0.0.0.0";
       instanceName = "trantor";
       externalUrl = "http://trantor.local:8090";
-      image = "codeberg.org/flohmarkt/flohmarkt:0.20.1";
+      image = "codeberg.org/flohmarkt/flohmarkt:0.20.1@sha256:8d26184f3be0da494456d014abfe60ac60f42f35809ce2aa0f4c373586d54ac7";
       dataDir = "/var/lib/flohmarkt";
     };
 

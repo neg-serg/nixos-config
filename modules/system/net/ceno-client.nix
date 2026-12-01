@@ -14,7 +14,7 @@
     ];
 
     virtualisation.oci-containers.containers.ceno-client = {
-      image = "equalitie/ceno-client:v1.6.10"; # Ouinet client (Ceno network node)
+      image = "equalitie/ceno-client:v1.6.10@sha256:34ed486622e10906682f5bc02b4780f0f6a48234c1e462d64122a510c76b6576"; # Ouinet client (Ceno network node)
       autoStart = true;
       volumes = [ "ceno:/var/opt/ouinet" ]; # persistent node state (named volume)
       extraOptions = [ "--network=host" ]; # P2P + local proxy/frontend on host net
