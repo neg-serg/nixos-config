@@ -168,10 +168,16 @@ let
       # unchanged tree is a memo hit (~30 ms), changed tree is a miss and a
       # different toplevel is refused. Root never evaluates the flake.
       PATH="${pkgs.jq}/bin:$PATH"
-      json=$(setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \
-        env HOME="${mainHome}" XDG_CACHE_HOME="${mainHome}/.cache" \
-        bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
-      current=$(jq -r '.toplevel' <<<"$json")
+      if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
+        json=$(setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \
+          env HOME="${mainHome}" XDG_CACHE_HOME="${mainHome}/.cache" \
+          bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
+        current=$(jq -r '.toplevel' <<<"$json")
+      else
+        current=$(setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \
+          env HOME="${mainHome}" XDG_CACHE_HOME="${mainHome}/.cache" \
+          nix eval --raw "$repo#nixosConfigurations.${host}.config.system.build.toplevel.outPath")
+      fi
       if [ "$current" != "$expected" ]; then
         echo "refusing to switch: the tree now builds $current, not the verified $expected" >&2
         echo "rebuild, update $request and start this unit again" >&2
