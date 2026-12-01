@@ -411,10 +411,21 @@ let
       # parallel evaluation is ~2.2 s (vs ~4.0 s plain). Realise exactly that
       # derivation and assert the output equals the gate's toplevel.
       PATH="${pkgs.jq}/bin:$PATH"
-      json=$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
-      drv=$(jq -r '.drvPath' <<<"$json")
-      expected=$(jq -r '.toplevel' <<<"$json")
-      if ! nix build "$drv^*" --out-link "$state/toplevel" > "$state/build.log" 2>&1; then
+      # Use the memoized evaluation when it is available, but do not require
+      # it: the security-regressions VM uses a baseline checkout without
+      # scripts/dev/nixos-eval-gate.sh, and there the plain flake build is the
+      # only correct path.
+      if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
+        json=$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
+        drv=$(jq -r '.drvPath' <<<"$json")
+        expected=$(jq -r '.toplevel' <<<"$json")
+        build_cmd=(nix build "$drv^*" --out-link "$state/toplevel")
+      else
+        expected=""
+        build_cmd=(nix build "$repo#nixosConfigurations.$host.config.system.build.toplevel" \
+          --out-link "$state/toplevel")
+      fi
+      if ! ''${build_cmd[@]} > "$state/build.log" 2>&1; then
         record failed-build
         notify failed-build "$host: выкатка $(short "$head_rev") не собралась" high warning \
           "@note" "Сборка упала, система не тронута." \
@@ -422,7 +433,7 @@ let
         exit 1
       fi
       built=$(readlink -f "$state/toplevel")
-      if [ "$built" != "$expected" ]; then
+      if [ -n "$expected" ] && [ "$built" != "$expected" ]; then
         echo "build-toplevel: realised $built, expected $expected" >&2
         record failed-build
         notify failed-build "$host: выкатка $(short "$head_rev") не собралась" high warning \

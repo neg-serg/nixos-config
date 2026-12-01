@@ -10,18 +10,28 @@ set -euo pipefail
 repo="${1:?usage: build-toplevel.sh <repo-root> [host]}"
 host="${2:-trantor}"
 
-json="$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)"
-drv="$(jq -r '.drvPath' <<< "$json")"
-toplevel="$(jq -r '.toplevel' <<< "$json")"
-
-rom build "$drv^*" -- --out-link result \
+if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
+  json="$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)"
+  drv="$(jq -r '.drvPath' <<< "$json")"
+  toplevel="$(jq -r '.toplevel' <<< "$json")"
+  rom build "$drv^*" -- --out-link result \
   --option substituters "https://cache.nixos.org/" \
   --option connect-timeout 60 \
   --option download-attempts 2 \
   --option stalled-download-timeout 600
 
+else
+  toplevel=""
+  rom build ".#nixosConfigurations.${host}.config.system.build.toplevel" \
+    -- --out-link result \
+    --option substituters "https://cache.nixos.org/" \
+    --option connect-timeout 60 \
+    --option download-attempts 2 \
+    --option stalled-download-timeout 600
+fi
+
 out="$(readlink -f result)"
-if [ "$out" != "$toplevel" ]; then
+if [ -n "$toplevel" ] && [ "$out" != "$toplevel" ]; then
   printf 'build-toplevel: realised %s, expected %s\n' "$out" "$toplevel" >&2
   exit 1
 fi
