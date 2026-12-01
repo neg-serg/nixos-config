@@ -19,7 +19,7 @@
 # lives next to this file: `just hdspe-reset` (hdspe/reset-dma.sh) stops the
 # graph, unbinds/resets/rebinds the function (it finds the slot itself; on
 # trantor it is 0000:05:00.0, `lspci -d 1d18:`), re-inits the hardware mixer,
-# starts the graph and proves the result with a test tone. The order is not
+# starts the graph. The order is not
 # decorative: no client may hold the device across the reset, and the mixer
 # init must follow it, because the driver zeroes the mixer on load.
 #

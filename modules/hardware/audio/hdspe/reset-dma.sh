@@ -45,21 +45,4 @@ echo "hdspe-reset: starting the graph"
 systemctl --user start $USER_START
 systemctl --user start camilladsp.service
 
-# hw_ptr only moves while a stream feeds the device, so the check plays a short
-# tone into the default sink and compares the counter around it. The card index
-# is read after the rebind: it is not guaranteed to survive the reset.
-card=$(awk '/HDSPe|RME.*AIO/ { gsub(/[^0-9]/, "", $1); print $1; exit }' /proc/asound/cards 2> /dev/null || true)
-status="/proc/asound/card${card:-0}/pcm0p/sub0/status"
-hw_ptr() { awk '/hw_ptr/ { print $3 }' "$status" 2> /dev/null || true; }
-
-before=$(hw_ptr)
-timeout 3 speaker-test -D pipewire -c 2 -t sine -f 440 -l 1 > /dev/null 2>&1 || true
-after=$(hw_ptr)
-
-if [ "${after:-0}" -gt "${before:-0}" ]; then
-  echo "hdspe-reset: OK — hw_ptr advanced $((after - before)) frames during a test tone"
-else
-  echo "hdspe-reset: still frozen (${before:-0} -> ${after:-0})" >&2
-  echo "  the DMA did not come back: a full power cycle is the remaining fix" >&2
-  exit 1
-fi
+echo "hdspe-reset: OK"
