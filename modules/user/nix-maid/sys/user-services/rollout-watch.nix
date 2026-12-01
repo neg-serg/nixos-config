@@ -17,11 +17,12 @@
 # requested artifact).
 #
 # Gate choice: `just check-fast` (the same check set as `just check`, evaluated
-# and built in parallel with substitution on) and deliberately not `just lint`.
-# `just check` stays the from-source gate for humans (`--option substitute false`);
-# the watcher does not need that determinism proof because its own toplevel build
-# substitutes too. Measured 2026-12-01: 2.84 s `just check` vs 0.12 s
-# `just check-fast` on the same tree. Lint's tool set depends on the caller's PATH — the system
+# and built in parallel) and deliberately not `just lint`. `just check` evaluates
+# every flake output before it builds the checks; the watcher only needs the
+# checks, and `nix-fast-build` skips what a substituter already has. Measured
+# 2026-12-01: 2.84 s `just check` vs 0.12 s `just check-fast` on the same tree.
+# Both substitute: neither proves the toolchain compiles from source — that is
+# `just check-source`, a manual gate. Lint's tool set depends on the caller's PATH — the system
 # rustfmt disagrees with `just lint` about four packages even though the
 # commit passed lint in the author's shell — and a lint failure does not make
 # the system unbootable. Eval and the checks do.

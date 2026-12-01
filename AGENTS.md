@@ -25,7 +25,8 @@ Scope
 Quick Commands
 
 - Format: `just fmt`. Lint: `just lint` (shell, Markdown and syntax gates). Flake checks:
-  `just check` (`nix flake check -L --option substitute false`).
+  `just check` (`nix flake check -L`: every output evaluated, every check built locally, the
+  checks' tools substitutable). From-scratch proof of the toolchain: `just check-source`.
 - Build only:
   `rom build .#nixosConfigurations.trantor.config.system.build.toplevel -- --out-link result`
   (substitution on; use `--option substitute false` only for a one-off debug build or while
@@ -171,8 +172,12 @@ Builds and substitution
 - `cache.nixos.org` is unreliable directly and answers through the sing-box SOCKS5 proxy, which
   `nix-daemon` uses (`features.net.nixDaemonProxy`); root's `/root/.config/nix/nix.conf` is pinned
   to the same cache by tmpfiles (`modules/nix/settings.nix`). Deploy targets substitute.
-- `just check` and `just flag` pass `--option substitute false`; the deploy/switch targets do not.
-  Use it for one-off debugging and whenever the proxy is down (stalled lookups cost minutes).
+- `just check-source` and `just flag` pass `--option substitute false`; `just check`, `check-fast`
+  and the deploy/switch targets do not. `just check` keeps substitution on because its checks take
+  tool *outputs* from nixpkgs, not a toolchain: with substitution off the build graph of the 24
+  checks is 5.7k store paths / ~39 GiB (GHC and LLVM behind ShellCheck, the Rust toolchain behind
+  `sd`/`just`), all compiled here after a nixpkgs bump. Use `just check-source` for the deliberate
+  from-scratch proof and whenever the proxy is down (stalled lookups cost minutes).
 - Sandboxed builds have no network: prefetch blocked sources with `just seed`
   (`scripts/dev/nix-seed-fods.sh`).
 - In a sandboxed agent session bare `nix` works through `packages/local-bin/bin/nix` →
