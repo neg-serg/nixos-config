@@ -74,7 +74,12 @@ in
         # Named volume, not a bind mount: podman seeds an empty volume from the
         # image, so /opt/couchdb/data ends up with the ownership the couchdb
         # user in the image expects instead of root-owned host directories.
-        image = "docker.io/library/couchdb:3.3";
+        # Tag *and* digest: `couchdb:3.3` is a moving tag (3.3.x releases land
+        # under it), so only the digest pins the code that actually runs. Bump
+        # both together with `podman manifest inspect
+        # docker.io/library/couchdb:3.3 | jq -r .digest`; with `pull = "missing"`
+        # the new image is fetched once the old one is gone (`podman rmi`).
+        image = "docker.io/library/couchdb:3.3@sha256:307a3f5276f64c0db28f226b7b5c180b8f2c851afa681cfb4fbb1b1fe7fd5587";
         environmentFiles = [ envFile ];
         volumes = [
           "flohmarkt-couchdb-data:/opt/couchdb/data"
