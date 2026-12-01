@@ -15,28 +15,30 @@ REPO_ROOT="$(repo_root "$@")"
 
 cd "$REPO_ROOT"
 
+# One ripgrep over all Markdown files extracts every `](target)` with its
+# filename (NUL-separated), instead of a dirname+grep per file (~160 execve).
 fail=0
 checked=0
-while IFS= read -r -d '' file; do
-  dir=$(dirname "$file")
-  while IFS= read -r target; do
-    path=${target%%#*}
-    [ -z "$path" ] && continue
-    case "$path" in
-      http://* | https://* | mailto:* | '<'* | '#'*) continue ;;
-      *'<'* | *'*'* | *'$'* | *'{'*) continue ;; # templated/pseudo links
-    esac
-    checked=$((checked + 1))
-    case "$path" in
-      /*) resolved="$REPO_ROOT$path" ;;
-      *) resolved="$dir/$path" ;;
-    esac
-    if [ ! -e "$resolved" ]; then
-      echo "Broken markdown link: $file -> $target" >&2
-      fail=1
-    fi
-  done < <(grep -oP '\]\(\K[^)]+' -- "$file" 2> /dev/null || true)
-done < <(git ls-files -z -- '*.md')
+while IFS=$'\0' read -r file target; do
+  [ -n "${file:-}" ] || continue
+  dir=${file%/*}
+  path=${target%%#*}
+  [ -z "$path" ] && continue
+  case "$path" in
+    http://* | https://* | mailto:* | '<'* | '#'*) continue ;;
+    *'<'* | *'*'* | *'$'* | *'{'*) continue ;; # templated/pseudo links
+  esac
+  checked=$((checked + 1))
+  case "$path" in
+    /*) resolved="$REPO_ROOT$path" ;;
+    *) resolved="$dir/$path" ;;
+  esac
+  if [ ! -e "$resolved" ]; then
+    echo "Broken markdown link: $file -> $target" >&2
+    fail=1
+  fi
+done < <(git ls-files -z -- '*.md' \
+  | xargs -0 -r rg --no-config --pcre2 --text -H --null -o '\]\(\K[^)]+' 2> /dev/null || true)
 
 if [ "$fail" -ne 0 ]; then
   echo "Markdown link guard: FAILED" >&2

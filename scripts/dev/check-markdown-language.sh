@@ -26,25 +26,29 @@ shopt -s nullglob
 # Russian documentation is allowed.
 GLYPH_ALLOWLIST="docs/howto/hotkeys-ru-layout.md docs/howto/swayimg-hotkeys.md .agent/upstream-fix/verification.md"
 
+# One combined scan for the whole tree instead of two grep processes per file:
+# only candidates get the per-file diagnostics below. On a clean tree this is
+# a single ripgrep call (~4 ms instead of ~200 ms of per-file greps).
+candidates=$(git ls-files -z -- '*.md' \
+  | xargs -0 -r rg --pcre2 -l '[\x{0400}-\x{04FF}]|[\x{4E00}-\x{9FFF}]' 2> /dev/null || true)
+
 fail=0
-while IFS= read -r -d '' file; do
-  if [[ -L "$file" ]]; then
-    continue
-  fi
-  rel="${file#./}"
-  case " $GLYPH_ALLOWLIST " in
-    *" $rel "*) continue ;;
-  esac
-  for re in "[\x{0400}-\x{04FF}]" "[\x{4E00}-\x{9FFF}]"; do
-    if LC_ALL=C.UTF-8 grep -P "$re" -n -- "$file" > /dev/null 2>&1; then
-      kind=Cyrillic
-      [[ "$re" == *4E00* ]] && kind=Chinese
-      echo "Markdown language policy violation: $kind found in $file" >&2
-      LC_ALL=C.UTF-8 grep -P "$re" -n -- "$file" | head -n 5 >&2 || true
-      fail=1
+if [ -n "$candidates" ]; then
+  while IFS= read -r file; do
+    [[ -L "$file" ]] && continue
+    rel="${file#./}"
+    case " $GLYPH_ALLOWLIST " in
+      *" $rel "*) continue ;;
+    esac
+    kind=Cyrillic
+    if LC_ALL=C.UTF-8 rg --pcre2 -q '[\x{4E00}-\x{9FFF}]' -- "$file" 2> /dev/null; then
+      kind=Chinese
     fi
-  done
-done < <(git ls-files -z -- '*.md')
+    echo "Markdown language policy violation: $kind found in $file" >&2
+    LC_ALL=C.UTF-8 rg --pcre2 -n '[\x{0400}-\x{04FF}]|[\x{4E00}-\x{9FFF}]' -- "$file" | head -n 5 >&2 || true
+    fail=1
+  done <<< "$candidates"
+fi
 
 if [[ $fail -ne 0 ]]; then
   echo "Markdown language policy: FAILED (English-only docs; no Cyrillic/CJK in *.md)" >&2

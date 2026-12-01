@@ -326,26 +326,38 @@ music-selftest:
     # from the flake so this works without the tools on PATH; a machine that
     # cannot build them prints a skip.
     set -euo pipefail
-    if out="$(nix build --no-link --print-out-paths ".#music-index-tools" 2>/dev/null)"; then
-      "$out/bin/music-index" --selftest
-      "$out/bin/music-similar" --selftest
-    else
-      echo "music index/similar selftest skipped (nix build .#music-index-tools failed)"
-    fi
-    # music-describe still runs torch; prefer an interpreter that can import numpy.
     venv_sp=/zero/ai/music-ai/venv-analysis/lib/python3.12/site-packages
     # The payloads come from github:neg-serg/music-ai-libs; build the package so
     # this works without a checkout of it.
-    if ! lib="$(nix build --no-link --print-out-paths ".#music-ai-libs" 2>/dev/null)"; then
+    # One build for both payloads (fewer Nix invocations); on failure fall
+    # back to separate builds so each payload keeps its own skip behavior.
+    if out="$(nix build --no-link --print-out-paths ".#music-index-tools" ".#music-ai-libs" 2>/dev/null)"; then
+      idx=$(head -n1 <<<"$out")
+      lib=$(tail -n1 <<<"$out")
+    else
+      idx="$(nix build --no-link --print-out-paths ".#music-index-tools" 2>/dev/null)" || idx=""
+      lib="$(nix build --no-link --print-out-paths ".#music-ai-libs" 2>/dev/null)" || lib=""
+    fi
+    if [ -n "$idx" ]; then
+      "$idx/bin/music-index" --selftest
+      "$idx/bin/music-similar" --selftest
+    else
+      echo "music index/similar selftest skipped (nix build .#music-index-tools failed)"
+    fi
+    if [ -z "$lib" ]; then
       echo "music-describe selftest skipped (nix build .#music-ai-libs failed)"
       exit 0
     fi
+    # NumPy probe and the selftest share one interpreter process instead of
+    # paying a second Python+NumPy startup for the probe.
     for py in "${MUSIC_AI_SELFTEST_PY:-}" "$HOME/.local/bin/python3.12" python3; do
       [ -n "$py" ] || continue
       command -v "$py" >/dev/null 2>&1 || continue
-      if PYTHONPATH="$venv_sp:${PYTHONPATH:-}" "$py" -c 'import numpy' >/dev/null 2>&1; then
-        PYTHONPATH="$venv_sp:${PYTHONPATH:-}" "$py" "$lib/lib/music_describe.py" --selftest
+      if PYTHONPATH="$venv_sp:${PYTHONPATH:-}" "$py" -c 'import runpy,sys;exec("try:\n import numpy\nexcept ImportError:\n sys.exit(42)");sys.argv=[sys.argv[1],"--selftest"];runpy.run_path(sys.argv[0],run_name="__main__")' "$lib/lib/music_describe.py"; then
         exit 0
+      else
+        rc=$?
+        [ "$rc" -eq 42 ] || exit "$rc"
       fi
     done
     echo "music-describe selftest skipped (no numpy-capable interpreter found)"
