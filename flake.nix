@@ -193,10 +193,6 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    tailray = {
-      url = "github:NotAShelf/tailray";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     steam-config-nix = {
       url = "github:unazikx/steam-config-nix/feat/winetricks";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -45,9 +45,10 @@ Automatic rollout (hard fact)
   minutes `nixos-rollout-watch.timer` takes a clean `main`, runs `just check-fast`, builds the
   toplevel and starts `nixos-agent-rollout.service` with the verified store path. A commit on
   `main` is a deploy request.
-- Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/` and the watcher itself
-  are only reported, never auto-deployed; those need `just switch-sudo`.
-- `flake-bump-own.timer` commits `flake.lock` weekly (Sunday 04:00) and the watcher deploys it.
+- Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the watcher itself and
+  `flake.lock` are only reported, never auto-deployed; those need `just switch-sudo`.
+- `flake-bump-own.timer` commits `flake.lock` weekly (Sunday 04:00). The watcher reports that commit
+  and stops: no upstream input is signature-verified, so the lock change is a manual switch.
 - Details, journal commands and the pause switch: `.agent/workflows/rebuild.md`.
 
 Rollout

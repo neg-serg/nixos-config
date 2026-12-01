@@ -38,12 +38,10 @@ if [ ! -e "$KEY_FILE" ]; then
     umask 077
     cat > "$KEY_FILE" << 'TEMPLATE'
 # Free LLM routes for dsh. Paste the key after `=`, keep the file mode 0600.
-# Gemini free tier (no card):  https://aistudio.google.com/apikey
 # Kimi Code (membership):      https://www.kimi.com/code/console
 # Z.ai GLM Flash (free):       https://docs.z.ai/guides/overview/pricing
 # SambaNova free tier:         https://docs.sambanova.ai/docs/en/models/rate-limits
 # Alibaba free quota:          https://www.alibabacloud.com/help/en/model-studio/new-free-quota
-GEMINI_API_KEY=
 KIMI_API_KEY=
 ZAI_API_KEY=
 SAMBANOVA_API_KEY=

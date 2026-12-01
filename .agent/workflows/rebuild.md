@@ -140,9 +140,10 @@ runs `just check-fast`, builds the host toplevel and writes the verified store p
 `nixos-agent-rollout` itself and waits for the result. The report goes to ntfy, the desktop and
 Telegram.
 
-Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/` and the watcher itself are
-**not** deployed automatically: the report asks for `just switch-sudo` instead, because a wrong
-secret/VPN/security-module change can lock the host out.
+Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the watcher itself and
+`flake.lock` are **not** deployed automatically: the report asks for `just switch-sudo` instead,
+because a wrong secret/VPN/security-module change can lock the host out, and the lock is the only
+gate on external inputs that no signature check covers.
 
 - state (`head`, `status`, `base`, the last `check.log`/`build.log`):
   `~/.local/state/nixos-rollout-watch/`
