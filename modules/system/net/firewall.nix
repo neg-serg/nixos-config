@@ -2,8 +2,8 @@
 {
   networking.firewall = {
     enable = true;
-    # sing-box LAN SOCKS5 proxy (0.0.0.0:10810, password auth): allow only from
-    # private LAN ranges — the proxy is never reachable from the internet.
+    # sing-box LAN SOCKS5 proxy (0.0.0.0:10810, password auth): accept private
+    # source ranges only on the trusted net1 uplink, not on every LAN interface.
     # (extraCommands runs just before the final drop rule in the nixos-fw chain;
     # networking.firewall.extraInputRules is nftables-only in NixOS 26.05, and
     # switching the firewall backend to nftables would blacklist ip_tables and

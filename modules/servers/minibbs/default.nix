@@ -54,7 +54,10 @@ let
         echo "minibbs-post: empty body, nothing to post" >&2
         exit 0
       fi
-      payload="$(jq -n --arg b "$board" --arg a "$author" --arg s "$subject" --arg t "$body" \
+      # Keep the body and bearer token out of process argv: jq and curl read
+      # them through inherited file descriptors, and curl reads JSON from stdin.
+      payload="$(jq -n --arg b "$board" --arg a "$author" --arg s "$subject" \
+        --rawfile t <(printf '%s' "$body") \
         '{board: $b, author: $a, body: $t} + (if $s == "" then {} else {subject: $s} end)')"
       url="''${MINIBBS_URL:-http://127.0.0.1:${toString cfg.port}}/api/post"
       token_file="''${MINIBBS_TOKEN_FILE:-${cfg.dataDir}/token}"
@@ -63,10 +66,10 @@ let
         echo "minibbs-post: no token at $token_file" >&2
         exit 0
       fi
-      curl -fsS -m 10 -X POST "$url" \
-        -H "Authorization: Bearer $token" \
+      printf '%s' "$payload" | curl -fsS -m 10 -X POST "$url" \
+        -H @<(printf 'Authorization: Bearer %s\n' "$token") \
         -H 'Content-Type: application/json' \
-        -d "$payload" > /dev/null \
+        --data-binary @- > /dev/null \
         || echo "minibbs-post: could not reach $url" >&2
       exit 0
     '';

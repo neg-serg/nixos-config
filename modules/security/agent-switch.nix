@@ -109,19 +109,22 @@ let
         exit 0
       fi
 
-      repo=/etc/nixos
-      request=${lib.escapeShellArg requestFile}
-      # Env seam so the guards can be exercised as a user (`NIXOS_AGENT_SWITCH_WORK`
-      # pointed at a writable dir); the unit itself always uses the tmpfs default.
+      repo=''${NIXOS_AGENT_SWITCH_REPO:-/etc/nixos}
+      request=''${NIXOS_AGENT_SWITCH_REQUEST:-${lib.escapeShellArg requestFile}}
+      # Env seams so the guards can be exercised as a user. The real unit uses
+      # root-owned /run directly for its lock: a lock inside the user-writable
+      # work directory could be replaced by a symlink, making this root process
+      # truncate an arbitrary file before it verifies the artifact.
       work=''${NIXOS_AGENT_SWITCH_WORK:-/run/nixos-agent-switch}
+      lock=''${NIXOS_AGENT_SWITCH_LOCK:-/run/nixos-agent-rollout.lock}
 
       # One switch at a time: an agent rollout, a stray start during an
       # activation and a human `nh os switch` all end in switch-to-configuration,
       # and two of those at once is what scrambled the generations on 2026-10-17.
       mkdir -p "$work"
-      exec 9> "$work/lock"
+      exec 9> "$lock"
       if ! flock -n 9; then
-        echo "another rollout holds $work/lock; nothing to do"
+        echo "another rollout holds $lock; nothing to do"
         exit 0
       fi
 

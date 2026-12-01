@@ -2,13 +2,16 @@ set -euo pipefail
 
 TOKEN="$(cat @botToken@)"
 CHAT_ID="$(cat @chatId@)"
-export TOKEN CHAT_ID
+readonly TOKEN CHAT_ID
 
-# Three shapes:
+# Four shapes:
 #
 #   telegram-send <msg> [detail] [attempts]
 #       the historical plain-text form: `detail` is appended after a colon and
 #       a timestamp is added unless TELEGRAM_SEND_PLAIN=1 is set;
+#   telegram-send --stdin [attempts]
+#       the same plain-text form, but the complete message comes from stdin so
+#       it never appears in the sender's process arguments;
 #   telegram-send --html-file <path> [attempts]
 #       a finished HTML body (rendered by nixos-rollout-report) posted with
 #       parse_mode=HTML, so one message can carry a bold title, inline code and
@@ -20,6 +23,7 @@ export TOKEN CHAT_ID
 # unit) exists, so the first attempts cannot succeed no matter how many there
 # are — systemd restarts the unit after login and that attempt delivers.
 mode=plain
+detail=""
 if [ "${1:-}" = "--html-file" ]; then
   mode=html
   source_arg=${2:?usage: telegram-send --html-file <path|-> [attempts]}
@@ -34,9 +38,14 @@ if [ "${1:-}" = "--html-file" ]; then
     exit 2
   }
 else
-  msg="$1"
-  detail="${2:-}"
-  attempts="${3:-6}"
+  if [ "${1:-}" = "--stdin" ]; then
+    msg=$(cat)
+    attempts=${2:-6}
+  else
+    msg="$1"
+    detail="${2:-}"
+    attempts="${3:-6}"
+  fi
   if [ -n "$detail" ]; then
     msg="$msg: $detail"
   fi
@@ -53,8 +62,6 @@ post() {
     -sf -o /dev/null
     --connect-timeout 5 --max-time 15
     --proxy socks5h://127.0.0.1:10808
-    --data-urlencode "chat_id=$CHAT_ID"
-    --data-urlencode "text=$text"
   )
   if [ "$parse" = html ]; then
     args+=(--data-urlencode "parse_mode=HTML")
@@ -65,7 +72,14 @@ post() {
   # --connect-timeout/--max-time keep this bounded: without them a connection
   # to a proxy that is not up yet hangs until the kernel gives up (2026-10-01:
   # one telegram-notify-boot run sat 1 h 1 min for its 12 attempts).
-  curl "${args[@]}" "https://api.telegram.org/bot$TOKEN/sendMessage"
+  # Keep credentials and the message out of argv. Curl reads its URL and chat ID
+  # from an inherited config descriptor and the message from standard input.
+  printf '%s' "$text" | curl "${args[@]}" \
+    --config <(
+      printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TOKEN"
+      printf 'data-urlencode = "chat_id=%s"\n' "$CHAT_ID"
+    ) \
+    --data-urlencode 'text@-'
 }
 
 # The fallback body for a rejected markup: plain prose. Tags first, then the
