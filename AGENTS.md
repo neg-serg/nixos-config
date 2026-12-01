@@ -58,11 +58,12 @@ Rollout
   activates only the verified path as root, and logs HEAD, the dirty-file list and the artifact to
   the journal (`journalctl -u nixos-agent-rollout`; the work unit is
   `nixos-agent-rollout-work`).
-- Human: `just switch-sudo` builds with the invoking user's credentials and activates through
-  the same narrow polkit path as `just agent-switch` (no sudo, no password prompt):
-  nixos-agent-rollout verifies the artifact and runs `nix-env --set` plus
-  `switch-to-configuration` with `NIXOS_INSTALL_BOOTLOADER=1` as root. `just deploy` adds
-  `pleamar-sync` and `hooks-ensure`; it is what the `rebuild` scratchpad (`Super+Shift+N`) runs.
+- Human fallback: `just switch-sudo` builds with the invoking user's credentials, then runs
+  `nix-env --set` plus `switch-to-configuration` with `NIXOS_INSTALL_BOOTLOADER=1` through sudo
+  (password prompt on purpose: it still works when the polkit rule or
+  `nixos-agent-rollout.service` does not). `just deploy` is the polkit path — `pleamar-sync` and
+  `hooks-ensure`, the same build, then `just agent-switch`; it is what the `rebuild` scratchpad
+  (`Super+Shift+N`) runs.
   Neither runs `check-eval` any more: the build evaluates the toplevel itself and fails at the
   same stage, so a second full flake evaluation only added ~3 s to every deploy. Use
   `just check-eval` by hand after touching `checks/`, `packages/` or a devShell; `just check`

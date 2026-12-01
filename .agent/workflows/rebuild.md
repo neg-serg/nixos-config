@@ -56,9 +56,9 @@ just check     # Run all checks
 ## Non-interactive runs (agents, CI)
 
 On this host do not call `sudo nixos-rebuild switch`: the build runs as root, which cannot fetch the
-private `aurora` `git+ssh` input (see "Human switch" below). The non-interactive paths are
-`just switch-sudo` and `just agent-switch`; both build as the invoking user and never call
-`nixos-rebuild`.
+private `aurora` `git+ssh` input (see "Human switch" below). `just agent-switch` is the
+non-interactive path: it builds as the invoking user and activates through polkit, no password.
+`just switch-sudo` builds the same way but activates through sudo, so it is human-only.
 
 The stdin caveat still matters where `nixos-rebuild` is usable at all. It re-execs itself through
 `systemd-run --pipe`, which forwards its own stdin into the transient unit. When the caller's stdin
@@ -112,21 +112,23 @@ Two paths, preferred one first:
    just switch-sudo
    ```
 
-   The recipe builds with the invoking user's credentials and activates through the same narrow
-   polkit path as `just agent-switch` (no sudo, no password prompt): nixos-agent-rollout verifies
-   the artifact and runs `nix-env --set` on `/nix/var/nix/profiles/system` plus
-   `switch-to-configuration` with `NIXOS_INSTALL_BOOTLOADER=1` as root. A root-side build is not
-   possible here: `aurora` is a private `git+ssh` flake input and root has no access to it, while
-   the fetcher clones a git input on every evaluation (root's per-user fetcher cache stays empty
-   even after the user built the same tree). `sudo nixos-rebuild switch` therefore stops at
+   The recipe builds with the invoking user's credentials, then hands the profile and the activation
+   to root through sudo: `nix-env --set` on `/nix/var/nix/profiles/system` plus
+   `switch-to-configuration` with `NIXOS_INSTALL_BOOTLOADER=1`, password prompt included. That is
+   the point of a fallback — it needs neither the polkit rule nor a working
+   `nixos-agent-rollout.service`. A root-side *build* is still not possible: `aurora` is a private
+   `git+ssh` flake input and root has no access to it, while the fetcher clones a git input on every
+   evaluation (root's per-user fetcher cache stays empty even after the user built the same tree).
+   `sudo nixos-rebuild switch` therefore stops at
    `error: Failed to fetch git repository 'ssh://git@github.com/neg-serg/aurora'` — measured
    2026-11-26 17:15:48, twelve seconds in, and the same failure hit the agent unit on 2026-11-25.
+   `just deploy` stays on the polkit path: build, then `just agent-switch`.
 
-`sudo` stays password-gated for everything else: the `nixos-rebuild` and `env *` NOPASSWD entries
-were removed on purpose (`modules/security/default.nix` — passwordless arbitrary root, since the
-activated flake is user-writable), and `features.security.tpmSudo` is off on this host. The
-agent-switch mechanism is the one deliberate exception, and it is narrow: a single polkit rule for
-one unit and the `start` verb, verified artifact only. Never add `-n` to other sudo commands.
+`sudo` stays password-gated: the `nixos-rebuild` and `env *` NOPASSWD entries were removed on
+purpose (`modules/security/default.nix` — passwordless arbitrary root, since the activated flake is
+user-writable), and `features.security.tpmSudo` is off on this host. The one passwordless root path
+is the agent-switch mechanism, and it is narrow: a single polkit rule for one unit and the `start`
+verb, verified artifact only. Never add `-n` to a sudo command.
 
 ## Automatic rollout (watcher)
 
