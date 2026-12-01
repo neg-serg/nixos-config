@@ -160,6 +160,66 @@ let
       }
     ];
 
+  # Subagent model selection, host policy: which routes a delegation tool may
+  # hand to a child agent. The TUI bundle mounts the Host seat
+  # (`dsh-tui-subagent-model-selection-settings`) with the schema defaults,
+  # `enabled: false` plus an empty allowlist, and the neg preset's
+  # `modelSelectionSettings` row then stays inert: no `provider`/`model`/
+  # `reasoning_effort` fields and no `list_subagent_models` tool. Turning the
+  # seat on here is what lets an orchestrator delegate to other models at all.
+  #
+  # The list is an exact provider/model allowlist validated by the plugin
+  # (duplicates and empty ids throw at mount, `enabled` with an empty list
+  # throws when a session samples it). Every route must exist in the roster
+  # above; the provider ids are the roster's keys (`google`, not `gemini`).
+  # The override targets a bundle row id, and a patch entry that matches no row
+  # is ignored silently, so after a dsh upgrade check that a new session still
+  # offers `list_subagent_models` before trusting the delegation setup.
+  #
+  # These rows continue the roster's own YAML sequence, so their indent is
+  # sampled from `roster.rows` instead of hardcoded: a mixed-indent sequence
+  # fails the whole patch rewrite at login, and a literal block would also be
+  # re-indented by nixfmt the moment this binding moves.
+  subagentModelRows =
+    let
+      # These rows continue the roster's own YAML sequence, so their indent must
+      # be the outermost row indent the roster emits. Sample it instead of
+      # hardcoding a column: Nix strips the common prefix of an indented string,
+      # so the six spaces visible in tui/roster.nix are not what lands in
+      # `pluginRows`, and a mixed-indent sequence fails the whole patch rewrite
+      # at login.
+      rowIndentOf = line: builtins.stringLength (builtins.head (builtins.match "( *)- .*" line));
+      rosterRowIndents = map rowIndentOf (
+        lib.filter (l: builtins.match " *- .*" l != null) (lib.splitString "\n" roster.rows)
+      );
+      rosterIndent = lib.concatStrings (lib.genList (_: " ") (lib.foldl' lib.min 999 rosterRowIndents));
+      rows = [
+        "# Host-owned subagent model selection for the neg preset."
+        "- id: dsh-tui-subagent-model-selection-settings"
+        "  config:"
+        "    enabled: true"
+        "    allowedModels:"
+        "      # Cheap default worker; the deployment default model too."
+        "      - provider: deepseek-official"
+        "        model: deepseek-flash"
+        "      # Membership quota, 1M context: the orchestrator's own route and"
+        "      # the only sane pick for a child that needs more than 256k."
+        "      - provider: kimi"
+        "        model: k3.1-pro"
+        "      # Free tiers: no per-token cost, rate limited."
+        "      - provider: google"
+        "        model: gemini-3.6-flash"
+        "      - provider: zai"
+        "        model: glm-4.7-flash"
+        "      # Local routes: no quota and no network, the cheapest workers."
+        "      - provider: ollama"
+        "        model: qwen3.8:27b"
+        "      - provider: llama-swap"
+        "        model: inkling-2-mini"
+      ];
+    in
+    lib.concatStringsSep "\n" (map (line: rosterIndent + line) rows);
+
   ensureTui = pkgs.writeShellScript "dsh-tui-ensure" (
     pinRegistryPlugins (
       builtins.readFile (
@@ -172,7 +232,7 @@ let
           inherit homeDir;
           inherit xdgMigrate;
           pluginSeeds = roster.seeds;
-          pluginRows = lib.escapeShellArg roster.rows;
+          pluginRows = lib.escapeShellArg (roster.rows + subagentModelRows);
           searchRows = lib.escapeShellArg roster.searchRows;
           llmRows = lib.escapeShellArg roster.llmRows;
           pluginDeps = lib.escapeShellArg seededDeps;
