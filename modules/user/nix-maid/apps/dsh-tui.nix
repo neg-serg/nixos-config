@@ -167,9 +167,23 @@ in
     script = ensureTuiConditional;
   };
 
+  # Two halves of the caretaker. The default-wanted unit is what the user
+  # switch starts on an activation (and on login): it uses the conditional
+  # wrapper, so an unchanged profile costs a stamp check (~4 ms) instead of
+  # the full ensure (~0.7–4.5 s, three npm registry lookups plus profile
+  # work). The unconditional ensureTui stays available as dsh-tui-refresh for
+  # the daily timer and for manual `systemctl --user start dsh-tui-refresh`:
+  # that is the path that keeps following the registry's latest versions.
   systemd.user.services.dsh-tui-ensure = systemdUser.mkUserOneshot {
-    description = "dsh-TUI — keep the tui profile on the installed harness";
-    script = ensureTui;
+    description = "dsh-TUI — apply the tui profile when its inputs changed";
+    script = ensureTuiConditional;
+    after = [ "network.target" ];
+  };
+
+  systemd.user.services.dsh-tui-refresh = systemdUser.mkUserService {
+    presets = [ "oneshot" ];
+    description = "dsh-TUI — full registry refresh of the tui profile";
+    serviceConfig.ExecStart = ensureTui;
     after = [ "network.target" ];
   };
 
@@ -183,7 +197,7 @@ in
     timerConfig = {
       OnCalendar = "daily";
       Persistent = false;
-      Unit = "dsh-tui-ensure.service";
+      Unit = "dsh-tui-refresh.service";
     };
     wantedBy = [ "timers.target" ];
   };
