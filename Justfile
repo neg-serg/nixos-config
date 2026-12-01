@@ -13,15 +13,19 @@ repo_root := `git rev-parse --show-toplevel 2>/dev/null || pwd`
 # deploy recipes rather than through `just seed`, because a nested `just` needs a
 # writable runtime dir and dies in a sandboxed runner.
 seed_fods := "bash " + repo_root + "/scripts/dev/nix-seed-fods.sh"
-# Nix flags for the deploy builds: pin the client substituter list instead of
-# inheriting it. /etc/nix/nix.conf ends with the installer's
-# `extra-substituters = https://install.determinate.systems/`, which lands after
-# `!include nix.custom.conf`, so `nix.settings.substituters` cannot remove it and
-# the daemon-side NIX_CONFIG pin (modules/nix/settings.nix) does not reach a
-# build started by this user: the client's list is what the daemon uses. That
-# cache answers 404 in ~0.28 s for every path cache.nixos.org serves (10/10
-# sampled 2026-12-01), so each path a deploy has to look up pays a request that
-# can only fail. `preflight` carries the same pin for the same reason.
+# Nix flags for the deploy builds and the check gates: pin the client
+# substituter list instead of inheriting it. /etc/nix/nix.conf ends with the
+# installer's `extra-substituters = https://install.determinate.systems/`, which
+# lands after `!include nix.custom.conf`, so `nix.settings.substituters` cannot
+# remove it and the daemon-side NIX_CONFIG pin (modules/nix/settings.nix) does
+# not reach a build started by this user: the client's list is what the daemon
+# uses. That cache answers 404 in ~0.28 s for every path cache.nixos.org serves
+# (10/10 sampled 2026-12-01), so each path a gate or deploy has to look up pays a
+# request that can only fail. `preflight` carries the same pin for the same
+# reason. The systemic fix is the user config in
+# modules/user/nix-maid/sys/nix.nix; these flags keep the gates correct on a
+# tree whose user config is not installed yet (the switch that installs it, a
+# scratch checkout, a fresh home).
 substituter_pin := "--option substituters https://cache.nixos.org/"
 
 # --- System Management -----------------------------------------------------------
@@ -292,9 +296,11 @@ fmt:
 # whole build graph for it: 5.7k store paths / ~39 GiB across the 24 checks,
 # with GHC, LLVM, clang and rustc among them, all compiled here once nixpkgs
 # moves. The checks themselves are never substitutable, so they still build
-# locally from the checkout; only their tools may be fetched.
+# locally from the checkout; only their tools may be fetched. Substitution on is
+# not an invitation to query the installer's dead cache: the list is pinned with
+# `substituter_pin`.
 check:
-    nix flake check -L
+    nix flake check -L {{substituter_pin}}
 
 # Same checks, no substituters: every tool in their build graph is compiled
 # here. The deliberate from-scratch proof, and the run that needs no cache
@@ -308,8 +314,10 @@ check-source:
 # the point is throughput, not a from-source determinism proof; use
 # `just check-source` when the question is "does it build from scratch".
 # `--eval-workers 2`: one NixOS eval peaks ~3.6GiB (see `preflight` above).
+# Same substituter pin as `just check`: the watcher runs this on every deploy,
+# and an inherited list would cost one dead-cache lookup per build input.
 check-fast:
-    nix-fast-build --flake .#checks --skip-cached --eval-workers 2 --no-link
+    nix-fast-build --flake .#checks --skip-cached --eval-workers 2 --no-link {{substituter_pin}}
 
 # Full flake eval gate: evaluates every output (checks, packages, devShells,
 # apps) without building anything. The deploy recipes do not run it — the build
