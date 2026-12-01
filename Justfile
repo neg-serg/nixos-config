@@ -301,8 +301,10 @@ commit *args:
 # in flight (default nproc), PMAP_JOBS per-gate fan-out for the checkers that
 # parallelise files (default LINT_JOBS/2, 2..16). A missing tool is a skip with
 # a notice; a failing gate is reported and does not cancel the others.
-lint:
-    bash "{{repo_root}}/scripts/dev/lint.sh" "{{repo_root}}"
+# `--changed` additionally skips gates whose covered file types did not change
+# vs HEAD (staged + unstaged); without it the suite checks the whole tree.
+lint *ARGS:
+    bash "{{repo_root}}/scripts/dev/lint.sh" {{ ARGS }}
 
 # Refresh the vendored Google prose style from an upstream tag (default: the
 # latest release of vale-cli/Google) and re-stamp the version in
