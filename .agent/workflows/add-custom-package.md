@@ -38,19 +38,34 @@ pkgs.stdenv.mkDerivation {
 }
 ```
 
-### 3. Add to overlay:
+### 3. Add to the owning domain overlay:
+
+Do not patch `packages/overlay.nix` for a normal local package. Add it to the
+domain overlay that owns the package, for example `packages/overlays/tools.nix`:
 
 ```nix
-# packages/overlay.nix
-final: prev: {
-  my-package = final.callPackage ./my-package { };
+# packages/overlays/tools.nix
+{ inputs, ... }:
+final: prev:
+let
+  callPkg = final.neg.functions.callPkg;
+  pkg = final.neg.functions.pkg;
+in
+{
+  neg = {
+    my-package = callPkg (pkg "my-package") { };
+  };
 }
 ```
+
+`pkg "<name>"` resolves `packages/<name>` without relative repo-root paths, and
+`callPkg` injects `inputs` when the package declares it. Use `final.callPackage`
+directly only for an external recipe.
 
 ### 4. Use in configuration:
 
 ```nix
-environment.systemPackages = [ pkgs.my-package ];
+environment.systemPackages = [ pkgs.neg.my-package ];
 ```
 
 ## Script Packages

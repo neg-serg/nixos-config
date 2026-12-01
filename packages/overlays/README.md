@@ -4,7 +4,7 @@
 
 - Entry: `packages/overlay.nix`
   - Loads overlays from
-    `packages/overlays/{functions,tools,media,dev,gui,aur-ported,fix-tinycc,vendored-sources,disable-checks}.nix`
+    `packages/overlays/{functions,tools,media,gui,dev,fix-tinycc,trim,fix-sources,vendored-sources,disable-checks}.nix`
   - Merges their attrsets and exposes a combined namespace under `pkgs.neg`
   - `disable-checks.nix` is merged last on purpose (its `overrideAttrs` resets prior overrides on
     the same package)
@@ -37,13 +37,15 @@
 
    ```nix
    # packages/overlays/tools.nix
-   inputs: final: prev:
+   { inputs, ... }:
+   final: prev:
    let
      callPkg = final.neg.functions.callPkg;
+     pkg = final.neg.functions.pkg;
    in
    {
      neg = {
-       mystat = callPkg (packagesRoot + "/mystat") { }; # CLI that reads inputs.<name>
+       mystat = callPkg (pkg "mystat") { }; # CLI that reads inputs.<name>
      };
    }
    ```
