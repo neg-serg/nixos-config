@@ -1,6 +1,6 @@
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -281,6 +281,77 @@
+@@ -281,6 +281,83 @@
      std::env::var(var).with_context(|| format!("missing required environment variable ${var}"))
  }
  
@@ -26,10 +26,12 @@
 +// ~110 ms reload is skipped. Any error means "reload anyway" (fail open).
 +fn daemon_reload_fingerprint() -> Option<String> {
 +    let script = r#"
++        set -euo pipefail
 +        {
-+            find -L /etc/systemd/system -type f -o -type l -print0 2>/dev/null
++            find -L /etc/systemd/system \( -type f -o -type l \) -print0 2>/dev/null
 +            for f in /etc/fstab /etc/crypttab; do
-+                [ -f "$f" ] && sha256sum "$f"
++                [ -f "$f" ] || continue
++                printf '%s\0' "$f"
 +            done
 +        } | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum
 +    "#;
@@ -43,11 +45,13 @@
 +
 +fn sysinit_reactivation_fingerprint() -> Option<String> {
 +    let script = r#"
++        set -euo pipefail
 +        units=$(systemctl list-dependencies sysinit-reactivation.target --plain --no-pager 2>/dev/null | awk '{print $1}' | sort -u) || exit 1
 +        {
 +            printf '%s\n' "$units"
 +            for u in $units; do
-+                [ -f "/etc/systemd/system/$u" ] && sha256sum "/etc/systemd/system/$u"
++                [ -f "/etc/systemd/system/$u" ] || continue
++                sha256sum "/etc/systemd/system/$u"
 +            done
 +            find -L /etc/tmpfiles.d -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum
 +        } | sha256sum
@@ -62,8 +66,10 @@
 +
 +fn user_switch_fingerprint(name: &str) -> Option<String> {
 +    let script = format!(
-+        "for d in /etc/systemd/user /etc/xdg/user-tmpfiles.d /home/{name}/.config/systemd/user; do \
-+           [ -d \"$d\" ] && find \"$d\" \\( -type f -o -type l \\) -print0; \
++        "set -euo pipefail; for d in /etc/systemd/user /etc/xdg/user-tmpfiles.d \
++         /home/{name}/.config/systemd/user; do \
++           [ -d \"$d\" ] || continue; \
++           find \"$d\" \\( -type f -o -type l \\) -print0; \
 +         done | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum",
 +        name = name
 +    );
@@ -78,7 +84,7 @@
  struct UnitState<'a, 'b> {
      state: String,
      substate: String,
-@@ -1540,8 +1611,22 @@
+@@ -1540,8 +1617,22 @@
      _ = systemd.reexecute();
  
      // Reset failed and reload so that subsequent starts use the new unit files.
@@ -102,7 +108,7 @@
  
      print_units("reloading", &units_to_reload);
      for unit in units_to_reload.keys() {
-@@ -2413,6 +2498,19 @@
+@@ -2413,6 +2504,19 @@
                      }
                  };
  
@@ -122,7 +128,7 @@
                  eprintln!("reloading user units for {name}...");
                  let myself = Path::new("/proc/self/exe")
                      .canonicalize()
-@@ -2435,6 +2533,9 @@
+@@ -2435,6 +2539,9 @@
                  if !status.success() {
                      eprintln!("warning: user activation for {name} failed");
                      exit_code = 4;
@@ -132,13 +138,19 @@
                  }
              }
          }
-@@ -2446,13 +2547,29 @@
+@@ -2446,15 +2553,30 @@
      // default dependency on sysinit.target. sysinit-reactivation.target ensures that services
      // ordered BEFORE sysinit.target get re-started in the correct order. Ordering between these
      // services is respected.
 -    eprintln!("restarting {SYSINIT_REACTIVATION_TARGET}");
 -    match systemd.restart_unit(SYSINIT_REACTIVATION_TARGET, "replace") {
 -        Ok(job_path) => {
+-            let mut jobs = submitted_jobs.borrow_mut();
+-            jobs.insert(job_path, Job::Restart);
+-        }
+-        Err(err) => {
+-            eprintln!("Failed to restart {SYSINIT_REACTIVATION_TARGET}: {err}");
+-            exit_code = 4;
 +    let sysinit_stamp = PathBuf::from("/var/lib/nixos/sysinit-reactivation.stamp");
 +    let sysinit_fingerprint = sysinit_reactivation_fingerprint();
 +    let sysinit_unchanged = match (&sysinit_fingerprint, std::fs::read_to_string(&sysinit_stamp)) {
@@ -147,22 +159,22 @@
 +    };
 +
 +    if sysinit_unchanged {
-+        eprintln!("skipping {SYSINIT_REACTIVATION_TARGET}: tmpfiles rules and sysinit units unchanged");
++        eprintln!("skipping {SYSINIT_REACTIVATION_TARGET}: nothing to reactivate");
 +    } else {
 +        eprintln!("restarting {SYSINIT_REACTIVATION_TARGET}");
-+    }
-+    match (sysinit_unchanged, systemd.restart_unit(SYSINIT_REACTIVATION_TARGET, "replace")) {
-+        (true, _) => {}
-+        (false, Ok(job_path)) => {
-             let mut jobs = submitted_jobs.borrow_mut();
-             jobs.insert(job_path, Job::Restart);
-+            if let Some(now) = sysinit_fingerprint {
-+                let _ = std::fs::create_dir_all("/var/lib/nixos");
-+                let _ = std::fs::write(&sysinit_stamp, now);
++        match systemd.restart_unit(SYSINIT_REACTIVATION_TARGET, "replace") {
++            Ok(job_path) => {
++                let mut jobs = submitted_jobs.borrow_mut();
++                jobs.insert(job_path, Job::Restart);
++                if let Some(now) = sysinit_fingerprint {
++                    let _ = std::fs::create_dir_all("/var/lib/nixos");
++                    let _ = std::fs::write(&sysinit_stamp, now);
++                }
++            }
++            Err(err) => {
++                eprintln!("Failed to restart {SYSINIT_REACTIVATION_TARGET}: {err}");
++                exit_code = 4;
 +            }
          }
--        Err(err) => {
-+        (false, Err(err)) => {
-             eprintln!("Failed to restart {SYSINIT_REACTIVATION_TARGET}: {err}");
-             exit_code = 4;
-         }
+     }
+ 
