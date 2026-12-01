@@ -27,6 +27,11 @@ in
       "defaultWanted"
       "restartOnFailure"
     ];
+    # git_status/git_diff shell out to git (core/mcp_tools.py _run_git). The
+    # user manager's PATH is systemd's minimal default (coreutils, findutils,
+    # grep, sed, systemd) and carries no system profile, so every repository
+    # question came back as "git is not installed or not in PATH".
+    path = [ pkgs.git ];
     environment = {
       MESH_ALLOWED_HOSTS = publicHost;
       MESH_PUBLIC_URL = "https://${publicHost}";
@@ -53,6 +58,35 @@ in
       ProtectControlGroups = true;
       ProtectKernelLogs = true;
       ProtectClock = true;
+    };
+  };
+
+  # The Funnel mapping is tailscaled runtime state, not repository state: after a
+  # tailscaled restart it was simply gone ("No serve config" from `tailscale
+  # funnel status`) and the public URL stopped answering. Re-apply it on every
+  # boot; `tailscale funnel` is idempotent and 8096 is the loopback port above.
+  # The restartOnFailure preset is there because tailscaled can still be
+  # authenticating at boot; a failure is visible in the journal and leaves the
+  # node loopback-only.
+  systemd.services.rhm-funnel = config.lib.neg.systemdUser.mkSystemService {
+    description = "Serve the Remote Harness MCP node through Tailscale Funnel";
+    presets = [
+      "oneshot"
+      "restartOnFailure"
+    ];
+    wantedBy = [ "multi-user.target" ];
+    wants = [
+      "tailscaled.service"
+      "network-online.target"
+    ];
+    after = [
+      "tailscaled.service"
+      "network-online.target"
+    ];
+    serviceConfig = {
+      ExecStart = "${lib.getExe pkgs.tailscale} funnel --bg 8096";
+      RemainAfterExit = true;
+      RestartSec = 30;
     };
   };
 }
