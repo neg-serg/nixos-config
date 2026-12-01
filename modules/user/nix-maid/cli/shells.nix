@@ -100,7 +100,6 @@ in
           if [[ -f ~/.config/dircolors/dircolors ]]; then
             eval "$(${pkgs.coreutils}/bin/dircolors -b ~/.config/dircolors/dircolors)" # GNU Core Utilities
           fi
-          source ~/.config/bash/oh-my-posh.bash
         '';
       };
 
@@ -109,7 +108,6 @@ in
         pkgs.cava # Console audio visualizer
         pkgs.kitty # GPU-accelerated terminal with ligatures and image support
         pkgs.mtr # Network diagnostic tool
-        pkgs.oh-my-posh # Cross-shell prompt theme engine
         pkgs.zinit # Zsh plugin manager (zi)
         shellTheme # Terminal palette/prompt variant switch (v1/v2)
       ];
@@ -130,7 +128,6 @@ in
       ".config/aliae/config.yaml".text = aliaeConfig;
       ".config/dircolors/dircolors".source = config.lib.neg.live "files/shell/dircolors/dircolors";
       ".config/zsh".source = zshConfigSource;
-      ".config/bash/oh-my-posh.bash".source = "${shellFilesLive}/bash/oh-my-posh.bash";
       ".config/zsh-native-syntax".source = zshNativeSyntaxTheme;
       # v1 palette/prompt is the default half of the switchable pair; the state
       # link that `shell-theme` repoints sits next to it and is not managed.
