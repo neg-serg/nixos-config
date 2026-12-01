@@ -101,12 +101,14 @@ in
             "$podman" start vane > /dev/null 2>&1 || true
             exec "$podman" attach vane
           fi
+          # The data path is container-internal, so it cannot be derived from
+          # the host home; the marker keeps check-absolute-home quiet.
+          data_mount=/home/vane/data # allow-absolute-home: container-internal path
           exec "$podman" run --name vane \
             -p ${toString cfg.port}:${toString cfg.containerPort} \
             -e OLLAMA_BASE_URL=${cfg.ollamaUrl} \
             -e OLLAMA_EMBEDDING_MODEL=${cfg.embeddingModel} \
-            # allow-absolute-home: container-internal path, not the host user
-            -v vane-data:/home/vane/data \
+            -v "vane-data:$data_mount" \
             ${cfg.image}
         ''}";
         RestartSec = 10;
