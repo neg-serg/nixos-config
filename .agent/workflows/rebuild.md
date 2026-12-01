@@ -102,8 +102,9 @@ Two paths, preferred one first:
 
    The unit file is a constant string: it must never contain a store path, otherwise a switch that
    rebuilds one of those paths would stop the unit that is running the switch (2026-10-17: an
-   activation died on `status=15/TERM` this way). The `nixos-agent-switch` name is the pre-rename
-   unit, kept byte-identical for one generation by a bootstrap block in the module.
+   activation died on `status=15/TERM` this way). The worker binary keeps the `nixos-agent-switch`
+   name, and a pre-rename generation still ships `nixos-agent-switch.service`; the recipes fall back
+   to that unit name.
 
 1. **Human switch.** Use it when the mechanism is off, not activated yet, or when the change *is*
    the mechanism:
