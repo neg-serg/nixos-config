@@ -406,8 +406,15 @@ let
       fi
 
       log "build: $repo#nixosConfigurations.$host.config.system.build.toplevel"
-      if ! nix build "$repo#nixosConfigurations.$host.config.system.build.toplevel" \
-        --out-link "$state/toplevel" > "$state/build.log" 2>&1; then
+      # Share one memoized, parallel evaluation between the build and the
+      # agent unit's verification: on a memo hit it is ~30 ms, on a miss the
+      # parallel evaluation is ~2.2 s (vs ~4.0 s plain). Realise exactly that
+      # derivation and assert the output equals the gate's toplevel.
+      PATH="${pkgs.jq}/bin:$PATH"
+      json=$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
+      drv=$(jq -r '.drvPath' <<<"$json")
+      expected=$(jq -r '.toplevel' <<<"$json")
+      if ! nix build "$drv^*" --out-link "$state/toplevel" > "$state/build.log" 2>&1; then
         record failed-build
         notify failed-build "$host: выкатка $(short "$head_rev") не собралась" high warning \
           "@note" "Сборка упала, система не тронута." \
@@ -415,6 +422,14 @@ let
         exit 1
       fi
       built=$(readlink -f "$state/toplevel")
+      if [ "$built" != "$expected" ]; then
+        echo "build-toplevel: realised $built, expected $expected" >&2
+        record failed-build
+        notify failed-build "$host: выкатка $(short "$head_rev") не собралась" high warning \
+          "@note" "Сборка не совпала с ожидаемым toplevel, система не тронута." \
+          "Журнал" "$(log_tail "$state/build.log")"
+        exit 1
+      fi
 
       if [ "$built" = "$current" ]; then
         record ok

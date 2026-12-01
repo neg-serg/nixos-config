@@ -55,11 +55,7 @@ deploy host="trantor": pleamar-sync hooks-ensure
     set -euo pipefail
 
     # Build system closure with network tuning
-    rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
-      -- --out-link result {{substituter_pin}} \
-      --option connect-timeout 60 \
-      --option download-attempts 2 \
-      --option stalled-download-timeout 600
+    bash "{{repo_root}}/scripts/dev/build-toplevel.sh" "{{repo_root}}" "{{ host }}"
     out="$(readlink -f result)"
 
     # Profile and activation share one root shell: a single password prompt, and
@@ -157,11 +153,7 @@ switch-sudo host="trantor": hooks-ensure
 
     # Build as the user: the private input is fetched with this user's key and
     # ssh config, and substitution stays on like in every deploy target.
-    rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
-      -- --out-link result {{substituter_pin}} \
-      --option connect-timeout 60 \
-      --option download-attempts 2 \
-      --option stalled-download-timeout 600
+    bash "{{repo_root}}/scripts/dev/build-toplevel.sh" "{{repo_root}}" "{{ host }}"
     out="$(readlink -f result)"
 
     # Only the two steps below are root's: the profile directory is root-owned
