@@ -24,10 +24,13 @@ the trantor toplevel still evaluates; a failing bump is reverted and listed. The
 deploys the commit on its next tick once the tree is clean.
 
 ```bash
-just bump-own              # seven light inputs; commit when the eval passes
-just bump-own --all        # also aurora (long Rust/Vulkan rebuild)
+just bump-own              # 19 light published inputs; commit when the eval passes
+just bump-own --all        # also aurora and nix-optimized (long Rust/Vulkan/PGO rebuilds)
 just bump-own --no-commit  # leave flake.lock modified for review
 ```
+
+The local `git+file:` inputs `nixos-music` and `pleamar-config` stay manual: use their existing
+commit/re-lock workflows rather than moving a local checkout behind the user's back.
 
 The recipe refuses a dirty tree or a branch other than `main`, and never touches `nixpkgs` or
 third-party pins.
