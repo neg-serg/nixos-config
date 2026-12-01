@@ -399,6 +399,49 @@ in
         echo "check: rollout, notification and firewall security regressions OK"
       '';
 
+  # ── agent-switch recipe contract ───────────────────────────────────
+  # The manual recipe must not report launcher success when the worker refused,
+  # failed, or never verified the requested current-system. It must also stop
+  # before starting the launcher when the switch request cannot be written.
+  # The fixture extracts the real recipe and stubs systemctl; no unit is started.
+
+  "agent-switch-recipe" =
+    mkScriptCheck "agent-switch-recipe"
+      [
+        pkgs.just
+        pkgs.gnused
+        pkgs.gawk
+      ]
+      ''
+        bash ${../scripts/dev}/check-agent-switch-recipe.sh ${../Justfile}
+      '';
+
+  # ── dsh-TUI registry pins ──────────────────────────────────────────
+  # SEC-002: the host patches the external caretaker's three `latest` lookups
+  # and caret install specs to exact versions. Keep the generated script honest;
+  # bump these strings together with pinnedPluginVersions in dsh-tui.nix.
+
+  "dsh-tui-registry-pins" =
+    let
+      caretaker =
+        self.nixosConfigurations.trantor.config.systemd.user.services.dsh-tui-refresh.serviceConfig.ExecStart;
+    in
+    mkScriptCheck "dsh-tui-registry-pins" [ pkgs.gnugrep ] ''
+      set -eu
+      script=${caretaker}
+      grep -Fq 'TUI_WANT="0.20.2"' "$script"
+      grep -Fq 'FS_WANT="0.9.95"' "$script"
+      grep -Fq 'FP_WANT="0.4.0"' "$script"
+      grep -Fq 'install_profile_plugin "@deepseek-harness-tui/dsh-tui@0.20.2"' "$script"
+      grep -Fq 'install_profile_plugin "dsh-free-search@0.9.95"' "$script"
+      grep -Fq 'install_profile_plugin "dsh-find-plugin@0.4.0"' "$script"
+      if grep -Fq 'registry_version ' "$script"; then
+        echo "SEC-002: caretaker still performs a registry-latest lookup" >&2
+        exit 1
+      fi
+      echo "check: dsh-TUI registry versions are pinned"
+    '';
+
   # ── nix-maid app directory guard ───────────────────────────────────
   # modules/user/nix-maid/apps/default.nix imports sibling directories via
   # neg.importDir { includeDirs = true; }, which skips any directory without a

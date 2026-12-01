@@ -29,14 +29,12 @@
 #   never read during evaluation), while editing any `.nix` file, `flake.lock` or
 #   read-in data file is a miss.
 #
-# Tier B (`--drv`, before a rollout): …toplevel.drvPath. Its key is the WHOLE tree,
-#   not the input set, because the toplevel embeds the flake source tree itself:
-#   modules/system/preserve-flake.nix pins `inputs.self.outPath` into an activation
-#   script, so *any* tree content — a README, a picture — is an input of the
-#   derivation (measured: appending one line to README.md moves the drvPath, and
-#   the same edit leaves the tier-A label untouched). Keying tier B on the input
-#   set would serve a stale drvPath, i.e. a wrong-direction hit; over-invalidating
-#   is the only honest option here.
+# Tier B (`--drv`, before a rollout): …toplevel.drvPath. Its key is the WHOLE tree.
+#   The host disables preserveFlake, so the old `self.outPath` activation is not
+#   the reason here. Whole-tree keying is deliberately conservative: static input
+#   discovery cannot rule out dynamic or external evaluation reads, and an
+#   under-keyed cache would serve a stale drvPath. A narrower key requires an
+#   evaluation dependency proof and a new key format, not just a comment change.
 #
 #   The tree key is built from git's own content addresses rather than a fresh
 #   digest of every file, for the same reason the proof record stores blob OIDs:
@@ -543,11 +541,12 @@ key_material_a() {
 }
 
 # ── tier B: the whole tree ──────────────────────────────────────────────────
-# The toplevel embeds the flake source tree (preserve-flake pins self.outPath), so
-# every tracked file's content is an input of the derivation: key on all of it.
-# The identity of that content is git's (blob OIDs), not a fresh digest per file —
-# see the header for the section layout, and for why `git diff --binary` adds
-# nothing over the OIDs it has replaced.
+# Trantor disables preserveFlake, so its activation no longer embeds self.outPath.
+# The broad key remains a conservative guard against dynamic or external
+# evaluation inputs until a dependency proof supports narrowing. The identity of
+# that content is git's (blob OIDs), not a fresh digest per file — see the header
+# for the section layout, and for why `git diff --binary` adds nothing over the
+# OIDs it has replaced.
 key_material_b() {
   local entry tag mode path rest target ver ver_pid
   local -a batch=() mask=() links=() lrec=() gone=() oids=()
