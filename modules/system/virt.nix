@@ -9,6 +9,10 @@ let
 in
 {
   config = {
+    environment.systemPackages = [
+      pkgs.firecracker # KVM-backed microVM virtual machine monitor
+    ];
+
     users.users."${mainUser}".extraGroups = [
       "video"
       "render"
