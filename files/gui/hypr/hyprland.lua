@@ -642,9 +642,10 @@ hl.bind(M4 .. "+" .. SH .. "+m", hl.dsp.exec_cmd("menu-search"), { locked = true
 -- its editor/scrolling capture and recording
 -- (hl.plugin.hyprcapture.open_editor(...), record_toggle()); nothing binds it.
 hl.bind(M4 .. "+" .. SH .. "+r", hl.dsp.exec_cmd('shot="$HOME/pic/shots/Screenshot-$(date \'+%Y-%m-%d-%H%M%S\').png"; grim -l 0 "$shot"'))
--- The region capture then opens in swappy (the reference's screenshot editor): annotate, crop,
--- save back over the same file, which is the one the toast watcher already announced.
-hl.bind(M4 .. "+" .. SH .. "+" .. C .. "+r", hl.dsp.exec_cmd('shot="$HOME/pic/shots/Screenshot-$(date \'+%Y-%m-%d-%H%M%S\').png"; grim -l 0 -g "$(slurp)" "$shot"; [ -s "$shot" ] && swappy -f "$shot"'))
+-- The region capture saves the same way and opens no window: slurp picks the area, grim
+-- writes the file, and the screenshot-toast watcher above announces it like any other
+-- capture. swappy was dropped on purpose: it was an editor window on every region shot.
+hl.bind(M4 .. "+" .. SH .. "+" .. C .. "+r", hl.dsp.exec_cmd('shot="$HOME/pic/shots/Screenshot-$(date \'+%Y-%m-%d-%H%M%S\').png"; grim -l 0 -g "$(slurp)" "$shot"'))
 hl.bind(M4 .. "+" .. SH .. "+v", hl.dsp.exec_cmd("~/.local/bin/screenrec screen"))
 hl.bind(M4 .. "+" .. SH .. "+" .. C .. "+v", hl.dsp.exec_cmd("~/.local/bin/screenrec area"))
 -- Screen annotation overlay (wayscriber): toggle the resident drawing layer
