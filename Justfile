@@ -58,16 +58,12 @@ deploy host="trantor": pleamar-sync hooks-ensure
     bash "{{repo_root}}/scripts/dev/build-toplevel.sh" "{{repo_root}}" "{{ host }}"
     out="$(readlink -f result)"
 
-    # Profile and activation share one root shell: a single password prompt, and
-    # no generation that was written but never activated. The bootloader
-    # variable matches the other activation paths on this host (the agent unit,
-    # `switch-sudo`, `deploy-debug`); the comment on `switch-sudo` says what it
-    # actually does.
-    sudo env NIXOS_INSTALL_BOOTLOADER=1 sh -c '
-      set -eu
-      "$1" -p /nix/var/nix/profiles/system --set "$2"
-      exec "$2/bin/switch-to-configuration" switch
-    ' sh "$(command -v nix-env)" "$out"
+    # Activate through the same narrow polkit path as `just agent-switch`:
+    # nixos-agent-rollout verifies the artifact and runs nix-env --set plus
+    # switch-to-configuration as root, with NIXOS_INSTALL_BOOTLOADER=1. No
+    # sudo and no password prompt — polkit lets the main user start exactly
+    # that one unit.
+    just agent-switch "$out"
 
 # Deploy with maximum verbosity (logs + verbose). Same split as `deploy` and
 # `switch-sudo` — Nix's own logs on the terminal, root only for the profile
@@ -79,11 +75,13 @@ deploy-debug host="trantor": hooks-ensure
     rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
       -- --out-link result {{substituter_pin}} -L -v
     out="$(readlink -f result)"
-    sudo env NIXOS_INSTALL_BOOTLOADER=1 sh -c '
-      set -eu
-      "$1" -p /nix/var/nix/profiles/system --set "$2"
-      exec "$2/bin/switch-to-configuration" switch
-    ' sh "$(command -v nix-env)" "$out"
+
+    # Activate through the same narrow polkit path as `just agent-switch`:
+    # nixos-agent-rollout verifies the artifact and runs nix-env --set plus
+    # switch-to-configuration as root, with NIXOS_INSTALL_BOOTLOADER=1. No
+    # sudo and no password prompt — polkit lets the main user start exactly
+    # that one unit.
+    just agent-switch "$out"
 
 # Refresh the git+file: flake input of the shell after committing in its checkout.
 #
@@ -158,14 +156,12 @@ switch-sudo host="trantor": hooks-ensure
 
     # Only the two steps below are root's: the profile directory is root-owned
     # and the activation is what needs the privileges. The closure above is the
-    # verified one. Both run in a single root shell, so the password is asked
-    # once and the profile never points at a configuration that was not
-    # activated.
-    sudo env NIXOS_INSTALL_BOOTLOADER=1 sh -c '
-      set -eu
-      "$1" -p /nix/var/nix/profiles/system --set "$2"
-      exec "$2/bin/switch-to-configuration" switch
-    ' sh "$(command -v nix-env)" "$out"
+    # verified one. Activation goes through the same narrow polkit path as
+    # `just agent-switch` (nixos-agent-rollout verifies the artifact and runs
+    # nix-env --set plus switch-to-configuration with
+    # NIXOS_INSTALL_BOOTLOADER=1 as root), so there is no sudo and no password
+    # prompt — polkit lets the main user start exactly that one unit.
+    just agent-switch "$out"
 
 # Cache-status preflight for a rebuild: per host, how much of the *whole closure*
 # still has to be built from source and how much can be substituted. Matters here
