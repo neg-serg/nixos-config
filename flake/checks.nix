@@ -237,6 +237,19 @@ in
     bash ${../scripts/dev}/check-nix-wrapper.sh ${../packages/local-bin/bin/nix}
   '';
 
+  # ── switch patch guard ─────────────────────────────────────────────
+  # The overlay patch's fingerprint logic is shell text inside a Rust string, so
+  # a rebase can silently reintroduce the unparenthesised `find -type f -o
+  # -type l` (which printed no unit files at all), drop the NUL-separated
+  # generator inputs, or turn the sysinit skip back into a tuple that calls
+  # RestartUnit eagerly. All three were live until 4a71eb09; this gate pins them
+  # without needing the nixpkgs source, so it also holds during a bump.
+
+  "switch-patch-guard" = mkScriptCheck "switch-patch-guard" [ pkgs.gnugrep ] ''
+    bash ${../scripts/dev}/check-switch-patch.sh \
+      ${../packages/overlays/switch-to-configuration-ng-skip-unchanged-user-switch.patch}
+  '';
+
   # ── security regression gates ─────────────────────────────────────
   # Exercise the real generated watcher with only its network/privileged edges
   # stubbed. Missing state may check and build, but must never reach systemctl;
