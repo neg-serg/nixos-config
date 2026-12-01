@@ -53,8 +53,11 @@ deploy host="trantor": pleamar-sync hooks-ensure
     out="$(readlink -f result)"
 
     # Profile and activation share one root shell: a single password prompt, and
-    # no generation that was written but never activated.
-    sudo sh -c '
+    # no generation that was written but never activated. The bootloader
+    # variable matches the other activation paths on this host (the agent unit,
+    # `switch-sudo`, `deploy-debug`); the comment on `switch-sudo` says what it
+    # actually does.
+    sudo env NIXOS_INSTALL_BOOTLOADER=1 sh -c '
       set -eu
       "$1" -p /nix/var/nix/profiles/system --set "$2"
       exec "$2/bin/switch-to-configuration" switch
@@ -108,9 +111,18 @@ switch host="trantor":
 # one modules/security/agent-switch.nix keeps: root never evaluates the
 # user-writable flake.
 #
-# `NIXOS_INSTALL_BOOTLOADER=1` is what `nixos-rebuild` exports; without it
-# switch-to-configuration skips the bootloader, so a kernel change would never
-# reach the boot menu.
+# `NIXOS_INSTALL_BOOTLOADER=1` is this host's convention for an activation, the
+# same value modules/security/agent-switch.nix passes. It does not gate the
+# bootloader step: 26.11's switch-to-configuration runs it on every `switch`
+# (switch-to-configuration-ng src/main.rs: `do_install_bootloader` for
+# `Action::Switch | Action::Boot`), and the generation's kernels, initrds and
+# loader entries are written either way — an earlier comment here claimed a
+# kernel would not reach the menu without the variable, which is not true any
+# more. What the variable does is reach the builder one level down: with `1`,
+# systemd-boot-builder.py forces `bootctl install` (recreating loader.conf)
+# instead of the graceful bootctl/varlink update. nixos-rebuild-ng sets it only
+# for its opt-in `--install-bootloader`, so this is deliberately stricter than a
+# plain `nixos-rebuild switch`.
 # Usage: just switch-sudo [host]
 switch-sudo host="trantor": hooks-ensure
     #!/usr/bin/env bash
