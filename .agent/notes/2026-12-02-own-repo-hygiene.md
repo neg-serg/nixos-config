@@ -49,19 +49,20 @@ All six runs are green.
    the check named it `system` and indexed `self.packages.${system}` with it, so `nix flake check`
    died with "expected a string but found a set". `nix build .#default` never noticed, because
    `packages` used the lambda correctly. Fixed in `91af7e9`.
-1. **`telegram-notify`'s `tests::alert_sender_uses_stdin_not_argv` is flaky.** The pin commit's CI
-   failed it with "Text file busy (os error 26)" — a fixture script is executed while another thread
-   still has it open for writing — and the rerun passed. Not a regression of the bump; the race is
-   in the test fixture (`src/crashloop.rs`) and wants an atomic write-then-rename or a serialized
-   fixture.
+1. **`telegram-notify`'s sender tests were flaky.** The pin commit's CI failed
+   `tests::alert_sender_uses_stdin_not_argv` with "Text file busy (os error 26)" and the rerun
+   passed; reproduced locally at 2/300 runs (and 11/600 across the two binaries) before it was fixed
+   — see the follow-up below.
 
 ## Host
 
-`flake.lock` re-locked to the nine new heads. The toplevel stays
-`fkr4bql4g0nd3dlc9k50ri0n9cn5wa7c-nixos-system-trantor-26.11.20261129.113c616` — no rebuild, no new
-closure path. One repository-side derivation moves: `neg.llm-proxy` (`e5a2…` → `qw34…`), because its
-`package.nix` copies the whole repository tree as `src`; same content, and it is not part of the
-system closure.
+`flake.lock` re-locked to the ten new heads. The input bumps themselves left the toplevel
+byte-identical: `fkr4bql4g0nd3dlc9k50ri0n9cn5wa7c-nixos-system-trantor-26.11.20261129.113c616`. One
+repository-side derivation moved: `neg.llm-proxy` (`e5a2…` → `qw34…`), because its `package.nix`
+copies the whole repository tree as `src`; same content, and it is not part of the system closure.
+
+The rollout watcher then activated that tree by itself (journal 13:45): `/run/current-system` is
+`fkr4bql…`, so the extraction and the pin bumps are live.
 
 ## Gaps to fix later
 
@@ -71,7 +72,24 @@ system closure.
 1. **`pleamar-config`** is consumed as a `git+file:` input (live editing) and tracks
    `nixos-unstable` through its lock; its working tree has commits that never reached the remote, so
    it was not touched.
-1. **`aurora`'s checkout** is behind `origin/main` with two commits that never reached the remote —
-   the user's working tree, deliberately left alone.
 1. **`hyprscratch` and `nixos-sources` have no workflow.** The first is a fork whose build wants a
    compositor; the second is a release-only repository.
+1. **`aurora`'s `fuzz` job fails to link on the self-hosted runner** (`collect2: ld returned 127`)
+   while every other job passes. It failed on a code-neutral `[nix]` commit and the same job passed
+   the day before, so it is runner/toolchain drift, not the branch; it needs a session with the
+   runner's rustup state in hand.
+
+## Follow-up (later the same day)
+
+- **The flaky sender spawn is fixed** (`telegram-notify` `09469dc`). Root cause: `exec` answers
+  `ETXTBSY` when the fixture script is open for writing somewhere — one thread writes it, another
+  forks a child, and the child keeps the inherited write descriptor until its own exec finishes. The
+  condition is transient, so one helper retries it with a short backoff and leaves every other error
+  alone; it covers all four spawn sites (`crashloop` and `zfs-watch` senders, the shared sender used
+  by the reminder tests, and the curl post). 600 stress runs at 32 threads: 0 failures, against 2
+  and 11 before. The host re-locked to `09469dc`, which rebuilds the package, so the next toplevel
+  is `bk6p061slmkcmn034zddf7k5r67vydqh`.
+- **`aurora`'s checkout was rebased and pushed.** The two local commits
+  (`[player] Make the artist a facet link`, `[ui] Keep links lit when row hover is off`) sat on the
+  pre-extension `origin/main`; rebasing onto `a9f9fe66` was clean, `cargo check` in the devShell
+  compiles the workspace, and the branch is now `abdc4253` on the remote.
