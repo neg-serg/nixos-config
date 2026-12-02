@@ -1,8 +1,7 @@
-# Ignore lock files from search (rg, fd).
-# NB: no bare `lazy-lock.json` / `package-lock.json` here — those ARE tracked
-# (files/gui/vicinae-extensions/*/package-lock.json)
-# and a basename pattern hides them from rg/fd (audit 2026-09-15). Keep only
-# patterns with no tracked matches.
+# Ignore lock files from search (rg, fd). Keep only patterns with no tracked
+# matches: a basename pattern hides tracked files from rg/fd as well (audit
+# 2026-09-15, when package-lock.json was tracked under the Vicinae extensions;
+# those now live in github:neg-serg/vicinae-extensions).
 yarn.lock
 pnpm-lock.yaml
 

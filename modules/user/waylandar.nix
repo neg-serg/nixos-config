@@ -1,5 +1,5 @@
 # Waylandar — standalone Wayland calendar widget + dashboard (Quickshell + Python).
-# The package lives in packages/waylandar; the system only installs an on-demand
+# The package is neg-pkgs' (`waylandar`); the system only installs an on-demand
 # launcher so the Quickshell/python closure does not enter system-path.
 {
   pkgs,

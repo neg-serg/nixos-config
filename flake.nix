@@ -158,6 +158,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # The Vicinae extensions that have no subject repository of their own:
+    # hyprwhspr dictation control and the wallhaven browser. The repository owns
+    # the sources and a recipe per extension; the host builds both against this
+    # package set and keeps the `pkgs.hyprwhspr` / `pkgs.wallhaven` names.
+    vicinae-extensions = {
+      url = "github:neg-serg/vicinae-extensions";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     lusty = {
       url = "github:neg-serg/lusty";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -168,6 +177,9 @@
       inputs.wl.follows = "wl";
       inputs.rsmetrx.follows = "rsmetrx";
       inputs.rust-pkgs.follows = "rust-pkgs";
+      # waylandar's recipe reads `inputs.waylandar` as its source; following
+      # here keeps one source pin and the same derivation the host built before.
+      inputs.waylandar.follows = "waylandar";
     };
     # aurora — the player, its headphone-catalogue CLI and its plugins
     aurora = {

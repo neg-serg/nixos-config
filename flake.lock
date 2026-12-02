@@ -1032,16 +1032,19 @@
         "skwd-daemon": "skwd-daemon",
         "sqlit": "sqlit",
         "talktype": "talktype",
+        "waylandar": [
+          "waylandar"
+        ],
         "wl": [
           "wl"
         ]
       },
       "locked": {
-        "lastModified": 1796118421,
-        "narHash": "sha256-eVQM18fjR+Ovwr2BeIgWveNqrA/7j99WtWM1gdUFFy0=",
+        "lastModified": 1796218244,
+        "narHash": "sha256-+6URfUmyeqSMOtqahy4y4Wf1xEJBvIVPOCtBviycT9Y=",
         "owner": "neg-serg",
         "repo": "nixos-pkgs",
-        "rev": "af35193a783619f20ea214a007c405dcbe8d957f",
+        "rev": "602f7cc4b774ccede0b372f894e0ebdd75755128",
         "type": "github"
       },
       "original": {
@@ -1579,6 +1582,7 @@
         "telegram-notify": "telegram-notify",
         "tgchat-rs": "tgchat-rs",
         "tint": "tint",
+        "vicinae-extensions": "vicinae-extensions",
         "waylandar": "waylandar",
         "wl": "wl"
       }
@@ -2093,6 +2097,26 @@
       "original": {
         "owner": "numtide",
         "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "vicinae-extensions": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796218854,
+        "narHash": "sha256-KoEGvZcAAk44ZB+Lk6YnIrhvblLXHR6Cdj/8r9UaW2s=",
+        "owner": "neg-serg",
+        "repo": "vicinae-extensions",
+        "rev": "70555665d51c333c4bfdb87fc70d352eb6044d14",
+        "type": "github"
+      },
+      "original": {
+        "owner": "neg-serg",
+        "repo": "vicinae-extensions",
         "type": "github"
       }
     },
