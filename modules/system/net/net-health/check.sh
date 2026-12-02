@@ -26,7 +26,7 @@ rec() {
 
 # push to ntfy; a failing push is not a failure of the check itself
 push() { # $1 = priority, $2 = message
-  [ "$NTFY" = "1" ] || return 0
+  [ "$NTFY" = "true" ] || return 0
   $CURL -sS -m 5 -X POST -H "Title: net-health" -H "Priority: $1" -d "$2" "$NTFY_URL" > /dev/null 2>&1 || true
 }
 
