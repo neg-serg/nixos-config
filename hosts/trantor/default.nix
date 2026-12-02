@@ -228,6 +228,14 @@
     description = "Sergey Miroshnichenko"; # GECOS/real name: who/finger/lock screens
   };
 
+  # Authorize the existing local key for sudo only, without also granting it
+  # SSH login access. The /etc file points into the root-owned Nix store.
+  security.pam.sshAgentAuth.authorizedKeysFiles = [ "/etc/ssh/sudo_authorized_keys.d/%u" ];
+  environment.etc."ssh/sudo_authorized_keys.d/neg" = {
+    source = ./sudo-authorized-keys.pub;
+    mode = "0444";
+  };
+
   # Host-specific feature toggles
   features.dev.ai.herdr.enable = true; # Herdr — agent runtime: workspaces/panes for dsh sessions, state sidebar
   features.dev.pkgs.joern = false; # Joern (2.9 GB JVM stack) off: not used on this host
