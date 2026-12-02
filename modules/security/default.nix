@@ -66,6 +66,10 @@ in
       enable = true;
     };
     pam = {
+      # Let sudo accept a signature from an already-loaded SSH agent before
+      # falling back to the password. The default key file is the root-owned
+      # /etc/ssh/authorized_keys.d/%u; the sudo service opts in via nixpkgs.
+      sshAgentAuth.enable = true;
       loginLimits = [
         (loginLimit "*" "nofile" "soft" "65536")
         (loginLimit "*" "nofile" "hard" "1048576")
