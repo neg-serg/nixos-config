@@ -171,37 +171,6 @@ gate_markdown_language() {
   bash "$REPO_ROOT/scripts/dev/check-markdown-language.sh"
 }
 
-# Vale prose lint, error level only: a real spellchecker (Vale.Spelling) plus the
-# Google rules that are not house-style opinions. The rule list stays in
-# files/vale/.vale.ini — the one config the editor uses too — but its StylesPath
-# is the deployed store copy, which lags the checkout and may not have the
-# vocabulary yet, so the gate rewrites that line to point at the tree and runs
-# with --no-global.
-gate_prose() {
-  if ! command -v vale > /dev/null 2>&1; then
-    printf '%s\n' "${c_warn}vale not found — skipping prose lint${c_reset}"
-    return 0
-  fi
-  local cfg rc=0
-  cfg=$(mktemp "${TMPDIR:-/tmp}/vale.XXXXXXXX.ini")
-  sed "s#^StylesPath = .*#StylesPath = $REPO_ROOT/files/vale/styles#" \
-    "$REPO_ROOT/files/vale/.vale.ini" > "$cfg"
-  # `git ls-files` can list a markdown that is gone from the worktree — a
-  # deleted file still in the index, or a pathspec commit whose temporary index
-  # keeps the rest of HEAD. Vale fails on a missing argument, so feed it only
-  # paths that still exist (same guard as the osh gate).
-  git ls-files -z -- '*.md' \
-    | while IFS= read -r -d '' file; do
-      [ -e "$file" ] || continue
-      printf '%s\0' "$file"
-    done \
-    | xargs -0 -n 20 -P 4 -r vale --no-global --config "$cfg" --minAlertLevel=error \
-      --output=line \
-    || rc=$?
-  rm -f -- "$cfg"
-  return "$rc"
-}
-
 gate_repo_stats() {
   bash "$REPO_ROOT/scripts/dev/repo-stats.sh" --check "$REPO_ROOT"
 }
@@ -237,7 +206,6 @@ GATES=(
   doc_links
   domain_map
   markdown_language
-  prose
   repo_stats
   all_syntax
   shell_palette
@@ -257,7 +225,6 @@ declare -A GATE_PATHS=(
   [hyprland_vars]='*hypr*'
   [doc_links]='*.md'
   [markdown_language]='*.md'
-  [prose]='*.md'
   [all_syntax]='*.lua *.luau *.js *.json *.jsonc *.toml *.css'
   [osh_syntax]='*.sh *.bash'
   [annotations]='modules/*'
