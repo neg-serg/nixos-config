@@ -71,10 +71,10 @@ Guidelines
   sit in `files/gui/vicinae-extensions/` and the host only keeps the symlink and the preferences. Do
   not add the daemon or its extension back into this tree.
 - `lazytail` (the terminal log viewer) is the neg-serg fork of `raaymax/lazytail`; the fork owns the
-  recipe (`package.nix`) and a flake, and `packages/overlay.nix` calls
-  `final.callPackage (inputs.lazytail + "/package.nix")` while keeping the top-level `lazytail` name
-  and the `rustSlim` wrap. A source bump is a commit in that fork and a re-lock here
-  (`just bump-own` covers it); do not add the recipe back into this tree.
+  recipe (`package.nix`) and a flake (live checkout `~/src/nix/lazytail`), and
+  `packages/overlay.nix` calls `final.callPackage (inputs.lazytail + "/package.nix")` while keeping
+  the top-level `lazytail` name and the `rustSlim` wrap. A source bump is a commit in that fork and
+  a re-lock here (`just bump-own` covers it); do not add the recipe back into this tree.
 - The music-AI payload libraries (`music_embed`, `music_tags`, `music_mtg`, `music_describe`,
   `moss_music`) live in `github:neg-serg/music-ai-libs` (live checkout `~/src/nix/music-ai-libs`)
   with their stdlib suite. The launchers, the venv paths, the model directories and the rendered
