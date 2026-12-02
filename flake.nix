@@ -140,9 +140,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # wl — the Vulkan wallpaper daemon. Its recipe (`package.nix`) and the
+    # Vicinae extension that drives it (`vicinae/`) live in
+    # github:neg-serg/wl; the host builds both against this package set and
+    # keeps the `pkgs.wl` / `pkgs.wl-switcher` names.
     wl = {
       url = "github:neg-serg/wl";
-      flake = false;
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     lusty = {

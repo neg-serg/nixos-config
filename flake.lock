@@ -2097,13 +2097,17 @@
       }
     },
     "wl": {
-      "flake": false,
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
       "locked": {
-        "lastModified": 1795967961,
-        "narHash": "sha256-Yh14AokF7W0vI//5HPD1kFtHw3cPLIVAtK1GuiMlskI=",
+        "lastModified": 1796215250,
+        "narHash": "sha256-+cfNoc7COgFUrhK6cEjI74EoXBFZInsc9Vhy0AfKIbM=",
         "owner": "neg-serg",
         "repo": "wl",
-        "rev": "dc23265657b40546e7bf22232540e0c1b1e74f8a",
+        "rev": "f8315e99f0b52d7342dbba4a95048959f41b31aa",
         "type": "github"
       },
       "original": {

@@ -42,8 +42,11 @@ in
   # packages/hyprqt6engine). Qt6 platform theme + widget style for Hyprland;
   # the session selects it via QT_QPA_PLATFORMTHEME=hyprqt6engine and feeds it
   # ~/.config/hypr/hyprqt6engine.conf (modules/user/nix-maid/gui/qt.nix).
-  wl = callPkg (pkg "wl") { };
-  wl-switcher = callPkg (pkg "wl-switcher") { inherit mkVicinaeExtension; };
+  # wl and its Vicinae extension: both recipes belong to github:neg-serg/wl
+  # (`package.nix`, `vicinae/package.nix`) and are built against this package
+  # set, so the `pkgs.wl` / `pkgs.wl-switcher` names stay unchanged.
+  wl = final.callPackage (inputs.wl + "/package.nix") { };
+  wl-switcher = final.callPackage (inputs.wl + "/vicinae/package.nix") { };
   wallhaven = callPkg (pkg "wallhaven") { inherit mkVicinaeExtension; };
   hyprwhspr = callPkg (pkg "hyprwhspr") { inherit mkVicinaeExtension; };
   aura = callPkg (pkg "aura") { inherit mkVicinaeExtension; }; # the emotion/CBT diary: record a note from the launcher

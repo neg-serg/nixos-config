@@ -62,6 +62,13 @@ Guidelines
   `~/src/nix/nightjob`) with its wrapper PATH and its stdlib test suite; `packages/overlay.nix`
   calls `final.callPackage (inputs.nightjob + "/package.nix")` for `pkgs.neg.nightjob`, and
   `modules/dev/rocm.nix` only installs it. Do not add the script back under `modules/dev/`.
+- `wl` (the Vulkan wallpaper daemon) and its Vicinae extension are not packaged here either: the
+  recipe (`package.nix`) and the extension (`vicinae/`) live in `github:neg-serg/wl` (live checkout
+  `~/src/nix/wl`). `packages/overlays/gui.nix` calls
+  `final.callPackage (inputs.wl + "/package.nix")` and `... + "/vicinae/package.nix"` against this
+  package set, which keeps the `pkgs.wl` / `pkgs.wl-switcher` names; the extension sources used to
+  sit in `files/gui/vicinae-extensions/` and the host only keeps the symlink and the preferences. Do
+  not add the daemon or its extension back into this tree.
 - The music-AI payload libraries (`music_embed`, `music_tags`, `music_mtg`, `music_describe`,
   `moss_music`) live in `github:neg-serg/music-ai-libs` (live checkout `~/src/nix/music-ai-libs`)
   with their stdlib suite. The launchers, the venv paths, the model directories and the rendered
