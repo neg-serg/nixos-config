@@ -74,10 +74,6 @@ The rollout watcher then activated that tree by itself (journal 13:45): `/run/cu
    it was not touched.
 1. **`hyprscratch` and `nixos-sources` have no workflow.** The first is a fork whose build wants a
    compositor; the second is a release-only repository.
-1. **`aurora`'s `fuzz` job fails to link on the self-hosted runner** (`collect2: ld returned 127`)
-   while every other job passes. It failed on a code-neutral `[nix]` commit and the same job passed
-   the day before, so it is runner/toolchain drift, not the branch; it needs a session with the
-   runner's rustup state in hand.
 
 ## Follow-up (later the same day)
 
@@ -91,5 +87,19 @@ The rollout watcher then activated that tree by itself (journal 13:45): `/run/cu
   is `bk6p061slmkcmn034zddf7k5r67vydqh`.
 - **`aurora`'s checkout was rebased and pushed.** The two local commits
   (`[player] Make the artist a facet link`, `[ui] Keep links lit when row hover is off`) sat on the
-  pre-extension `origin/main`; rebasing onto `a9f9fe66` was clean, `cargo check` in the devShell
-  compiles the workspace, and the branch is now `abdc4253` on the remote.
+  pre-extension `origin/main`; rebasing onto `a9f9fe66` was clean and the branch went out as
+  `abdc4253`.
+- **The rustup linker was broken, and that was the real cause of the red CI.** Every
+  `~/.rustup/toolchains/*/.../gcc-ld/ld.lld` is a script that execs
+  `/nix/store/<rustup>/nix-support/ld-wrapper.sh` with the store path of the rustup that *installed*
+  the toolchain. Today's switch changed that path and garbage collection removed the old one, so
+  every rustup build died with `ld returned 127` while cargo said only "linking with `cc` failed":
+  aurora's fuzz, Android and build-gate jobs, and the pre-commit gate here.
+  `scripts/dev/repair-rustup-linker.sh` (`just repair-rustup-linker`) rewrites the wrappers to
+  resolve the live rustup at run time; after it, a trivial `rustc` build and both toolchains link
+  again, and aurora's Android and fuzz jobs went green on the next run.
+- **`aurora`'s build gate skips the scene harvest without a display** (`381293c6`). The runner has
+  the daemon and the GPU but no compositor connection, and the scenes died with "neither
+  WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY is set" — a failure for a check that could not run.
+  The harvest now exits 3 like it does without a GPU, so the gate says "skipped"; the socket is what
+  is checked, so a stale `WAYLAND_DISPLAY` after a session restart is covered too.
