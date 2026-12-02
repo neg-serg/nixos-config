@@ -132,16 +132,64 @@
         exit 1
       fi
 
+      controller="$sysfs_root/bus/pci/devices/0000:7c:00.4"
+      controller_name=''${controller##*/}
+      driver="$sysfs_root/bus/pci/drivers/xhci_hcd"
+
+      backoff() {
+        printf '%s\n' "$(( $(date +%s) + 900 ))" > "$retry_file"
+        echo "genlc-usb-recovery: $1; backing off for 15 minutes" >&2
+        exit 1
+      }
+
+      reset_controller() {
+        if [[ ! -w "$controller/reset" || ! -w "$controller/reset_method" || ! -w "$driver/unbind" || ! -w "$driver/bind" ]]; then
+          echo "genlc-usb-recovery: xHCI reset controls are unavailable" >&2
+          return 1
+        fi
+
+        echo "genlc-usb-recovery: resetting $controller_name after port I/O failed"
+        if ! printf '%s\n' "$controller_name" > "$driver/unbind"; then
+          echo "genlc-usb-recovery: failed to unbind the xHCI controller" >&2
+          return 1
+        fi
+
+        # This function offers PM reset only. Pin that method so a future kernel
+        # cannot silently widen this recovery to a bus reset affecting siblings.
+        if ! printf 'pm\n' > "$controller/reset_method" || ! printf '1\n' > "$controller/reset"; then
+          echo "genlc-usb-recovery: failed to reset the xHCI controller" >&2
+          printf '%s\n' "$controller_name" > "$driver/bind" 2>/dev/null || true
+          return 1
+        fi
+        if ! printf '%s\n' "$controller_name" > "$driver/bind"; then
+          echo "genlc-usb-recovery: failed to rebind the xHCI controller" >&2
+          return 1
+        fi
+
+        sleep 8
+        adapter_present
+      }
+
       for attempt in 1 2 3; do
         echo "genlc-usb-recovery: power-cycling ''${ports[0]} (attempt $attempt/3)"
-        if ! printf '1\n' > "$disable"; then
-          echo "genlc-usb-recovery: failed to disable the GLM port" >&2
-          exit 1
-        fi
+        # A dead xHCI controller can reject the disable write with ENODEV after
+        # the kernel has already marked the port disabled. Never exit on that
+        # error before writing 0: doing so keeps the adapter off after the
+        # controller recovers and every later timer run repeats the same failure.
+        disable_status=0
+        printf '1\n' > "$disable" || disable_status=$?
         sleep 2
         if ! printf '0\n' > "$disable"; then
           echo "genlc-usb-recovery: failed to re-enable the GLM port" >&2
-          exit 1
+          if reset_controller; then
+            rm -f "$retry_file"
+            echo "genlc-usb-recovery: GLM adapter is back after the xHCI reset"
+            exit 0
+          fi
+          backoff "xHCI reset did not restore the adapter"
+        fi
+        if (( disable_status != 0 )); then
+          echo "genlc-usb-recovery: disable write failed; port re-enabled, retrying discovery" >&2
         fi
         sleep 8
         if adapter_present; then
@@ -151,9 +199,7 @@
         fi
       done
 
-      printf '%s\n' "$(( $(date +%s) + 900 ))" > "$retry_file"
-      echo "genlc-usb-recovery: adapter is still absent; backing off for 15 minutes" >&2
-      exit 1
+      backoff "adapter is still absent"
     '';
   };
 
