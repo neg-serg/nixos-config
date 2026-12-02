@@ -33,6 +33,10 @@ Guidelines
   stdlib behavior/portability suite and Nix wrapper. `packages/overlay.nix` keeps the
   `pkgs.neg.rag-search` name, and nix-maid links it as `~/.local/bin/rag-search`. The host keeps the
   reranker service, model/port environment and Telegram units; do not copy the Python payload back.
+- `kitty-font-zoom` lives in `github:neg-serg/kitty-font-zoom` (live checkout
+  `~/src/nix/kitty-font-zoom`) with the watcher, focused Rust CLI and offline tests. The host keeps
+  the live watcher link and key/mouse bindings, uses `pkgs.neg.kitty-font-zoom` for the command, and
+  removes the old multicall copy from rust-pkgs; do not copy either source back into this tree.
 - The custom Iosevka builds and their private build plan live in `github:neg-serg/nixos-pkgs` (live
   checkout `~/src/nix/nixos-pkgs`), exposed as `pkgs.neg.iosevka-neg.<variant>`. Do not restore a
   separate `iosevka-neg` flake input or module argument.
@@ -101,7 +105,7 @@ Guidelines
   flake package uses `pkgs pkgs`; their different derivations are intentional, not duplication to
   unify. Do not move the wrapper into a later overlay or copy the source pin back into this tree.
 - The complete ported Hyprland plugin set lives in `github:neg-serg/nixos-pkgs` under
-  `packages/hyprland-plugins/`, including the five plugin patches and standalone package outputs.
+  `packages/hyprland-plugins/`, including its four plugin patches and standalone package outputs.
   `modules/user/nix-maid/hyprland/overlay.nix` calls its `overlay.nix` with the original
   `final prev`; this preserves the compositor ABI and every plugin `drvPath`. Compositor/Aquamarine
   crash patches, setup units, Lua and host policy deliberately remain in this tree. Keep plugin

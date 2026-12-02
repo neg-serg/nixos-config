@@ -134,7 +134,10 @@ in
       # work under the ru layout without duplicate mappings.
       ".config/kitty/key.conf".source = "${kittyConfLive}/key.conf";
       ".config/kitty/font.conf".source = "${kittyConfLive}/font.conf";
-      ".config/kitty/font_zoom.py".source = "${kittyConfLive}/font_zoom.py";
+      # Keep the watcher live-linked to its standalone checkout, not a store
+      # snapshot, so an edit lands on the next Kitty config reload.
+      ".config/kitty/font_zoom.py".source =
+        "${config.lib.neg.homeDir}/src/nix/kitty-font-zoom/font_zoom.py";
 
       ".config/kitty/kitty.conf".source = "${kittyConfLive}/kitty.conf";
       ".config/kitty/mouse.conf".source = "${kittyConfLive}/mouse.conf";

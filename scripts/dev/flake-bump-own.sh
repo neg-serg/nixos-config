@@ -100,6 +100,7 @@ inputs=(
   dsh-plugins
   genlc
   hyprscratch
+  kitty-font-zoom
   llm-proxy
   lusty
   lazytail

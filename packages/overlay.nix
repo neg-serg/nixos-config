@@ -161,6 +161,9 @@ slimChunks
           # Local vector search over the notes; its repository owns the CLI,
           # offline tests and the absolute-interpreter Python wrapper.
           rag-search = final.callPackage (inputs.rag-search + "/package.nix") { };
+          # Focused Kitty font-zoom control CLI; the watcher stays a live-linked
+          # checkout, while this repository owns the single-command Rust crate.
+          kitty-font-zoom = final.callPackage (inputs.kitty-font-zoom + "/package.nix") { };
           # Unattended GPU jobs (VRAM preflight, systemd runner, report), owned by
           # github:neg-serg/nightjob; the wrapper PATH is the repository's, so the
           # session's hyprctl/llmctl stay behind it.

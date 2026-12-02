@@ -27,8 +27,8 @@
 #   (`efb50993780079460b0cbed1363e2166a2de1d9f`). hy3's `PLUGIN_INIT` compares an API hash and refuses
 #   to load on a mismatch, so plugin and compositor must come from one nixpkgs rev.
 # - `modules/user/nix-maid/hyprland/overlay.nix` (consolidated from the former
-#   `modules/nix/hyprland.nix`, now removed) only *adds* what nixpkgs does not carry and patches
-#   `hypr-dynamic-cursors`; it deliberately does not override hy3. Everything is gated behind
+#   `modules/nix/hyprland.nix`, now removed) only *adds* what nixpkgs does not carry; it deliberately
+#   does not override hy3. Everything is gated behind
 #   `features.gui.enable` so headless hosts skip the `pkgs.hyprland` evaluation.
 # - `pkgs.xdg-desktop-portal-hyprland` is plain nixpkgs (>= 1.4.1, event-loop hangup fix); the 1.4.0
 #   pin (rev `08d99f72`, ~160% CPU busy spin) was dropped with the input on 2026-09-29.
@@ -56,17 +56,17 @@
 #   `hyprland.lua`, the plugin settings files, `hypridle.conf`) and `services.nix`
 #   (systemd user services + the Hyprland-related package set). The generated helpers are added to
 #   `environment.systemPackages`.
-# - The start hook in `hyprland.lua` execs every helper; `hyprcapture-setup` and
-#   `hyprdynamiccursors-setup` additionally run as user units on `hyprland-session.target`, because
-#   their loads must not race the config parse or the login transition.
+# - The start hook in `hyprland.lua` execs every helper; `hyprcapture-setup`
+#   additionally runs as a user unit on `hyprland-session.target`, because its
+#   load must not race the config parse or the login transition.
 #
 # ## Updating Hyprland + plugins
 #
 # 1. Bump nixpkgs (`nix flake lock --update-input nixpkgs`) — the compositor and the nixpkgs-built
 #    plugins move together.
 # 1. Third-party plugins pinned in `overlay.nix` (hyprexpo, GloView, Hymission, HyprWindowShade,
-#    hyprwinwrap) and `hypr-dynamic-cursors` carry revs or patches pinned to a Hyprland commit; bump
-#    them with the compositor and re-check the patch headers.
+#    hyprwinwrap) carry revs or patches pinned to a Hyprland commit; bump them with the compositor
+#    and re-check the patch headers.
 # 1. Rebuild with `sudo nixos-rebuild switch --flake /etc/nixos#<host>` (or the agent-switch flow).
 # 1. A compositor reload keeps loaded plugins but resets their runtime config; re-run the affected
 #    `*-setup` helper. hy3 itself needs nothing beyond the load.
@@ -281,49 +281,6 @@
 #   background window matching" error. On the unpatched build the same sequence left the window
 #   untouched and `focus` failed: the eval-pushed spec never reached `gMergedSpecs`.
 #
-# ### hypr-dynamic-cursors (cursor stretch)
-#
-# - **Build**: `modules/user/nix-maid/hyprland/overlay.nix` — the plugin comes from nixpkgs
-#   (`hyprlandPlugins."hypr-dynamic-cursors"`, `0-unstable-2026-07-21`), so the overlay only adds a
-#   patch instead of re-pinning a rev.
-# - **Load + configure**: the `hyprdynamiccursors-setup` helper `hyprctl plugin load`s
-#   `libhypr-dynamic-cursors.so` and pushes `files/gui/hypr/hyprdynamiccursors.lua` through
-#   `hyprctl eval` (the same load-then-push pattern as hyprexpo). The file sets
-#   `plugin.dynamic_cursors.mode = "stretch"` (the Lua spelling the plugin README documents; the raw
-#   config section is `plugin:dynamic-cursors`). The keys only exist after the plugin registered them,
-#   so the config cannot live in `hyprland.lua` as static config.
-# - **Login activation**: on a normal greetd login nothing re-parses `hyprland.lua` after the password
-#   (`hypr-start` restarts units, it does not reload), so the `hl.exec_cmd` in the session branch —
-#   and with it the helper — never ran: the plugin stayed unloaded and stretch never applied (observed
-#   2026-10-15). The `hyprdynamiccursors` user unit now runs the helper with
-#   `hyprland-session.target`, the way the glass plugin is loaded by its unit, so the login screen still
-#   keeps the stock cursor; the `hl.exec_cmd` path remains for a hand-started compositor. The helper
-#   is idempotent (it skips an already-loaded plugin and re-pushes the settings), logs every run to
-#   `$XDG_RUNTIME_DIR/hyprdynamiccursors-setup.log` and polls `hyprctl plugin list` for up to ~5 s,
-#   because a load issued while the compositor is still busy with the login transition does not stick.
-# - **Reload persistence**: a reload keeps the loaded plugin but re-registers its defaults, so the
-#   runtime push from the helper is lost and the mode falls back to `tilt` (observed 2026-10-15 after
-#   `hyprctl reload`). The guarded `hl.config` block at the top of `hyprland.lua` re-applies the
-#   stretch settings on every parse — it is skipped on the first parse, when the plugin is not loaded
-#   yet, so the login screen keeps the stock cursor. Keep its values in sync with
-#   `files/gui/hypr/hyprdynamiccursors.lua`.
-# - **Patch** (`hypr-dynamic-cursors-hyprland-056-signature.patch`): the pinned rev predates Hyprland
-#   0.56.2, where `CPointerManager::renderSoftwareCursorsFor` gained a `screencopy` bool before
-#   `forceRender`. The plugin's hardcoded mangled signature still described the one-bool form, so the
-#   load-time check aborted with "unexpected function signature" (surfaced by `hyprctl plugin load` as
-#   `plugin crashed/threw in main: std::exception`); the hook handler and the original-call typedef
-#   forwarded one bool too few as well. The patch updates the typedef, the handler parameters and the
-#   signature string to the 0.56.2 arity. Bump the patch together with the rev; the override can go
-#   once nixpkgs carries a rev pinned to 0.56.2.
-# - **Shake magnification is off**: shake-to-find (`src/other/Shake.cpp`, the KDE-style detector that
-#   compares total travel against the bounding-box diagonal over a one-second window) fires on fast
-#   circling (trail/diagonal above `shake:threshold` while the diagonal exceeds 100 px) and magnifies
-#   the cursor from `shake:base` (4×) upward — that read as "the cursor gets bigger when I spin it",
-#   so `shake.enabled = false` in both config copies. The `stretch` mode itself stays.
-# - **Usage**: `stretch` is one of the simulation modes (`tilt`, `rotate`, `stretch`, `none`). After a
-#   successful load, `hyprctl getoption plugin:dynamic-cursors:mode` prints `str: stretch` and
-#   `plugin:dynamic-cursors:shake:enabled` prints `bool: false`.
-#
 # ### HyprCapture (screenshots and screen recording)
 #
 # - **Build**: `modules/user/nix-maid/hyprland/overlay.nix` — the plugin ships its own Nix recipe
@@ -343,7 +300,7 @@
 #   that file is still being parsed would re-enter the config parser mid-file. The binds in
 #   `hyprland.lua` are lazy functions, so they resolve `hl.plugin.hyprcapture` at press time. The
 #   helper is idempotent, logs to `$XDG_RUNTIME_DIR/hyprcapture-setup.log` and polls
-#   `hyprctl plugin list` for up to ~5 s — the hyprdynamiccursors pattern, because a load issued while
+#   `hyprctl plugin list` for up to ~5 s — the same retry pattern as the other setup helpers, because a load issued while
 #   the compositor is still busy with the login transition does not stick.
 # - **Reload persistence**: a reload keeps the loaded plugin but re-registers its defaults, so the
 #   runtime push is lost; the guarded `hl.config` block at the top of `hyprland.lua` re-applies the
@@ -520,8 +477,8 @@ let
   # load issued while the compositor is still busy (the config reload after
   # greetd, or a manual `hyprctl reload`) does not always stick, so the helpers
   # re-check `hyprctl plugin list` instead of trusting the first load. One knob on
-  # purpose — hy3, hymission, hyprcapture and hyprdynamiccursors observed the same
-  # ~5 s window, and widening it must not mean editing four scripts.
+  # purpose — hy3, hymission and hyprcapture observed the same ~5 s window,
+  # and widening it must not mean editing their scripts.
   pluginLoadAttempts = 20;
   pluginLoadDelay = "0.25";
 
@@ -545,7 +502,7 @@ let
   # updateWorkspaceLayouts). Idempotent, logs every run and polls
   # `hyprctl plugin list` for up to ~5 s: a load issued while the compositor is
   # still busy with the login transition does not always stick (the
-  # hyprcapture/hyprdynamiccursors lesson). Re-runnable in a live session
+  # hyprcapture/hymission lesson). Re-runnable in a live session
   # (`hy3-setup`), which is also how the layout can be re-selected without a
   # relogin.
   hy3Setup = pkgs.writeShellScriptBin "hy3-setup" ''
@@ -818,7 +775,7 @@ let
   '';
 
   # Hymission (Mission-Control overview): load-then-push like hyprexpo/gloview,
-  # plus the load retry hyprdynamiccursors needs. Its PLUGIN_INIT registers the
+  # plus the load retry used by the other setup helpers. Its PLUGIN_INIT registers the
   # plugin.hymission.* config keys, the Lua factories
   # (hl.plugin.hymission.toggle/open/close/stage_*/gesture) and asks for a
   # config reload, so none of that exists while hyprland.lua is parsed:
@@ -838,7 +795,7 @@ let
       "$hyprctl_bin" plugin list 2>/dev/null | grep -q "^Plugin hymission "
     }
 
-    # ~5 s budget: the login-transition race hyprdynamiccursors hits too — a
+    # ~5 s budget: the login-transition race the other setup helpers also handle — a
     # load issued while the compositor is still settling does not stick.
     for _ in $(seq 1 ${toString pluginLoadAttempts}); do
       loaded && break
@@ -926,7 +883,7 @@ let
       exit 0
     fi
 
-    # ~5 s budget, the hyprdynamiccursors pattern: a load issued while the
+    # ~5 s budget, the same retry pattern as the other setup helpers: a load issued while the
     # compositor is still busy with the login transition does not stick, so
     # retry until `hyprctl plugin list` really reports the plugin.
     for _ in $(seq 1 ${toString pluginLoadAttempts}); do
@@ -951,73 +908,6 @@ let
     printf '%s\n' "$current" > "$stamp"
   '';
 
-  # HyprDynamicCursors (cursor stretch): same load-then-push pattern as
-  # hyprexpo. Its config keys (plugin.dynamic_cursors.*) only exist
-  # once the .so is loaded, so files/gui/hypr/hyprdynamiccursors.lua is pushed
-  # with hyprctl eval. Re-runnable in a live session
-  # (`hyprdynamiccursors-setup`).
-  #
-  # The session branch fires this while the login-phase config reload is still
-  # settling, and a plugin load issued in that window does not stick: on
-  # 2026-10-15 both login and a manual `hyprctl reload` left the plugin
-  # unloaded, while a manual run right after worked. exec_cmd discards both
-  # streams, so the failure was silent — log every run and poll until the
-  # plugin really reports as loaded instead of trusting the first load.
-  hyprdynamiccursorsLua = pkgs.writeText "hyprdynamiccursors.lua" (
-    builtins.readFile (config.lib.neg.path "files/gui/hypr/hyprdynamiccursors.lua")
-  );
-  hyprdynamiccursorsSetup = pkgs.writeShellScriptBin "hyprdynamiccursors-setup" ''
-    hyprctl_bin=${lib.getExe' pkgs.hyprland "hyprctl"}
-    plugin=${pkgs.hyprlandPlugins."hypr-dynamic-cursors"}/lib/libhypr-dynamic-cursors.so
-    settingsFile=${hyprdynamiccursorsLua}
-    stamp="''${XDG_RUNTIME_DIR:-/tmp}/hyprdynamiccursors-setup.stamp"
-
-    exec >> "''${XDG_RUNTIME_DIR:-/tmp}/hyprdynamiccursors-setup.log" 2>&1
-    echo "--- $(date '+%F %T') hyprdynamiccursors-setup"
-
-    # hypr-dynamic-cursors is stubbed on Hyprland 0.57 (upstream SIGSEGV #170
-    # in tilt/stretch/shake, and the effect is off in the config), so the
-    # package is an empty directory and there is no .so to load. Skip cleanly:
-    # polling for a plugin that cannot appear only fails the unit every
-    # session and spams hyprctl with a load error.
-    if [ ! -e "$plugin" ]; then
-      echo "not ported to this Hyprland, skipping"
-      exit 0
-    fi
-
-    loaded() {
-      "$hyprctl_bin" plugin list 2>/dev/null | grep -q "^Plugin dynamic-cursors "
-    }
-
-    # Same unchanged-activation no-op as hyprcapture-setup: if the plugin is
-    # loaded and neither it nor the settings file changed, do not re-push the
-    # config (a redraw) on every switch. A compositor restart or an edited
-    # settings file still forces a full run.
-    current="$plugin:$settingsFile"
-    if loaded && [ "$(cat "$stamp" 2>/dev/null || true)" = "$current" ]; then
-      echo "unchanged, skipping"
-      exit 0
-    fi
-
-    # ~5 s budget: enough for the reload to settle and for a load that gets
-    # wiped by the reload finalization to be retried.
-    for _ in $(seq 1 ${toString pluginLoadAttempts}); do
-      loaded && break
-      "$hyprctl_bin" plugin load "$plugin" || true
-      sleep ${pluginLoadDelay}
-    done
-
-    if ! loaded; then
-      echo "plugin never reported as loaded"
-      exit 1
-    fi
-
-    # hyprctl eval takes the code as one argument and reads a leading "--" (Lua
-    # comment) as a flag, hence the leading newline.
-    "$hyprctl_bin" eval "
-    $(cat ${hyprdynamiccursorsLua})"
-    printf '%s\n' "$current" > "$stamp"
-  '';
   # No glass plugin: 0.57 has blur materials built in (decoration:blur:variant)
   # and hyprliquid was never ported past 0.56, so nothing is loaded for glass.
   # Per-window shaders keep coming from HyprWindowShade's .so.
@@ -1028,7 +918,6 @@ let
         "@hyprexpo_setup@"
         "@hyprwindowshade_setup@"
         "@hyprwinwrap_setup@"
-        "@hyprdynamiccursors_setup@"
         "@gloview_setup@"
         "@hyprpolkitagent@"
       ]
@@ -1037,7 +926,6 @@ let
         "${hyprexpoSetup}/bin/hyprexpo-setup"
         "${hyprwindowshadeSetup}/bin/hyprwindowshade-setup"
         "${hyprwinwrapSetup}/bin/hyprwinwrap-setup"
-        "${hyprdynamiccursorsSetup}/bin/hyprdynamiccursors-setup"
         "${gloviewSetup}/bin/gloview-setup"
         "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent"
       ]
@@ -1059,7 +947,6 @@ in
           hyprexpoSetup
           hyprwindowshadeSetup
           hyprwinwrapSetup # loads the plugin and (re)applies the background-window declarations
-          hyprdynamiccursorsSetup # loads the plugin and (re)applies the cursor stretch settings
           gloviewSetup # loads the macOS-style overview plugin (dispatch: hl.plugin.gloview.toggle())
           hymissionSetup # loads the Mission-Control plugin by hand; left out of the start hook — it needs GloView's shouldRenderWindow hook
           hyprcaptureSetup # loads the plugin and (re)applies the screenshot/recording settings
@@ -1068,27 +955,8 @@ in
 
         systemd.user.targets = services.systemdTargets;
         systemd.user.services = services.systemdServices // {
-          # The greetd flow parses hyprland.lua exactly once: the login branch
-          # returns before the session branch that execs
-          # hyprdynamiccursors-setup, and nothing re-parses the config after the
-          # password (hypr-start restarts units, it does not reload), so the
-          # exec'd helper never ran on a normal login — the plugin stayed
-          # unloaded until the setup was run by hand (observed 2026-10-15).
-          # Start it with the session target instead, the way the glass plugin is
-          # loaded by its units; the helper is idempotent (it skips an
-          # already-loaded plugin and re-pushes the stretch settings).
-          hyprdynamiccursors = systemdUser.mkUserService {
-            presets = [ "oneshot" ];
-            description = "Load hypr-dynamic-cursors and push the cursor stretch settings";
-            wantedBy = [ "hyprland-session.target" ];
-            bindsTo = [ "hyprland-session.target" ];
-            after = [ "hyprland-session.target" ];
-            serviceConfig.ExecStart = "${hyprdynamiccursorsSetup}/bin/hyprdynamiccursors-setup";
-          };
-
-          # HyprCapture starts with the session target for the same reason as
-          # hyprdynamiccursors (after a greetd login nothing re-parses
-          # hyprland.lua), plus one of its own: PLUGIN_INIT reloads the config,
+          # HyprCapture starts with the session target because a greetd login
+          # never re-parses hyprland.lua, and because PLUGIN_INIT reloads the config,
           # so the load must not run while that file is being parsed. The
           # helper is idempotent and pushes the settings from
           # files/gui/hypr/hyprcapture.lua after the load.
