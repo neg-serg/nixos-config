@@ -457,6 +457,7 @@ whisperx
 wifi
 winapps
 witr
+wl
 wordcraft
 working_directory
 workstreams
