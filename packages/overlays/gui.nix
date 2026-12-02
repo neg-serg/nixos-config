@@ -49,7 +49,10 @@ in
   wl-switcher = final.callPackage (inputs.wl + "/vicinae/package.nix") { };
   wallhaven = callPkg (pkg "wallhaven") { inherit mkVicinaeExtension; };
   hyprwhspr = callPkg (pkg "hyprwhspr") { inherit mkVicinaeExtension; };
-  aura = callPkg (pkg "aura") { inherit mkVicinaeExtension; }; # the emotion/CBT diary: record a note from the launcher
+  # The aura extension belongs to github:neg-serg/aurora (`vicinae/package.nix`),
+  # where the diary it drives lives; the host keeps the preferences and the
+  # extension symlink.
+  aura = final.callPackage (inputs.aurora + "/vicinae/package.nix") { };
 
   # ArtCraft suite: the apps are on-demand roots
   # (modules/user/nix-maid/apps/craft-apps.nix) built on first launch, so the

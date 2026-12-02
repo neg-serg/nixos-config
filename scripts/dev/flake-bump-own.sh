@@ -101,6 +101,7 @@ inputs=(
   hyprscratch
   llm-proxy
   lusty
+  lazytail
   music-ai-libs
   neg-pkgs
   nightjob

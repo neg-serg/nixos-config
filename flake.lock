@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796074041,
-        "narHash": "sha256-fw7bHvJouwqJFuW//pP54s1G6Js3ZaMz31LznCKN308=",
+        "lastModified": 1796216064,
+        "narHash": "sha256-RAQZ70b079LHG/Xb9oecjSbaZY0Q3TSdnArteyUEo20=",
         "ref": "refs/heads/main",
-        "rev": "ecd5f6f902b2bbd1a3510e89269ee834e0712ab4",
-        "revCount": 1788,
+        "rev": "a9f9fe66fc19189f77b2a3b7ce815c844d763c04",
+        "revCount": 1791,
         "type": "git",
         "url": "ssh://git@github.com/neg-serg/aurora"
       },
@@ -871,6 +871,26 @@
         "type": "github"
       }
     },
+    "lazytail": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796216164,
+        "narHash": "sha256-1c/xi7iEiRdpnN6g0+tMrNQq+Qnb3WMBQBqFuwhiMK4=",
+        "owner": "neg-serg",
+        "repo": "lazytail",
+        "rev": "06fd2d5b7ac9bc470fb6c4ab8d71e0ea18d83892",
+        "type": "github"
+      },
+      "original": {
+        "owner": "neg-serg",
+        "repo": "lazytail",
+        "type": "github"
+      }
+    },
     "llm-proxy": {
       "inputs": {
         "nixpkgs": [
@@ -1533,6 +1553,7 @@
         "genlc": "genlc",
         "hyprscratch": "hyprscratch",
         "import-tree": "import-tree_2",
+        "lazytail": "lazytail",
         "llm-proxy": "llm-proxy",
         "lusty": "lusty",
         "multiverse": "multiverse",

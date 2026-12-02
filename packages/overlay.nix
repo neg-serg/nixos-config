@@ -45,8 +45,8 @@ let
   # wrapper, so this tree keeps the size behaviour without a second copy.
   # The name lists are the single place that knows which packages are Rust —
   # `neg` names live under pkgs.neg, `top` names are the top-level attributes
-  # the chunk overlays define (elio/lazytail are defined below and
-  # wrapped at their definition instead).
+  # the chunk overlays define (elio is defined below and wrapped at its
+  # definition instead).
   rustSlim = inputs.rust-pkgs.lib.slim;
   # Uniform crates keep their recipe in the identically named upstream directory.
   callRustPkg = name: final.callPackage (inputs.rust-pkgs + "/${name}/package.nix") { };
@@ -61,7 +61,6 @@ let
     "hwctl"
     "hypr-focus"
     "hypr-rearrange"
-    "lazytail"
     "local-bin-audio"
     "local-bin-desktop"
     "local-bin-misc"
@@ -235,8 +234,9 @@ slimChunks
   # stack on python312, see packages/tmd-top/default.nix
 
   # lazytail: terminal log viewer (ratatui) with live filtering, follow mode and
-  # an MCP server — see packages/lazytail/default.nix
-  lazytail = rustSlim (final.callPackage ./lazytail { });
+  # an MCP server. The fork owns the recipe (github:neg-serg/lazytail); it is
+  # built against this package set and still rustSlim-wrapped here.
+  lazytail = rustSlim (final.callPackage (inputs.lazytail + "/package.nix") { });
 
   # elio: three-pane terminal file manager (places / files / preview) with inline
   # image previews, archive handling and trash — see packages/elio/default.nix

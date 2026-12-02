@@ -140,6 +140,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # lazytail — the terminal log viewer, forked for configurable key bindings,
+    # streaming pipes and global renderer presets. The fork owns the recipe and
+    # a flake; this flake calls its package.nix against this package set and
+    # keeps the top-level `lazytail` name and the rustSlim wrap.
+    lazytail = {
+      url = "github:neg-serg/lazytail";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # wl — the Vulkan wallpaper daemon. Its recipe (`package.nix`) and the
     # Vicinae extension that drives it (`vicinae/`) live in
     # github:neg-serg/wl; the host builds both against this package set and
