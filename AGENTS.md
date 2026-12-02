@@ -101,7 +101,7 @@ Project Structure
 - Neovim config is `github:neg-serg/nvim-config` at `~/src/nix/nvim-config`, linked live into
   `~/.config/nvim`; deliberately not a flake input.
 - More packages live outside this tree (rust-pkgs, nix-optimized, llm-proxy, aurora*, nixos-music,
-  dsh-app, nightjob, music-ai-libs, wl): see `packages/AGENTS.md`; do not copy them back.
+  dsh-app, nightjob, music-ai-libs, wl, lazytail): see `packages/AGENTS.md`; do not copy them back.
 
 Feature Flags
 
