@@ -189,7 +189,7 @@ let
       };
     };
 
-  mkCustomPkgs = pkgs: import ../packages/flake/custom-packages.nix { inherit pkgs; };
+  mkCustomPkgs = pkgs: import ../packages/flake/custom-packages.nix { inherit pkgs inputs; };
 in
 {
   inherit mkPkgs mkCustomPkgs;
