@@ -91,6 +91,7 @@ case "${1:-}" in
     fi
     mount_debugfs
     if [ ! -e "$USBMON/${bus}u" ]; then
+      unmount_debugfs
       die "usbmon${bus}u is missing — is the usbmon module loaded (modprobe usbmon) and CONFIG_USB_MON built?"
     fi
     out="$DIR/capture-$(date +%Y%m%d-%H%M%S).pcap"
