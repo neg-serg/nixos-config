@@ -100,8 +100,9 @@ Project Structure
   and the two third-party forks (`dsh-plugin-recall`, `dsh-plugin-vetting`).
 - Neovim config is `github:neg-serg/nvim-config` at `~/src/nix/nvim-config`, linked live into
   `~/.config/nvim`; deliberately not a flake input.
-- More packages live outside this tree (rust-pkgs, nix-optimized, llm-proxy, aurora*, nixos-music,
-  dsh-app, nightjob, music-ai-libs, wl, lazytail): see `packages/AGENTS.md`; do not copy them back.
+- More packages live outside this tree, each in its own repository. The authoritative list is
+  `packages/AGENTS.md` plus the own inputs in `flake.nix`; do not copy a recipe back in, and do not
+  maintain a second list here that will drift.
 
 Feature Flags
 
