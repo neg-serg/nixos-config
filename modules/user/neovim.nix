@@ -12,9 +12,18 @@ let
   # Neovim nightly (0.13.0-dev) instead of stable 0.12.6: guh.nvim needs
   # `vim.async` (~/src/nix/nvim-config/lua/plugins/integration/guh.lua), which
   # only exists after 0.12.6. The flake input pins the exact neovim master rev;
-  # the module expects the *unwrapped* build here and applies its own wrapper
-  # for the python3/node providers.
+  # wrapNeovim expects the *unwrapped* build and adds the python3/node providers.
   neovimUnwrapped = inputs.neovim-nightly.packages.${pkgs.stdenv.hostPlatform.system}.neovim;
+  neovimPackage = pkgs.wrapNeovim neovimUnwrapped {
+    viAlias = true;
+    vimAlias = true;
+    withPython3 = true;
+    withNodeJs = true;
+    withRuby = false;
+    # A switch cannot update variables in already-running DSH processes. Set
+    # this in the executable wrapper too, so they stop writing ./nvim.log now.
+    extraMakeWrapperArgs = "--set NVIM_LOG_FILE /dev/null";
+  };
 
   # The config is its own repository (github:neg-serg/nvim-config) checked out
   # with the other extracted flakes. Every top-level entry is deployed as a
@@ -42,18 +51,14 @@ in
 lib.mkIf devEnabled (
   lib.mkMerge [
     {
-      programs.neovim = {
-        enable = true;
-        package = neovimUnwrapped;
-        defaultEditor = true;
-        viAlias = true;
-        vimAlias = true;
-        withPython3 = true;
-        withNodeJs = true;
-        withRuby = false;
+      environment.sessionVariables = {
+        EDITOR = lib.mkOverride 900 "nvim";
+        NVIM_APPNAME = "";
+        # Neovim falls back to ./nvim.log when its state log is inaccessible
+        # (notably inside DSH's file sandbox). Disable the general log; -V
+        # remains available for explicit debugging.
+        NVIM_LOG_FILE = "/dev/null";
       };
-
-      environment.sessionVariables.NVIM_APPNAME = "";
       environment.shellAliases = {
         nvim = "NVIM_APPNAME= nvim";
         vim = "NVIM_APPNAME= nvim";
@@ -61,6 +66,7 @@ lib.mkIf devEnabled (
       };
 
       environment.systemPackages = [
+        neovimPackage # Neovim nightly with providers and stateless general logging
         pkgs.neovim-remote # nvr: control neovim from external tools
         (pkgs.makeDesktopItem {
           name = "neovim";
