@@ -96,6 +96,12 @@ Guidelines
   `packages/hyprcapture/`. The NixOS plugin overlay imports it with `final prev`, while the base
   flake package uses `pkgs pkgs`; their different derivations are intentional, not duplication to
   unify. Do not move the wrapper into a later overlay or copy the source pin back into this tree.
+- The complete ported Hyprland plugin set lives in `github:neg-serg/nixos-pkgs` under
+  `packages/hyprland-plugins/`, including the five plugin patches and standalone package outputs.
+  `modules/user/nix-maid/hyprland/overlay.nix` calls its `overlay.nix` with the original
+  `final prev`; this preserves the compositor ABI and every plugin `drvPath`. Compositor/Aquamarine
+  crash patches, setup units, Lua and host policy deliberately remain in this tree. Keep plugin
+  patch bytes, basenames and order unchanged, and do not copy the recipes back.
 - The two Vicinae extensions without a subject repository — `hyprwhspr` (dictation control) and
   `wallhaven` (wallpaper browser) — moved to `github:neg-serg/vicinae-extensions` (live checkout
   `~/src/nix/vicinae-extensions`), which owns the sources and a recipe per extension.
