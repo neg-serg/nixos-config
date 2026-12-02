@@ -33,7 +33,7 @@ let
     : > "$BLOCKLIST_DIR/domains_all.tmp"
     for url in ${builtins.concatStringsSep " " blocklistUrls}; do
       ${lib.getExe pkgs.curl} -fsSL --retry 3 --connect-timeout 5 --max-time 30 "$url" \
-        | grep -E '^[a-zA-Z0-9][-a-zA-Z0-9]*\.[a-zA-Z]{2,}$' \
+        | grep -E '^([a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$' \
         | sort -u >> "$BLOCKLIST_DIR/domains_all.tmp"
     done
     sort -u "$BLOCKLIST_DIR/domains_all.tmp" > "$BLOCKLIST_DIR/domains_all.txt"
