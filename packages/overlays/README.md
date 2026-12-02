@@ -24,17 +24,27 @@
 ## Helpers (`pkgs.neg.functions`)
 
 - callPkg path extraArgs
-  - `prev.callPackage path extraArgs`, injecting `inputs` automatically when the package declares an
-    `inputs` argument (sniffed with `builtins.functionArgs`).
+  - `prev.callPackage path extraArgs`, injecting `inputs` and `paths` automatically when the package
+    declares those arguments (sniffed with `builtins.functionArgs`).
   - Alias it once per overlay (`callPkg = final.neg.functions.callPkg;`) instead of redefining it.
-  - It is the only shared helper: the previous `overridePyScope`, `overrideScopeFor`,
-    `withOverrideAttrs`, `overrideRustCrates`, `overrideGoModule`, `withAutoreconf` and
-    `withCMakePolicyFloor` had no callers anywhere in the repo and were removed (audit 2026-09-15) —
-    use `prev.<set>.overrideScope` / `drv.overrideAttrs` directly.
+- paths — the repo-root resolver (`lib/neg-helpers.nix`, built once in `overlay.nix`), also exported
+  as `pkgs.neg.functions.paths` for a package that wants it without declaring the formal.
+- mkCraftApp — re-exported from `github:neg-serg/nixos-pkgs` (`lib/mkCraftApp.nix`), because the
+  three ArtCraft apps live there and call `neg.functions.mkCraftApp` against this overlay's
+  functions.
+
+Removed on purpose: `mkMeta` (nixos-pkgs carries its own copy for the moved recipes, and the host
+has no recipe left that uses it), `mkVicinaeExtension` (the extensions moved to
+`github:neg-serg/vicinae-extensions` and own their recipes), and `pkg` (the name → `packages/<name>`
+lookup; it had no call sites once the recipes moved out). The older `overridePyScope`,
+`overrideScopeFor`, `withOverrideAttrs`, `overrideRustCrates`, `overrideGoModule`, `withAutoreconf`
+and `withCMakePolicyFloor` went the same way in the 2026-09-15 audit — use
+`prev.<set>.overrideScope` / `drv.overrideAttrs` directly.
 
 ## Usage examples
 
-1. Add a package that needs the flake inputs:
+1. Add a package that needs the flake inputs — the recipe lives outside this tree, so the entry
+   points at it:
 
    ```nix
    # packages/overlays/tools.nix
@@ -42,11 +52,10 @@
    final: prev:
    let
      callPkg = final.neg.functions.callPkg;
-     pkg = final.neg.functions.pkg;
    in
    {
      neg = {
-       mystat = callPkg (pkg "mystat") { }; # CLI that reads inputs.<name>
+       mystat = callPkg (inputs.rust-pkgs + "/mystat/package.nix") { }; # CLI that reads inputs.<name>
      };
    }
    ```

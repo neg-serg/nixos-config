@@ -1,24 +1,5 @@
 { inputs, paths }:
-_final: prev:
-let
-  # packages/ as a name → path map (neg.tree: every directory carrying a
-  # default.nix shows up as `<name>.default`), so overlay entries read
-  # `callPkg (pkg "swayimg") { }` instead of `callPackage ../swayimg { }` — the
-  # directory name is the only thing a call site has to know, and a typo is an
-  # eval error listing the names that do exist.
-  packagesTree = paths.tree { dir = "packages"; };
-  pkg =
-    name:
-    if packagesTree ? ${name} && packagesTree.${name} ? default then
-      packagesTree.${name}.default
-    else
-      throw "neg.functions.pkg: no packages/${name}/default.nix (have: ${
-        builtins.concatStringsSep ", " (
-          builtins.filter (n: packagesTree.${n} ? default) (builtins.attrNames packagesTree)
-        )
-      })";
-in
-{
+_final: prev: {
   # Shared helper functions under pkgs.neg.functions to DRY up overlay patterns.
   # neg sub-attributes are merged once in packages/overlay.nix — no
   # `(prev.neg or {})` accumulation here (prev is the unmodified base).
@@ -40,10 +21,9 @@ in
         in
         prev.callPackage path (autoArgs // extraArgs);
 
-      # The repo-root resolver and the package lookup, for overlays/packages
-      # that want them without declaring a formal (pkgs.neg.functions.paths,
-      # .pkg).
-      inherit paths pkg;
+      # The repo-root resolver, for overlays/packages that want it without
+      # declaring a formal (pkgs.neg.functions.paths).
+      inherit paths;
 
       # mkScQuark / mkScPlugin and the SuperCollider packages themselves moved
       # to github:neg-serg/nixos-music (inputs.nixos-music); they are reached

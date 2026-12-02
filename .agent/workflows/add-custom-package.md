@@ -1,12 +1,17 @@
 ______________________________________________________________________
 
-## description: Create custom package / overlay
+## description: Create a custom package or overlay
 
 # Add Custom Package
 
+The tree keeps host-bound recipes only. A third-party fetch-and-wrap recipe belongs in
+`github:neg-serg/nixos-pkgs`; own code belongs in its own repository. A recipe stays here only when
+it needs this host's files or a machine-local input — the licensed Renoise installers are the
+current example. `packages/AGENTS.md` records every move and the reason for it.
+
 ## Steps
 
-### 1. Create package directory:
+### 1. Create package directory (only when it stays):
 
 ```bash
 mkdir -p packages/my-package
@@ -16,32 +21,41 @@ mkdir -p packages/my-package
 
 ```nix
 # packages/my-package/default.nix
-{ pkgs, lib, ... }:
+{
+  lib,
+  stdenv,
+  fetchFromGitHub,
+  some-dependency,
+}:
 
-pkgs.stdenv.mkDerivation {
+stdenv.mkDerivation {
   pname = "my-package";
   version = "1.0.0";
-  
-  src = pkgs.fetchFromGitHub {
+
+  src = fetchFromGitHub {
     owner = "username";
     repo = "repo-name";
-    rev = "v1.0.0";
-    sha256 = lib.fakeSha256;
+    rev = "v${version}";
+    hash = lib.fakeHash;
   };
-  
-  buildInputs = [ pkgs.some-dependency ];
-  
-  meta = with lib; {
+
+  buildInputs = [ some-dependency ];
+
+  # `lib.mkMeta` is not in this tree any more (nixos-pkgs carries it for the moved
+  # recipes), so spell the fields out; `maintainers = [ ]` is the convention here.
+  meta = {
     description = "My custom package";
-    license = licenses.mit;
+    license = lib.licenses.mit;
+    platforms = lib.platforms.linux;
+    maintainers = [ ];
   };
 }
 ```
 
-### 3. Add to the owning domain overlay:
+### 3. Wire it through the owning domain overlay:
 
 Do not patch `packages/overlay.nix` for a normal local package. Add it to the domain overlay that
-owns the package, for example `packages/overlays/tools.nix`:
+owns the package, `packages/overlays/tools.nix` in this example:
 
 ```nix
 # packages/overlays/tools.nix
@@ -49,22 +63,29 @@ owns the package, for example `packages/overlays/tools.nix`:
 final: prev:
 let
   callPkg = final.neg.functions.callPkg;
-  pkg = final.neg.functions.pkg;
 in
 {
   neg = {
-    my-package = callPkg (pkg "my-package") { };
+    my-package = callPkg (final.neg.functions.paths.path "packages/my-package") { };
   };
 }
 ```
 
-`pkg "<name>"` resolves `packages/<name>` without relative repo-root paths, and `callPkg` injects
-`inputs` when the package declares it. Use `final.callPackage` directly only for an external recipe.
+`callPkg` injects `inputs` and `paths` when the recipe declares those formals, and
+`neg.functions.paths` is the repo-root resolver, so the call site never counts `../..` levels. Use
+`final.callPackage` directly only for a recipe that lives in another flake —
+`final.callPackage (inputs.<repo> + "/package.nix") { }`.
 
 ### 4. Use in configuration:
 
 ```nix
 environment.systemPackages = [ pkgs.neg.my-package ];
+```
+
+### 5. Prove it:
+
+```bash
+just fmt && just lint && just check
 ```
 
 ## Script Packages
