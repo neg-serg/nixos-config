@@ -41,11 +41,6 @@ in
         # hymission-setup after the .so is loaded, same load-then-push pattern.
         ".config/hypr/hymission.lua".text = config.lib.neg.readFile "files/gui/hypr/hymission.lua";
 
-        # HyprDynamicCursors stretch settings. Pushed by
-        # hyprdynamiccursors-setup; the plugin is loaded in the session phase.
-        ".config/hypr/hyprdynamiccursors.lua".text =
-          config.lib.neg.readFile "files/gui/hypr/hyprdynamiccursors.lua";
-
         # HyprCapture settings (screenshot/recording directories). Pushed by
         # hyprcapture-setup after the plugin is loaded — the plugin registers
         # its config keys in PLUGIN_INIT, so they do not exist while

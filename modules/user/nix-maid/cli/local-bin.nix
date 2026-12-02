@@ -177,14 +177,13 @@
         ".local/bin/screenshot-toast".source = lib.getExe' pkgs.neg.local-bin-desktop "screenshot-toast";
         ".local/bin/pic-info".source = lib.getExe' pkgs.neg.local-bin-desktop "pic-info";
         ".local/bin/pic-ocr".source = lib.getExe' pkgs.neg.local-bin-desktop "pic-ocr";
-        ".local/bin/pic-dirs-list".source = lib.getExe' pkgs.neg.local-bin-desktop "pic-dirs-list";
+        # pic-dirs-list stays out of user PATH: the pic-dirs service invokes
+        # the packaged command directly. cursor-stretch and
+        # hypr-resize-proportional had no consumers and were removed upstream.
         ".local/bin/wl-restore".source = lib.getExe' pkgs.neg.local-bin-desktop "wl-restore";
         ".local/bin/unlock".source = lib.getExe' pkgs.neg.local-bin-desktop "unlock";
-        ".local/bin/kitty-font-zoom".source = lib.getExe' pkgs.neg.local-bin-desktop "kitty-font-zoom";
-        ".local/bin/cursor-stretch".source = lib.getExe' pkgs.neg.local-bin-desktop "cursor-stretch";
+        ".local/bin/kitty-font-zoom".source = lib.getExe pkgs.neg.kitty-font-zoom;
         ".local/bin/pngoptim".source = lib.getExe' pkgs.neg.local-bin-desktop "pngoptim";
-        ".local/bin/hypr-resize-proportional".source =
-          lib.getExe' pkgs.neg.local-bin-desktop "hypr-resize-proportional";
 
         # Rust port of the former shell helper (rust-pkgs/local-bin-tools).
         ".local/bin/dsh-worktree".source = lib.getExe' pkgs.neg.local-bin-tools "dsh-worktree";

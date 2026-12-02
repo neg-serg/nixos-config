@@ -871,6 +871,26 @@
         "type": "github"
       }
     },
+    "kitty-font-zoom": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796248004,
+        "narHash": "sha256-c5xUHMR7X98ri0wVrihxg7AVjkhOJXvRkT7or8EvOJY=",
+        "owner": "neg-serg",
+        "repo": "kitty-font-zoom",
+        "rev": "17d88e44aec97a83fdf92e29115aa11f52620428",
+        "type": "github"
+      },
+      "original": {
+        "owner": "neg-serg",
+        "repo": "kitty-font-zoom",
+        "type": "github"
+      }
+    },
     "lazytail": {
       "inputs": {
         "nixpkgs": [
@@ -1040,11 +1060,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796240634,
-        "narHash": "sha256-pPlS+7ZnbWOibHxPPuTXmLqcdvGrvcSRGi3z45nnPMo=",
+        "lastModified": 1796252392,
+        "narHash": "sha256-5ICUAMSwXUxpEnKqrYMRGfVQA8PXvFUNHno3hl8RpO8=",
         "owner": "neg-serg",
         "repo": "nixos-pkgs",
-        "rev": "c630c6cc96e161510f4c45967e665f35cf5ea165",
+        "rev": "d64a15d10595e3e7e0310c01901e9c6639ede3c7",
         "type": "github"
       },
       "original": {
@@ -1576,6 +1596,7 @@
         "genlc": "genlc",
         "hyprscratch": "hyprscratch",
         "import-tree": "import-tree_2",
+        "kitty-font-zoom": "kitty-font-zoom",
         "lazytail": "lazytail",
         "llm-proxy": "llm-proxy",
         "lusty": "lusty",
@@ -1719,11 +1740,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796118399,
-        "narHash": "sha256-JWYqIKM0G5mWD07mZhVW8O2numVwHT3YsGaWtQu+0aA=",
+        "lastModified": 1796251414,
+        "narHash": "sha256-NtuOHYO87ZJG96xGxlzE7eM47oLM9on6ro8aRYrtyOo=",
         "owner": "neg-serg",
         "repo": "rust-pkgs",
-        "rev": "7a39032adc3066b8f770d0d380c3e913daee922e",
+        "rev": "8fbd6d71e6f74cfe761b49c411e43d62ba755c4b",
         "type": "github"
       },
       "original": {

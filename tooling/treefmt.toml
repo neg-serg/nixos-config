@@ -8,7 +8,7 @@ excludes = [
   ".git/*",
   # Accidental nix store dump (nix/store/*.drv, .patch) — never source, gitignored
   "nix/**",
-  # Standalone kitty python (tab_bar.py, font_zoom.py)
+  # Standalone kitty python (tab_bar.py; font_zoom.py moved to kitty-font-zoom)
   "files/kitty/**/*.py",
 ]
 

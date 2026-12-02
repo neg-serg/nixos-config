@@ -150,6 +150,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # kitty-font-zoom — the area-based Kitty watcher and its focused Hyprland
+    # CLI. The watcher is live-linked from the checkout; the CLI is packaged.
+    kitty-font-zoom = {
+      url = "github:neg-serg/kitty-font-zoom";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # lazytail — the terminal log viewer, forked for configurable key bindings,
     # streaming pipes and global renderer presets. The fork owns the recipe and
     # a flake; this flake calls its package.nix against this package set and

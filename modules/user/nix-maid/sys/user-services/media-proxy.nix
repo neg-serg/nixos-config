@@ -71,7 +71,8 @@ lib.mkIf (cfg.enable or false) {
         pkgs.zoxide # Smarter cd command
       ];
       serviceConfig = {
-        ExecStart = "%h/.local/bin/pic-dirs-list";
+        # Use the packaged command directly; no user-facing symlink is needed.
+        ExecStart = lib.getExe' pkgs.neg.local-bin-desktop "pic-dirs-list";
         PassEnvironment = [
           "XDG_PICTURES_DIR"
           "XDG_DATA_HOME"
