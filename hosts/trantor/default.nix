@@ -130,15 +130,16 @@
   # Auto-rollout: the watcher in modules/user/nix-maid/sys/user-services/
   # rollout-watch.nix deploys new commits every two minutes through
   # nixos-agent-rollout and reports to desktop + Telegram (and to ntfy when
-  # features.net.ntfy is on). Changes under
-  # secrets/, flake.lock, the VPN module and modules/security/ only produce a
-  # "switch by hand" report instead of being applied.
+  # features.net.ntfy is on). Changes under rolloutWatch.riskyPaths only produce
+  # a "switch by hand" report instead of being applied.
   features.system.rolloutWatch = {
     enable = true;
-    # The shared list covers modules/system/net/vpn/, but the WireGuard unit and
-    # the networkd/NAT glue that can cut the host off live in host files; a bad
-    # edit there must ask for the manual switch instead of deploying in 2 min.
+    # Host glue and policy control rollout, firewall and SSH; VPN/networking can
+    # cut the host off. A bad edit there must require a manual switch instead of
+    # deploying in 2 min.
     riskyPaths = lib.mkAfter [
+      "hosts/trantor/default.nix"
+      "hosts/trantor/services/policy.nix"
       "hosts/trantor/services/vpn.nix"
       "hosts/trantor/networking.nix"
     ];
@@ -147,8 +148,9 @@
     telegramSender = lib.mkIf config.trantor.telegram.enable config.trantor.telegram.sender;
   };
   # Weekly bump of the inputs that point at neg's own repositories: the user
-  # timer commits flake.lock locally and rollout-watch deploys it. The heavy
-  # aurora input stays manual via `just bump-own --all`.
+  # timer commits flake.lock locally and rollout-watch reports it, then waits
+  # for `just switch-sudo`. The heavy aurora input stays manual via
+  # `just bump-own --all`.
   features.system.flakeBump.enable = true;
   # Declarative Wine apps — features.wine.apps.<id>; managed via the `wineapps`
   # CLI (list/install/uninstall/run). Workflow: see the wine-apps DSH skill.

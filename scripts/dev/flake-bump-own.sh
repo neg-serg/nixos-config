@@ -13,8 +13,8 @@
 # same rule rollout-watch uses), nix and jq on PATH. Each input keeps its bump
 # only when the toplevel still evaluates; a failing bump is restored from the
 # pre-bump copy and the loop continues with the rest. The result is one
-# `[flake] Bump own project inputs` commit; rollout-watch deploys it on its next
-# tick like any other commit on main.
+# `[flake] Bump own project inputs` commit; rollout-watch reports it and stops
+# because flake.lock is manual-only. Activation requires `just switch-sudo`.
 #
 # The repo is resolved from this script's location (scripts/dev/../..), so the
 # timer unit needs no WorkingDirectory. --allow-skip is what the weekly unit
