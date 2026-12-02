@@ -43,6 +43,15 @@ seed host="trantor":
       ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
       --option substitute false
 
+# Rewrite the rustup toolchains' ld.lld wrappers to resolve the live rustup.
+# nixpkgs' rustup writes each wrapper with the store path of the rustup that
+# installed the toolchain; a switch plus GC removes that path and every rustup
+# build then dies with `ld returned 127` while cargo says only "linking with cc
+# failed". Run it when a rustup build starts failing that way — the CI runner
+# shares this ~/.rustup and needs it too.
+repair-rustup-linker:
+    bash "{{repo_root}}/scripts/dev/repair-rustup-linker.sh"
+
 # Rebuild and switch to the new system configuration.
 # The build runs through rom (the build-graph monitor installed by
 # modules/tools), so the rebuild scratchpad gets the dependency tree instead of
