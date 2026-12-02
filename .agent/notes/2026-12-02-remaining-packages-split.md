@@ -89,3 +89,16 @@ change. Not switched: a `flake.lock` change is reported by the rollout watcher, 
    local `renoise-src` `path:` input, the same reason `renoise` stays in
    `packages/overlays/vendored-sources.nix`. Extracting it would put a machine-local input into a
    public repository.
+
+## Follow-up (same day, later)
+
+- **The nixpkgs pin was bumped.** nixos-pkgs `1669870` moves it from `2786a2a` to the host's
+  `113c6169` and says in the comment how the two move together (lock there, `just bump-own` here).
+  All 78 entries still evaluate and `nix flake check` is green; CI passed. The host re-locked to
+  `1669870` (`439164bd`) and all six `drvPath`s stayed identical.
+- **`vicinae-extensions` has CI and a real check.** The `layout` check became `manifest`: it reads
+  each manifest with `jq`, requires `name`, `commands` and the `@vicinae/api` dependency, and walks
+  the declared commands asserting `<command>.js` exists — verified red by moving `search.js` aside
+  (the check failed with the declared name and the missing file) and green after restoring it. The
+  workflow builds both extensions and runs `nix flake check` on push; CI passed.
+
