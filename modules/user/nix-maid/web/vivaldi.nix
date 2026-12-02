@@ -193,7 +193,7 @@ in
     #      so the script frees that key; Ctrl+F4 keeps working too;
     #   5. set the new tab to the dark newtab extension (vivaldi.tabs.new_page.link
     #      = extension), so Ctrl+T no longer opens the start page and its white
-    #      first frame (files/vivaldi-newtab, loaded via --load-extension).
+    #      first frame (the extension live-linked by browsing.nix).
     # The profile fixer is a Rust package now (rust-pkgs/vivaldi-prefs): the
     # unit needs no interpreter, and the profile path comes from $HOME.
     systemd.user.services.vivaldi-prefs = {
