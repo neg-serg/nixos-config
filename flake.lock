@@ -1961,11 +1961,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796223229,
-        "narHash": "sha256-wBoAA07DhBsAFrjNTnjeiRt5iLc0wKpV85dkpZ2f32M=",
+        "lastModified": 1796229298,
+        "narHash": "sha256-JO6ZNifh6iEshLny6RmETqT3sWzmnfU9ShIg5vcsbTo=",
         "owner": "neg-serg",
         "repo": "telegram-notify",
-        "rev": "09469dc27dcfa629774e2ed91ffbd7940110a05a",
+        "rev": "d25e3b15c54372e54b1cd84dd798fb79614657f1",
         "type": "github"
       },
       "original": {
