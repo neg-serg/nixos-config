@@ -1279,17 +1279,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1795616401,
-        "narHash": "sha256-Q+R13wqf5bNFWDaxpMGxp/iefXen0Zo5XEBYChYIELI=",
-        "ref": "refs/heads/main",
-        "rev": "d27dbc1f1645d455d23d0ea167dcaffd52e533e7",
-        "revCount": 1,
-        "type": "git",
-        "url": "file:///home/neg/src/nix/nixos-music"
+        "lastModified": 1796220056,
+        "narHash": "sha256-Nvjv3zKtKioAQBFyV7tkO4bBNWG3eIrLy9VzCB+8rAE=",
+        "owner": "neg-serg",
+        "repo": "nixos-music",
+        "rev": "fc448932c7fb828217ec7c8ee00fb5ded4c70e07",
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "file:///home/neg/src/nix/nixos-music"
+        "owner": "neg-serg",
+        "repo": "nixos-music",
+        "type": "github"
       }
     },
     "nixpkgs": {

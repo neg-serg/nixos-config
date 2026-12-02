@@ -55,9 +55,11 @@
     # The flake owns the derivations and the `pkgs.music.*` namespace; the host
     # keeps everything machine-specific — PipeWire/JACK routing, the RME HDSPe
     # and CamillaDSP graphs, the music-AI venvs, and renoise-redux (it needs the
-    # licensed Renoise installers, which arrive as a local path input).
+    # licensed Renoise installers, which arrive as a local path input). The
+    # repository is published (`github:neg-serg/nixos-music`), so `just bump-own`
+    # covers it; the live checkout stays at `~/src/nix/nixos-music`.
     nixos-music = {
-      url = "git+file:///home/neg/src/nix/nixos-music";
+      url = "github:neg-serg/nixos-music";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

@@ -6,8 +6,9 @@
 # included, and one bad pin hides the rest. Own GitHub inputs are the ones neg
 # can move to a branch head without a decision. Heavy inputs are opt-in because
 # their rebuilds are long (aurora: Rust/Vulkan; nix-optimized: patched/PGO Nix).
-# The local git+file inputs nixos-music and pleamar-config stay manual because
-# they follow local commit/live-editing workflows rather than published heads.
+# The local git+file input pleamar-config stays manual because it follows a
+# live-editing workflow rather than a published head; every own repository that
+# is published (nixos-music included) is bumped here.
 #
 # Guards: git work tree, branch main, clean tree (untracked files ignored — the
 # same rule rollout-watch uses), nix and jq on PATH. Each input keeps its bump
@@ -106,6 +107,7 @@ inputs=(
   neg-pkgs
   nightjob
   nix-cache-pin
+  nixos-music
   raise
   rsmetrx
   rust-pkgs
