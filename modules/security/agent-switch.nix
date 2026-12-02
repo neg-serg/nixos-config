@@ -45,6 +45,11 @@
 # main-user process> --detail unit x --detail verb start` (run as root) is the
 # fastest probe.
 #
+# Re-audited 2026-12-02: the only polkit rules on the host are the narrow one
+# below and CoreCtrl's (wheel-only, org.corectrl.helper*); no wildcard can
+# explain the window, and the journal no longer reaches that day. Treat it as an
+# unresolved historical anomaly, not as an active grant.
+#
 # The cost, spelled out: with this on, anything running as the main user can
 # install a root unit by writing the flake and requesting a switch — that is root
 # for that user. The request gate keeps accidents out, not an adversary. Flip

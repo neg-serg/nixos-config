@@ -175,6 +175,11 @@ in
       # subdirectory is exposed: /cache/user and /cache/sccache belong to the
       # user's own builds, and sccache cannot work here at all — it talks to a
       # daemon over a socket the sandbox does not have.
+      # Tradeoff: the exposed tree is shared and writable by every sandboxed
+      # build, so a derivation can plant a ccache entry for another
+      # derivation's key (compiler, flags and sources are public, so the key is
+      # computable). That breaks build-to-build isolation, not the secret
+      # boundary; drop this line if a rebuild is cheaper than that isolation.
       extra-sandbox-paths = [ "/cache/nix" ];
       # lazy-locks removed — not supported by current Determinate Nix
     }
