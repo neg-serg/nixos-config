@@ -54,7 +54,13 @@ let
         }) overlaySyms
       );
       baseSymNames = lib.filter (n: n != null) (map symName baseLines);
-      hasBaseSym = name: lib.elem name baseSymNames;
+      baseSymSet = lib.listToAttrs (
+        map (name: {
+          inherit name;
+          value = true;
+        }) baseSymNames
+      );
+      hasBaseSym = name: builtins.hasAttr name baseSymSet;
       # base lines with overlay values substituted in place (no duplicates),
       # then overlay-only symbols appended at the end.
       baseOut = lib.concatMap (
@@ -74,9 +80,8 @@ let
     in
     lib.concatStringsSep "\n" (baseOut ++ overlayOnly);
 
-  configfile = builtins.toFile "kernel.config" (
-    mergeConfigs (builtins.readFile ./base.config) (builtins.readFile ./overlay.config)
-  );
+  mergedText = mergeConfigs (builtins.readFile ./base.config) (builtins.readFile ./overlay.config);
+  configfile = builtins.toFile "kernel.config" mergedText;
   readConfig =
     text:
     let
@@ -98,9 +103,7 @@ let
     lib.listToAttrs (lib.concatMap matchLine (lib.splitString "\n" text));
   # Parsed .config for build.nix; named kernelConfig so the module-level
   # `config` argument stays available for feature lookups below.
-  kernelConfig = readConfig (
-    mergeConfigs (builtins.readFile ./base.config) (builtins.readFile ./overlay.config)
-  );
+  kernelConfig = readConfig mergedText;
   # Content tracking for rebuilds: include hash in extraMakeFlags
   # so derivation hash changes when .config content changes.
   configHash = builtins.hashFile "sha256" configfile;
