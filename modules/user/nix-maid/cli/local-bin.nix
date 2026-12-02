@@ -93,6 +93,9 @@
       in
       autoEntries
       // {
+        # The standalone package pins its Python interpreter; no source copy or
+        # PYTHONPATH substitution is needed in this module.
+        ".local/bin/rag-search".source = lib.getExe pkgs.neg.rag-search;
         # Rust port (rust-pkgs/local-bin-tools): no interpreter, no PYTHONPATH.
         ".local/bin/ren".source = lib.getExe' pkgs.neg.local-bin-tools "ren";
         # Rust port (rust-pkgs/pretty-printer): no interpreter, no PYTHONPATH.

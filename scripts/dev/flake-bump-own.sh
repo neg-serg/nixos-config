@@ -108,6 +108,7 @@ inputs=(
   nightjob
   nix-cache-pin
   nixos-music
+  rag-search
   raise
   rsmetrx
   rust-pkgs

@@ -158,6 +158,9 @@ slimChunks
           # Context budget + tool-protocol guard in front of llama-swap; owned by
           # github:neg-serg/llm-proxy, built against this package set.
           llm-proxy = final.callPackage (inputs.llm-proxy + "/package.nix") { };
+          # Local vector search over the notes; its repository owns the CLI,
+          # offline tests and the absolute-interpreter Python wrapper.
+          rag-search = final.callPackage (inputs.rag-search + "/package.nix") { };
           # Unattended GPU jobs (VRAM preflight, systemd runner, report), owned by
           # github:neg-serg/nightjob; the wrapper PATH is the repository's, so the
           # session's hyprctl/llmctl stay behind it.

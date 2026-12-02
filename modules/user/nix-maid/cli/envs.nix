@@ -47,6 +47,10 @@ in
     # llama-swap (127.0.0.1:9292) is the fast path for interactive chat.
     # Per-run override: RAG_LLM_MODEL=<model> rag-search search --llm "..."
     RAG_LLM_MODEL = "qwen3-vl-abliterated:8b";
+    # Keep the managed reranker's model and port on the host; the standalone
+    # CLI has generic user-local defaults instead of embedding /zero paths.
+    RAG_RERANK_MODEL = config.services.llama-rerank.model;
+    RAG_RERANK_PORT = toString config.services.llama-rerank.port;
     PIC_OCR_NN_MODEL = "qwen3-vl-abliterated:8b";
     __GL_VRR_ALLOWED = "1";
     GRIM_DEFAULT_DIR = "${homeDir}/pic/shots";

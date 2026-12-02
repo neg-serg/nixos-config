@@ -286,7 +286,7 @@
 #
 # ### rag-search (vector search over notes)
 #
-# - CLI: `rag-search` (`~/.local/bin`, source in `packages/local-bin/bin/rag-search`).
+# - CLI: `rag-search` (`~/.local/bin`, source in `github:neg-serg/rag-search`).
 # - Index: `~/.local/share/rag-notes/index.sqlite` (sqlite + float32 vectors, numpy cosine).
 # - Pipeline: markdown chunking → `qwen3-embedding` (ollama, batched) → top-20 cosine → reranking
 #   `bge-reranker-v2-m3` (llama-server `--rerank`, starts on demand for search, ctx 8192).

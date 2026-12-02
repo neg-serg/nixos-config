@@ -29,6 +29,10 @@ Guidelines
   `final.callPackage (inputs.llm-proxy + "/package.nix")` to keep the `pkgs.neg.llm-proxy` name.
   `llmctl` deliberately stays in the tree: it is this host's fleet controller (unit inspection, the
   `/etc/nixos` commit helper, the measured model catalog), not a portable tool.
+- `rag-search` lives in `github:neg-serg/rag-search` (live checkout `~/src/nix/rag-search`) with its
+  stdlib behavior/portability suite and Nix wrapper. `packages/overlay.nix` keeps the
+  `pkgs.neg.rag-search` name, and nix-maid links it as `~/.local/bin/rag-search`. The host keeps the
+  reranker service, model/port environment and Telegram units; do not copy the Python payload back.
 - The custom Iosevka builds and their private build plan live in `github:neg-serg/nixos-pkgs` (live
   checkout `~/src/nix/nixos-pkgs`), exposed as `pkgs.neg.iosevka-neg.<variant>`. Do not restore a
   separate `iosevka-neg` flake input or module argument.
