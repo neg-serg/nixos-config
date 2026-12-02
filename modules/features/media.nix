@@ -69,16 +69,6 @@
           the Koito API key, not a ListenBrainz one.
         '';
       };
-      # Sola MPD: browser MPD client (Node backend + React UI on loopback) aimed
-      # at large libraries — flexible browsing, search and queue editing.
-      solaMpd = {
-        enable = mkBool "enable Sola MPD (browser MPD client: backend + web UI)" false;
-        port = lib.mkOption {
-          type = lib.types.port;
-          default = 3010; # 3000 is taken by another local service on trantor
-          description = "Loopback port the Sola MPD backend listens on.";
-        };
-      };
       # Upstream CamillaEQ (the neg-serg fork): a Svelte UI behind a Fastify
       # server, talking to CamillaDSP's websocket from the browser. This is the
       # reference app, pointed at whichever daemon the Connect page names.

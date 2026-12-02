@@ -98,10 +98,6 @@ lib.mkMerge [
     # `mpd-voice` only prints its reply.
     features.media.audio.mpdVoice.tts = "none";
 
-    # Sola MPD: browser MPD client for the big local library (Node backend + web
-    # UI on http://localhost:3010, served as the systemd user unit sola-mpd).
-    features.media.audio.solaMpd.enable = true;
-
     # AI image processing: realesrgan-ncnn-vulkan (upscale, Vulkan) + ffmpeg-full.
     features.media.aiUpscale.enable = true;
 
