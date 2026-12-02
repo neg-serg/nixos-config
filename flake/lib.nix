@@ -82,9 +82,10 @@ let
         # inputs changed. The user switch reexecs and reloads `systemd --user`
         # and restarts nixos-activation.service for every logged-in user on
         # every activation, ~1.0-1.4 s even when no user unit moved. The patch
-        # fingerprints /etc/systemd/user, /etc/xdg/user-tmpfiles.d and
-        # ~/.config/systemd/user by content and skips the switch only when the
-        # fingerprint is unchanged (any error means "do the full switch").
+        # fingerprints root-owned /etc inputs by content and home entries by
+        # canonical immutable /nix/store symlink target. Any other home entry
+        # disables the skip (any error means "do the full switch"), so root never
+        # opens a user-controlled FIFO/device or follows a mutable home symlink.
         # Local overlay, same maintenance contract as the other patched
         # packages here: rebase the patch when upstream main.rs moves.
         (_final: prev: {
