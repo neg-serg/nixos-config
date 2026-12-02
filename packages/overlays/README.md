@@ -9,8 +9,9 @@
   - `disable-checks.nix` is merged last on purpose (its `overrideAttrs` resets prior overrides on
     the same package)
   - `flake/lib.nix` applies the external `neg-pkgs` overlay *after* this one, so anything both
-    overlays define (e.g. `python3-lto`, `buildFHSEnv`, several `pkgs.neg.*` entries) resolves to
-    the neg-pkgs version
+    overlays define (several `pkgs.neg.*` entries) resolves to the neg-pkgs version. `python3-lto`
+    and `buildFHSEnv` are not wrapped here at all: the final owners are neg-pkgs and the last
+    overlay in `flake/lib.nix`.
 - Structure is intentional and should be kept as:
   - functions.nix — shared helpers under pkgs.neg.functions
   - tools.nix — CLI/desktop helpers under pkgs.neg.\*

@@ -248,31 +248,10 @@ slimChunks
   # Code200x Unicode font family (pkgs.ttf-code2000 … ttf-code20x3) is packaged
   # in github:neg-serg/nixos-pkgs; its overlay defines the four names.
 
-  # Python with LTO optimizations
-  python3-lto = finalPrev.python3.override {
-    packageOverrides = _pythonSelf: _pythonSuper: {
-      enableOptimizations = true;
-      enableLTO = true;
-      reproducibleBuild = false;
-    };
-  };
-
-  # Fix /sbin/ldconfig symlink in FHS envs (Steam pressure-vessel nested container fix).
-  # Symlinking /sbin/ldconfig -> /bin/ldconfig creates a resolution loop when
-  # pressure-vessel tries to set up a nested bwrap container for Proton.
-  # Copy the binary instead, as SteamRT3 expects.
-  buildFHSEnv =
-    args:
-    finalPrev.buildFHSEnv (
-      args
-      // {
-        extraBuildCommands = (args.extraBuildCommands or "") + ''
-          if [ -L $out/usr/sbin/ldconfig ] && [ -f $out/usr/bin/ldconfig ]; then
-            cp -f $out/usr/bin/ldconfig $out/usr/sbin/ldconfig
-          fi
-        '';
-      }
-    );
+  # `python3-lto` and `buildFHSEnv` used to be wrapped here. Both were shadowed
+  # before any consumer saw them — `python3-lto` by the neg-pkgs overlay and
+  # `buildFHSEnv` by the last overlay in flake/lib.nix — so they were removed;
+  # those owners carry the LTO/untangle and the /sbin/ldconfig fixes now.
 
   # xdg-desktop-portal takes the `flatpak` package only for the Flatpak portal
   # interface XML (fed to gdbus-codegen) and for the PATH wrapGApps adds; no

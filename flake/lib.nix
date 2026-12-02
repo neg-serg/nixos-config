@@ -150,11 +150,11 @@ let
         })
         # nixos-unstable (0.56) rewrote buildFHSEnv on lib.extendMkDerivation
         # (fixed-point __functor: the argument may be a config set OR a function).
-        # The older wrappers in packages/overlay.nix and neg-serg/nixos-pkgs do
+        # The neg-serg/nixos-pkgs wrapper does
         # `args: prev.buildFHSEnv (args // {...})`, which throws "expected a set
         # but found a function" when called with the new function-style argument.
         #
-        # This overlay is last, so it wins over both wrappers. It re-calls the
+        # This overlay is last, so it wins. It re-calls the
         # stock nixpkgs implementation against THIS fixpoint: `prev.callPackage`
         # binds `pkgsHostTarget` (what multiPkgs/targetPkgs are called with) to
         # prev, which is final for every package except buildFHSEnv itself. The
