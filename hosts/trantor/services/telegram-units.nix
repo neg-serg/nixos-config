@@ -131,6 +131,10 @@ let
     export PILL_BOT_NOTES_DIR=${notesDir}
     export PILL_BOT_NB=${notesUserBin}
     export PILL_BOT_RAG=${ragUserBin}
+    # systemd does not inherit the login environment: pass the same managed
+    # reranker settings that cli/envs.nix gives to the user's interactive calls.
+    export RAG_RERANK_MODEL=${config.services.llama-rerank.model}
+    export RAG_RERANK_PORT=${toString config.services.llama-rerank.port}
     export PILL_BOT_STATE_DIR=/var/lib/telegram-pill-bot
     export PILL_BOT_LAST_MESSAGE=/var/lib/telegram-pill-reminder/last-message.json
     export PILL_BOT_LLM_URL=${config.trantor.telegram.llmEndpoint}
@@ -294,10 +298,10 @@ in
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
           wantedBy = [ "multi-user.target" ];
-          # /status shells out to zpool; notes need zk and ripgrep, `nb` runs
-          # git/ssh (through the user's ProxyCommand and hence nc), and
-          # `rag-search` is a stdlib Python script whose shebang wants
-          # `python3` on PATH. systemctl, df, date and id are already there.
+          # /status shells out to zpool; notes need zk and ripgrep, and `nb`
+          # runs git/ssh through the user's ProxyCommand. rag-search's package
+          # pins its own Python interpreter. systemctl, df, date and id are
+          # already available.
           path = [
             pkgs.zfs
             pkgs.zk
@@ -306,7 +310,6 @@ in
             pkgs.util-linux # runuser: drop from root to the notebook owner
             pkgs.openssh
             pkgs.netcat-openbsd # ssh ProxyCommand for github.com
-            pkgs.python3 # rag-search (semantic notes search)
             pkgs.hyprland # hyprctl for /screenshot
             pkgs.grim # window capture for /screenshot
           ];

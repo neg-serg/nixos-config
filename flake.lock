@@ -1509,6 +1509,26 @@
         "type": "github"
       }
     },
+    "rag-search": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796244058,
+        "narHash": "sha256-VSbzZkX+9XoE6h7CM4dfObfT3meyTL/b4FdPNWbVCek=",
+        "owner": "neg-serg",
+        "repo": "rag-search",
+        "rev": "5f7b0892c25d05bad32f6a278ff4d4564ed2ffd2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "neg-serg",
+        "repo": "rag-search",
+        "type": "github"
+      }
+    },
     "raise": {
       "inputs": {
         "flake-utils": "flake-utils_4",
@@ -1572,6 +1592,7 @@
         "nixos-music": "nixos-music",
         "nixpkgs": "nixpkgs_2",
         "pleamar-config": "pleamar-config",
+        "rag-search": "rag-search",
         "raise": "raise",
         "renoise-src": "renoise-src",
         "rsmetrx": "rsmetrx",

@@ -142,6 +142,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # rag-search — local vector search over the notes. The repository owns the
+    # CLI, its offline stdlib suite and the Python wrapper; the host keeps the
+    # reranker service, model paths, Telegram units and environment wiring.
+    rag-search = {
+      url = "github:neg-serg/rag-search";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # lazytail — the terminal log viewer, forked for configurable key bindings,
     # streaming pipes and global renderer presets. The fork owns the recipe and
     # a flake; this flake calls its package.nix against this package set and
