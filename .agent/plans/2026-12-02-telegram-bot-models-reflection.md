@@ -37,8 +37,8 @@ Pipeline for a question, after the deterministic paths:
 1. **Draft** — the current tool loop (unchanged), with the question, the fresh snapshot and the tool
    results.
 1. **Triage (rules, no model call)** decides whether reflection runs:
-   - complexity: length, question words (почему/как/сравни/объясни/план/ошибка/не работает/что
-     лучше), a draft over ~350 chars, or any tool call → reflect;
+   - complexity: length, question words (why/how/compare/explain/plan/error/not working/which is
+     better), a draft over ~350 chars, or any tool call → reflect;
    - `/reflect off` never, `/reflect on` always, `auto` (default) = the rules above;
    - questions answered only from the snapshot still get the critic, because numbers are the thing a
      model gets wrong quietly.
@@ -58,9 +58,9 @@ Pipeline for a question, after the deterministic paths:
 1. **Budget** — one revise round, critic `max_tokens` 400, revise 1200, and a wall-clock budget
    (`PILL_BOT_REFLECT_BUDGET`, default 180 s): if the draft already took longer than 60 % of the
    model timeout, the critic is skipped and the draft is sent with a one-line note in the log.
-1. **Progress and failure** — the placeholder is edited between stages ("✍️ черновик…", "🔎
-   проверяю…", "🛠 правлю…"), so a slow model does not look dead; a critic or revise failure logs and
-   falls back to the draft, never to an error message.
+1. **Progress and failure** — the placeholder is edited between the draft, check, and revise stages,
+   so a slow model does not look dead; a critic or revise failure logs and falls back to the draft,
+   never to an error message.
 
 ## Part 3 — testing
 

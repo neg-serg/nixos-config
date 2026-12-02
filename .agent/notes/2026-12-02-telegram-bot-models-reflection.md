@@ -22,12 +22,12 @@ The first draft is no longer sent. For each question the bot picks a plan:
 - `Full` — host markers or numbers in the draft: critic → at most one revision → numeric check.
 
 The critic gets the question, the fresh snapshot, the tool evidence and the draft, and must answer
-JSON with a **verbatim claim**, `why`, and **verbatim evidence** ("нет в снимке" when absent), so it
-cannot invent facts. The revision prompt fixes only the flagged claims and a guard rejects a
-revision that is empty, under 60 % of the draft length, or under half Cyrillic. Every number with a
-unit in the final text (including `32.3 / 60.5 GiB` and `127G`) must appear in the snapshot or the
-tool evidence; numbers inside code fences or inline spans are skipped. Unscheduled exchanges append
-one line naming the unconfirmed numbers and pointing at `/status`.
+JSON with a **verbatim claim**, `why`, and **verbatim evidence** ("not in the snapshot" when
+absent), so it cannot invent facts. The revision prompt fixes only the flagged claims and a guard
+rejects a revision that is empty, under 60 % of the draft length, or under half Cyrillic. Every
+number with a unit in the final text (including `32.3 / 60.5 GiB` and `127G`) must appear in the
+snapshot or the tool evidence; numbers inside code fences or inline spans are skipped. Unscheduled
+exchanges append one line naming the unconfirmed numbers and pointing at `/status`.
 
 Budgets: `PILL_BOT_REFLECT_BUDGET` 60 s from the start of reflection, `PILL_BOT_REFLECT_TIMEOUT` 45
 s per reflection call, critic 400 tokens at temperature 0, revision 1200. Any failure logs and falls
@@ -43,8 +43,8 @@ swaps the backend, which is exactly the moment a `/model` switch hits.
 - End-to-end with a fake Bot API and a scripted model (`PILL_BOT_CURL`/`PILL_BOT_API_BASE`, no
   Telegram, harness in `/tmp/bot-e2e`): `/model` listing and switching with persistence, `/reflect`
   status and `model`, simple chatter → one model call, host question with a `fix` critique → three
-  calls and the placeholder edits (`проверяю…` → `правлю…`), malformed critique → draft, code
-  question → one call, invented number → warning, legitimate snapshot number → no warning.
+  calls and the placeholder edits (checking → revising), malformed critique → draft, code question →
+  one call, invented number → warning, legitimate snapshot number → no warning.
 - Live through the real llama-swap with `qwen3.8-4b`: 12.5 s draft→critic→revision, Russian answer,
   the code blocks not flagged after the code exemption.
 - Fleet probe (separate agent): `gpt-oss-20b` is the best critic (0.93 s, valid JSON, catches a
