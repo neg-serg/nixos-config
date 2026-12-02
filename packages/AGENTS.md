@@ -92,6 +92,10 @@ Guidelines
   package to the later migrated overlay, preserving both the dependency fixpoint and `drvPath`. Keep
   patch bytes, basenames and order unchanged during moves; do not copy the override or patches back
   into this tree.
+- HyprCapture's source pin and upstream-recipe wrapper live in `github:neg-serg/nixos-pkgs` under
+  `packages/hyprcapture/`. The NixOS plugin overlay imports it with `final prev`, while the base
+  flake package uses `pkgs pkgs`; their different derivations are intentional, not duplication to
+  unify. Do not move the wrapper into a later overlay or copy the source pin back into this tree.
 - The two Vicinae extensions without a subject repository — `hyprwhspr` (dictation control) and
   `wallhaven` (wallpaper browser) — moved to `github:neg-serg/vicinae-extensions` (live checkout
   `~/src/nix/vicinae-extensions`), which owns the sources and a recipe per extension.

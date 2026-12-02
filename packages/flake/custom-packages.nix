@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, inputs, ... }:
 {
   # Audio tools kept out of the system closure: `vital` is built on first use
   # by the vital-standalone unit, `flucoma` is materialised by
@@ -103,20 +103,8 @@
   exiftool = pkgs.exiftool; # EXIF inspector for scripts and screenshot helpers
   tgchat-rs = pkgs.neg.tgchat-rs; # Telegram chat access on a grammers session
   khal = pkgs.khal; # CLI calendar application (+ ikhal)
-  hyprcapture =
-    let
-      src = pkgs.fetchFromGitHub {
-        owner = "gfhdhytghd";
-        repo = "HyprCapture";
-        rev = "v0.6.0-v0.57.0";
-        hash = "sha256-M3YB76XNiuN37ARgicl5ImEhiRHgNvxWu9OtxyhunsI=";
-      };
-    in
-    pkgs.callPackage "${src}/nix/package.nix" {
-      inherit src;
-      lua = pkgs.lua5_5;
-      hyprlandPlugins = pkgs.hyprlandPlugins;
-    }; # screenshot/recording plugin, materialised on first session start
+  # Same source pin as the NixOS plugin, but deliberately the base package set.
+  hyprcapture = import (inputs.neg-pkgs + "/packages/hyprcapture") pkgs pkgs; # screenshot/recording plugin, materialised on first session start
   winetricks = pkgs.winetricks; # Wine prefix setup helper (on-demand launcher)
   minibbs = pkgs.neg.minibbs; # tiny BBS-style message board (SQLite + HTTP)
   gen-unbound-hosts = pkgs.neg.local-bin-tools; # regenerate hosts/trantor/unbound-hosts.nix
