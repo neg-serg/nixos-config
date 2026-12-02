@@ -28,6 +28,12 @@ seed_fods := "bash " + repo_root + "/scripts/dev/nix-seed-fods.sh"
 # scratch checkout, a fresh home).
 substituter_pin := "--option substituters https://cache.nixos.org/"
 
+# Release-backed inputs for the unbound hosts generator. The exact bytes live
+# outside the repo; every recipe verifies the pinned digest before using them.
+nixos_sources_v1 := "https://github.com/neg-serg/nixos-sources/releases/download/v1"
+malw_hosts_sha256 := "7401731f47e6987d605343cf78c0a93ce6d3e1c3608786b795f0de5507bd0b25"
+malw_allow_sha256 := "358ae4674028e293a8b3145b10f872e36ff2571a388601023ee12bceb939adca"
+
 # --- System Management -----------------------------------------------------------
 
 # Seed missing fixed-output sources (tarballs, patches) through the SOCKS5 proxy.
@@ -578,14 +584,26 @@ flag flag-path="features.cli.yazi.enable":
 eval-gate *ARGS:
     bash "{{repo_root}}/scripts/dev/nixos-eval-gate.sh" {{ARGS}}
 
-# Regenerate hosts/trantor/unbound-hosts.nix from its sources
-# (unbound-local.txt + files/sources/malw-hosts.txt, minus malw-hosts-allow.txt)
+# Regenerate hosts/trantor/unbound-hosts.nix from the local entries plus pinned
+# malw-hosts.txt / malw-hosts-allow.txt snapshots in nixos-sources v1.
 unbound-hosts:
-    nix run .#gen-unbound-hosts -- "{{repo_root}}"; \
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    mkdir -p "$tmp/hosts/trantor" "$tmp/files/sources"
+    cp "{{repo_root}}/hosts/trantor/unbound-local.txt" "$tmp/hosts/trantor/"
+    curl -fL --retry 3 --output "$tmp/files/sources/malw-hosts.txt" "{{nixos_sources_v1}}/malw-hosts.txt"
+    printf '%s  %s\n' '{{malw_hosts_sha256}}' "$tmp/files/sources/malw-hosts.txt" | sha256sum --check --status
+    curl -fL --retry 3 --output "$tmp/files/sources/malw-hosts-allow.txt" "{{nixos_sources_v1}}/malw-hosts-allow.txt"
+    printf '%s  %s\n' '{{malw_allow_sha256}}' "$tmp/files/sources/malw-hosts-allow.txt" | sha256sum --check --status
+    cd "{{repo_root}}"
+    nix run .#gen-unbound-hosts -- "$tmp"
+    cp "$tmp/hosts/trantor/unbound-hosts.nix" "{{repo_root}}/hosts/trantor/unbound-hosts.nix"
     nix fmt
 
 # Freshness gate for the same generated file: reruns the generator against a
-# scratch root (only the source files are copied in) and diffs the result, so a
+# scratch root (local and release inputs are assembled there) and diffs the result, so a
 # stale committed file fails here instead of silently keeping old host entries.
 # Not wired into the lint pass or the pre-commit hook — it runs a generator, which is slower than
 # lint. Run it before committing changes to either source file.
@@ -596,8 +614,10 @@ unbound-hosts-guard:
     trap 'rm -rf "$tmp"' EXIT
     mkdir -p "$tmp/hosts/trantor" "$tmp/files/sources"
     cp "{{repo_root}}/hosts/trantor/unbound-local.txt" "$tmp/hosts/trantor/"
-    cp "{{repo_root}}/files/sources/malw-hosts.txt" "$tmp/files/sources/"
-    cp "{{repo_root}}/files/sources/malw-hosts-allow.txt" "$tmp/files/sources/"
+    curl -fL --retry 3 --output "$tmp/files/sources/malw-hosts.txt" "{{nixos_sources_v1}}/malw-hosts.txt"
+    printf '%s  %s\n' '{{malw_hosts_sha256}}' "$tmp/files/sources/malw-hosts.txt" | sha256sum --check --status
+    curl -fL --retry 3 --output "$tmp/files/sources/malw-hosts-allow.txt" "{{nixos_sources_v1}}/malw-hosts-allow.txt"
+    printf '%s  %s\n' '{{malw_allow_sha256}}' "$tmp/files/sources/malw-hosts-allow.txt" | sha256sum --check --status
     nix run .#gen-unbound-hosts -- "$tmp"
     if ! diff -q "{{repo_root}}/hosts/trantor/unbound-hosts.nix" "$tmp/hosts/trantor/unbound-hosts.nix" >/dev/null; then
       echo "hosts/trantor/unbound-hosts.nix is stale — run 'just unbound-hosts' and commit it:" >&2

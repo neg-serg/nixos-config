@@ -1,28 +1,42 @@
 # Vendored-source overrides: the upstream fetch is unreachable from this
 # host/region (RKN-blocked host, forced 403, re-pushed tag, unresolvable
-# mirror), so a small tarball/patch is committed under files/sources/ (or
-# files/patches/) and referenced through the root resolver
-# (`paths.path "files/sources/..."`, handed in by packages/overlay.nix). Being a path, Nix copies it into the store and
-# tracks it as a closure dependency — the same behavior as a remote fetch.
-# Build inputs above a few megabytes are published instead of committed: they
-# are assets of the public `neg-serg/nixos-sources` v1 release, fetched with
-# `fetchurl` under a pinned SHA-256 (dpkg below, packages/{vstplugin,sc-faust,
-# lsfg-vk}, and mprime in overlays/tools.nix). Keeping them out of the tree
-# keeps clones small; the release lives on GitHub, which a clone needs anyway.
+# mirror), so exact bytes are either tracked under files/patches/ and resolved
+# through the root resolver, or fetched from the public neg-serg/nixos-sources
+# v1 release under a pinned SHA-256. A tracked path is copied into the store and
+# tracked as a closure dependency — the same behavior as a remote fetch.
+# Build inputs above a few megabytes and snapshots deliberately removed from
+# git are assets of that release, fetched with `fetchurl` under a pinned hash
+# (dpkg below, packages/{vstplugin,sc-faust,lsfg-vk}, and mprime in
+# overlays/tools.nix). Keeping them out of the tree keeps clones small; the
+# release lives on GitHub, which a clone needs anyway.
 # Exception: the licensed Renoise installers are never published — they live
 # outside the repo, under `$XDG_DATA_HOME/nixos-src/renoise`, and arrive as the
 # `renoise-src` path input (flake.nix); see the renoise block below.
 # Other overlays refer to this as "the vendored-tarball note in
 # overlays/vendored-sources.nix".
-{ inputs, paths }: final: finalPrev: {
+{ inputs, paths }:
+final: finalPrev:
+let
+  # Exact snapshots that left the git tree use the existing release only as
+  # transport. The hash remains here, so a changed asset fails the fixed-output
+  # fetch instead of silently changing a build input.
+  releaseBase = "https://github.com/neg-serg/nixos-sources/releases/download/v1";
+  fetchRelease =
+    name: hash:
+    finalPrev.fetchurl {
+      url = "${releaseBase}/${name}";
+      inherit hash;
+    };
+in
+{
   # a2jmidid: nixpkgs fetches from gitea.ladish.org (unresolvable from the
   # build sandbox); vendor the GitHub mirror tarball (same tag 12) + the
   # siginfo submodule (needed by sigsegv.c/a2jmidid.c).
   a2jmidid = finalPrev.a2jmidid.overrideAttrs (old: {
-    src = paths.path "files/sources/a2jmidid-12.tar.gz";
+    src = fetchRelease "a2jmidid-12.tar.gz" "sha256-5eJDxjq/9KMOSHx0v/P0NMnnTywKuDKawNfAxkseGOo=";
     postUnpack = (old.postUnpack or "") + ''
       mkdir -p "$sourceRoot/siginfo"
-      tar xzf ${paths.path "files/sources/a2jmidid-siginfo.tar.gz"} -C "$sourceRoot/siginfo" --strip-components=1
+      tar xzf ${fetchRelease "a2jmidid-siginfo.tar.gz" "sha256-bA+QXr+pSLBmj+qw/LPORCwiQt0ROKt499fTiRNdzuY="} -C "$sourceRoot/siginfo" --strip-components=1
     '';
   });
 
@@ -101,24 +115,25 @@
   # vendored tarball). fuzzysearchdatabase has no top-level nixpkgs attribute
   # (it is a local fetchFromBitbucket call inside vcv-rack's package.nix), so
   # only that interception reaches it — do not add an attribute override for it.
-  # (Tarballs are tracked in files/sources/ and referenced by relative path —
-  # see the vendored-tarball note above.)
+  # (Tarballs are pinned nixos-sources assets; see the vendored-source note above.)
   pffft = finalPrev.pffft.overrideAttrs (_: {
-    src = paths.path "files/sources/pffft-74d7261.tar.gz";
+    src = fetchRelease "pffft-74d7261.tar.gz" "sha256-ygd61Da8tf/lee6Ia45hyH4uvYH8divgKpygcjXiGf8=";
   });
 
   # vcv-rack vendors its dep/ libraries itself: its package.nix calls
   # fetchFromBitbucket for fuzzysearchdatabase and pffft, so attribute
   # overrides never reach it. Intercept fetchFromBitbucket for those two
-  # repos and serve the local tarballs instead (unpacked content verified
+  # repos and serve the pinned release tarballs instead (unpacked content verified
   # byte-identical to the nixpkgs fetchzip hashes). Everything else falls
   # through to the original.
   fetchFromBitbucket =
     args:
     let
       vendored = {
-        "jpommier/pffft" = paths.path "files/sources/pffft-74d7261.tar.gz";
-        "j_norberg/fuzzysearchdatabase" = paths.path "files/sources/fuzzysearchdatabase-23122d1.tar.gz";
+        "jpommier/pffft" =
+          fetchRelease "pffft-74d7261.tar.gz" "sha256-ygd61Da8tf/lee6Ia45hyH4uvYH8divgKpygcjXiGf8=";
+        "j_norberg/fuzzysearchdatabase" =
+          fetchRelease "fuzzysearchdatabase-23122d1.tar.gz" "sha256-3r6TijwQLe4BX0B2X+QwU6Ss/tMv4+8DyzVTcTbp2zw=";
       };
       key = "${args.owner or ""}/${args.repo or ""}";
     in
@@ -155,14 +170,14 @@
   # gsl 2.8: nixpkgs applies a macports patch (fix-linking) fetched from
   # github.com/macports/... raw - that host is blocked/unreachable from this
   # region, so the fixed-output fetch fails. The patch only affects the macOS
-  # libtool configure path; vendor the file and keep the rest of the
-  # derivation intact (relative-path pattern, see the vendored-tarball note above).
+  # libtool configure path; fetch the exact release snapshot and keep the rest
+  # of the derivation intact (see the vendored-source note above).
   gsl = finalPrev.gsl.overrideAttrs (_old: {
     # Replace the upstream macports patch fetch (blocked host) with the
-    # vendored copy - same content, same extraPrefix.
+    # release copy - same content, same extraPrefix.
     patches = [
       (finalPrev.runCommand "gsl-fix-linking.diff" { } ''
-        cp ${paths.path "files/sources/gsl-fix-linking.diff"} $out
+        cp ${fetchRelease "gsl-fix-linking.diff" "sha256-uC3mNdf8rP42OZ37PJJdkbxn5Umn4kov4zP4o4zru7Y="} $out
       '')
     ];
   });

@@ -20,7 +20,7 @@
 inputs: final: finalPrev:
 let
   # Repo-root resolver (lib/neg-helpers.nix `rooted`): a package or overlay in
-  # this tree reaches a repo file as `paths.path "files/sources/x.tar.gz"`
+  # this tree reaches a tracked patch as `paths.path "files/patches/x.patch"`
   # instead of counting `./../../` levels. Handed to every overlay that needs it
   # through importOvP below, and to package files by neg.functions.callPkg.
   # The resolver itself needs the root, so this is the one place in packages/
@@ -287,13 +287,16 @@ slimChunks
   # untangle 1.2.1 (debugpy dep for the nvim python host env): the upstream
   # GitHub tag was re-pushed, so the archive no longer matches the hash pinned
   # in nixpkgs 26.05 (fixed-output fetch fails with a hash mismatch every
-  # time). Vendor the current official archive instead (version still 1.2.1;
-  # relative-path pattern — see the vendored-tarball note in
-  # overlays/vendored-sources.nix).
+  # time). Use the current official archive republished in nixos-sources v1
+  # under a fixed-output pin (version still 1.2.1; the same override is applied
+  # to python3-lto in flake/lib.nix).
   python3 = finalPrev.python3.override {
     packageOverrides = _pfinal: pprev: {
       untangle = pprev.untangle.overrideAttrs (_: {
-        src = paths.path "files/sources/untangle-1.2.1.tar.gz";
+        src = finalPrev.fetchurl {
+          url = "https://github.com/neg-serg/nixos-sources/releases/download/v1/untangle-1.2.1.tar.gz";
+          hash = "sha256-SLInZXPYcpmNO5ZdQVufMBu2QDt3iSDTW1b/9EBeSLU=";
+        };
       });
       # distutils' own test suite fails under the nix builder with
       # "RuntimeError: can't start new thread" (concurrent-thread tests). The

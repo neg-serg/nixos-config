@@ -54,7 +54,7 @@ A package never counts `../..` levels: declare `paths` as a formal and the share
   paths,
 }:
 stdenv.mkDerivation {
-  src = paths.path "files/sources/foo-1.0.tar.gz";
+  src = paths.path "files/patches/foo-1.0.patch";
 }
 ```
 

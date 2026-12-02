@@ -1,8 +1,8 @@
 # Files
 
 Static configuration and data files the modules copy, link or read: home files through
-`neg.mkHomeFiles`, system files through `config.lib.neg.path "files/…"`, build inputs (patches,
-vendored sources) for `packages/`.
+`neg.mkHomeFiles`, system files through `config.lib.neg.path "files/…"`, and tracked build patches
+for `packages/`. Larger or formerly vendored sources are pinned release assets.
 
 ## Layout rule
 
@@ -11,7 +11,7 @@ One directory per consumer, named after what it configures:
 - **app** — one program owns every file in the directory (`mpv/`, `kitty/`, `amfora/`, `tig/`,
   `vdirsyncer/`). The consumer is obvious from the name.
 - **subsystem** — files several apps reach through one subsystem (`gui/`, `shell/`, `media/`,
-  `net/`, `hardware/`, `firmware/`, `patches/`, `sources/`).
+  `net/`, `hardware/`, `firmware/`, `patches/`).
 
 There are no buckets named after the *kind* of file (`config/`, `cli/`): they gave a new file two
 equally valid homes. `files/config/*` and `files/cli/*` were drained into app and subsystem
@@ -41,7 +41,6 @@ directories — put a new file next to the module that consumes it.
 | `patches/`        | patches applied by `packages/overlays/`                       |
 | `rustmission/`    | rustmission TUI config                                        |
 | `shell/`          | zsh/bash startup, inputrc, palette tables, btop theme         |
-| `sources/`        | vendored tarballs referenced as path literals by the overlays |
 | `tig/`            | tig config                                                    |
 | `tint/`           | tint config                                                   |
 | `transmission/`   | Transmission daemon settings and bandwidth groups             |
