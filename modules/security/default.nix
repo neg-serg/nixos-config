@@ -124,7 +124,8 @@ in
               options = [ "NOPASSWD" ];
             }
             {
-              command = "/run/current-system/sw/bin/dmesg";
+              # No arguments: -C/--clear would erase kernel and audit evidence.
+              command = "/run/current-system/sw/bin/dmesg \"\"";
               options = [ "NOPASSWD" ];
             }
             # amneziawg is off on this host (the out-of-tree module is
