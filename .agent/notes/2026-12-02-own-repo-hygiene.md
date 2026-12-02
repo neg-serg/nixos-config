@@ -69,8 +69,8 @@ system closure.
    configuration; nothing in this tree can verify it, so it needs its own session on the router
    host.
 1. **`pleamar-config`** is consumed as a `git+file:` input (live editing) and tracks
-   `nixos-unstable` through its lock; its working tree has unpushed commits, so it was not touched.
-1. **`aurora`'s checkout** is behind `origin/main` with two unpushed commits — the user's working
+   `nixos-unstable` through its lock; its working tree has commits that never reached the remote, so it was not touched.
+1. **`aurora`'s checkout** is behind `origin/main` with two commits that never reached the remote — the user's working
    tree, deliberately left alone.
 1. **`hyprscratch` and `nixos-sources` have no workflow.** The first is a fork whose build wants a
    compositor; the second is a release-only repository.
