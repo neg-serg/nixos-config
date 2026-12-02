@@ -81,6 +81,17 @@ Guidelines
   `pkgs.oaa`, `pkgs.neg.omniroute` and `pkgs.waylandar`; `waylandar` keeps its upstream source pin
   as a `waylandar` input there (the host makes it follow). `renoise-redux` stays: it needs the
   licensed installers through the local `renoise-src` path input. Do not add these recipes back.
+- `ouch` and its Unix-permissions patch live in `github:neg-serg/nixos-pkgs` under `packages/ouch/`,
+  with a standalone `ouch` package output. `packages/overlays/vendored-sources.nix` deliberately
+  keeps the `finalPrev.callPackage` and pins the five compression inputs from that package set:
+  resolving them from the later fixpoint selects the local trim overrides and changes the
+  derivation. Keep the call shape; do not copy the recipe or patch back into this tree.
+- The manually pinned `vicinae` package and its five patches live in `github:neg-serg/nixos-pkgs`
+  under `packages/vicinae/`; `packages.nix` there exposes a standalone `vicinae` output.
+  `packages/overlays/gui.nix` imports `override.nix` with its original `prev` instead of adding the
+  package to the later migrated overlay, preserving both the dependency fixpoint and `drvPath`. Keep
+  patch bytes, basenames and order unchanged during moves; do not copy the override or patches back
+  into this tree.
 - The two Vicinae extensions without a subject repository — `hyprwhspr` (dictation control) and
   `wallhaven` (wallpaper browser) — moved to `github:neg-serg/vicinae-extensions` (live checkout
   `~/src/nix/vicinae-extensions`), which owns the sources and a recipe per extension.
