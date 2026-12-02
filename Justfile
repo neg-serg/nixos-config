@@ -443,11 +443,11 @@ update:
     fi; \
     XDG_CACHE_HOME="$cache" nix flake update
 
-# Bump neg's 19 published, non-heavy inputs, keep each bump only when the
+# Bump the published, non-heavy own inputs, keep each bump only when the
 # toplevel still evaluates, and commit flake.lock without pushing. The heavy
 # aurora and nix-optimized inputs are opt-in; rollout-watch reports the commit
-# and stops for `just switch-sudo` because the lock is manual-only. Local
-# git+file inputs stay on their manual workflows.
+# and stops for `just switch-sudo` because the lock is manual-only. The pleamar
+# git+file input stays on its manual workflow.
 # The trantor timer (features.system.flakeBump) runs this script
 # weekly with --allow-skip.
 # Usage: just bump-own [--all] [--no-commit] [--allow-skip]
