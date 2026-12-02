@@ -92,7 +92,10 @@ let
               enableLTO = true;
               reproducibleBuild = false;
               untangle = _pythonSuper.untangle.overrideAttrs (_: {
-                src = ../files/sources/untangle-1.2.1.tar.gz;
+                src = prev.fetchurl {
+                  url = "https://github.com/neg-serg/nixos-sources/releases/download/v1/untangle-1.2.1.tar.gz";
+                  hash = "sha256-SLInZXPYcpmNO5ZdQVufMBu2QDt3iSDTW1b/9EBeSLU=";
+                };
               });
               distutils = _pythonSuper.distutils.overrideAttrs (_o: {
                 doCheck = false;
