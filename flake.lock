@@ -220,11 +220,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796165031,
-        "narHash": "sha256-xIyCYZDuFyfWWESMWSOmDX4n/iLbtWqML85VL7IKUJE=",
+        "lastModified": 1796221030,
+        "narHash": "sha256-6SE56pxtZLNytGg+yX7N+SKlw4cJCrBUd4hqjwFg3K8=",
         "owner": "neg-serg",
         "repo": "dsh-app",
-        "rev": "2ddb8e5d69373875807d53d7e58173252663c89b",
+        "rev": "91af7e9064a238bb5aa7b2c1f7377ac35c71f2fe",
         "type": "github"
       },
       "original": {
@@ -240,11 +240,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795967219,
-        "narHash": "sha256-y7CPqrRqwuCQdZ1rG47SzuwOmN1TvaiM2pQE2+ztn6U=",
+        "lastModified": 1796220828,
+        "narHash": "sha256-J4isGbdmgF6uv007gK/zwsACCh/dkyBv17DVT5L8soU=",
         "owner": "neg-serg",
         "repo": "dsh-plugins",
-        "rev": "ca079f61428c0feac6bce71e84d7b6b63ea60301",
+        "rev": "28dda9eab9c4653503a6e5379352afde25916923",
         "type": "github"
       },
       "original": {
@@ -898,11 +898,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795967222,
-        "narHash": "sha256-4elf2Y6FwfkYrz6muRy19Z77CpN26sR7HV/liu7cr3I=",
+        "lastModified": 1796220832,
+        "narHash": "sha256-aCrOtTlibrGDPQ2T1QAC4a5/5p2sU9tXAOpsM6CQS2k=",
         "owner": "neg-serg",
         "repo": "llm-proxy",
-        "rev": "e0ee09a5f95639317361de5759e90834211df39a",
+        "rev": "4b25a9a8cd177bb653a86f4c6ce67cf9014c0223",
         "type": "github"
       },
       "original": {
@@ -981,11 +981,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795636792,
-        "narHash": "sha256-LpGhXPwWDgABRvH5XLFPY1uanIjPS4Yp2asfh3IkrpA=",
+        "lastModified": 1796220904,
+        "narHash": "sha256-SchrDjARGzxWLWV7ThtivWis6POgBo0TafMj6+WABkk=",
         "owner": "neg-serg",
         "repo": "music-ai-libs",
-        "rev": "6a82f77d88408124a336fb93159354c81cf14fb8",
+        "rev": "e98d58ced80f0a9cda0a6bb9e278ee750237dc8d",
         "type": "github"
       },
       "original": {
@@ -1100,11 +1100,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795636293,
-        "narHash": "sha256-exGEh1DNLpoBTSSHCtlHDD0VbXI1ISd24kzAy1rHgAE=",
+        "lastModified": 1796220907,
+        "narHash": "sha256-Q9XiQ8AQ257eS0qCTcIsbYLEm0t69MNFwvY2BIRi2rQ=",
         "owner": "neg-serg",
         "repo": "nightjob",
-        "rev": "a94de51a843486d31fd1e30ca1b2e1cccdf28f37",
+        "rev": "a51e00e3cd576802665d5311942269be46ca2b77",
         "type": "github"
       },
       "original": {
@@ -1229,11 +1229,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795628750,
-        "narHash": "sha256-v7utXQC6Tq7sMyqsIKJ4zZxn7hMGyI0QphPA2DGujRQ=",
+        "lastModified": 1796220847,
+        "narHash": "sha256-RK5oXg+2OixfnVwJ8UsoNDqMZhqr58sGxfxQN0YeKN4=",
         "owner": "neg-serg",
         "repo": "nix-optimized",
-        "rev": "e3a30b59b8362a2053139fb67eddba45c80168f1",
+        "rev": "8a88fed9eafd9033e0676ffe37bd44adfc10562b",
         "type": "github"
       },
       "original": {
