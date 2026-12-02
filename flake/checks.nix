@@ -326,12 +326,12 @@ in
   '';
 
   # ── switch patch guard ─────────────────────────────────────────────
-  # The overlay patch's fingerprint logic is shell text inside a Rust string, so
-  # a rebase can silently reintroduce the unparenthesised `find -type f -o
-  # -type l` (which printed no unit files at all), drop the NUL-separated
-  # generator inputs, or turn the sysinit skip back into a tuple that calls
-  # RestartUnit eagerly. All three were live until 4a71eb09; this gate pins them
-  # without needing the nixpkgs source, so it also holds during a bump.
+  # The user-switch fingerprint is shell text inside a Rust string, so a rebase
+  # can silently restore shell interpolation, open a user-controlled FIFO/device
+  # as root, or retain a stale stamp across an unhashable/failed switch. The
+  # daemon-reload and sysinit fingerprint optimizations were removed instead:
+  # their stamp lifecycle could not prove that the live state still matched.
+  # This gate pins the focused user-only contract without the nixpkgs source.
 
   "switch-patch-guard" = mkScriptCheck "switch-patch-guard" [ pkgs.gnugrep ] ''
     bash ${../scripts/dev}/check-switch-patch.sh \

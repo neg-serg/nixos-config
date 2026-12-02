@@ -1,17 +1,11 @@
 #!/usr/bin/env bash
-# Guard: the switch-to-configuration-ng fingerprint patch must keep the shell
-# scripts honest.
+# Guard: the user-switch fingerprint must fail open without opening user-controlled
+# leaf files as root, and its stamp must never survive an unhashable/failed switch.
 #
-# Why (commit 4a71eb09): the fingerprint pipeline looked right and hashed
-# nothing. `find -L /etc/systemd/system -type f -o -type l -print0` parses as
-# `-type f` OR `(-type l -a -print0)`, so the group emitted no paths at all; the
-# fstab/crypttab hashes went into `xargs -0` as newline text and were dropped;
-# and without pipefail the whole pipeline still exited 0, so every activation
-# after the first stored the empty-string hash and skipped PID 1's
-# daemon-reload. The same patch also restarted sysinit-reactivation.target in
-# its skip branch: `match (unchanged, systemd.restart_unit(...))` evaluates the
-# call before matching, so the "skipped" path restarted anyway and threw the job
-# path and the error away.
+# The daemon-reload and sysinit fingerprint optimizations were removed after
+# review: their stamps could outlive the state that produced them, and submitting
+# a sysinit job is not waiting for its completion. Reintroducing either requires
+# a separate completion/invalidation protocol and corresponding behavioral tests.
 #
 # Static on purpose: it needs no nixpkgs source, so it runs in `just check`
 # while a nixpkgs bump is rebasing the patch.
@@ -45,35 +39,46 @@ forbid() {
   fi
 }
 
-# 1. -type/-o grouping: without the parentheses `find` prints nothing for the
-#    unit files, and the fingerprint degenerates to a constant.
-want "parenthesised find -type/-o group" 'find -L /etc/systemd/system \( -type f -o -type l \) -print0'
-forbid "the unparenthesised find form (prints no paths)" '^\+.*find -L /etc/systemd/system -type f -o -type l'
-
-# 2. NUL-separated generator inputs: newline text is dropped by `xargs -0`, and
-#    a missing /etc/crypttab must not fail the script.
-want "NUL-separated fstab/crypttab paths" "printf '%s\\0' \"\$f\""
-want "a skipped (missing) fstab/crypttab entry that cannot fail the script" '|| continue'
-
-# 3. errexit plus pipefail: a failing find/xargs must yield None (fail open) and
-#    the caller must then do the full switch. A `{ }` group hides a command's
-#    status from pipefail, hence errexit as well - all three scripts.
+# 1. One static shell program: the user-controlled home path travels through
+# argv, never through shell source interpolation.
 count_shell=$(grep -cF -- 'set -euo pipefail' "$patch" || true)
-if [ "$count_shell" -lt 3 ]; then
-  echo "switch patch guard: expected 3 fingerprint scripts under 'set -euo pipefail', found $count_shell" >&2
+if [ "$count_shell" -ne 1 ]; then
+  echo "switch patch guard: expected one fingerprint script under 'set -euo pipefail', found $count_shell" >&2
   fail=1
 fi
+want "a static shell program" 'let script = r#"'
+forbid "shell source interpolation" '^\+    let script = format!'
+want "an argv zero for the shell program" '.arg("user-switch-fingerprint")'
+want "the home path passed as an argument" '.arg(home)'
 
-# 4. The sysinit restart must stay inside the else branch, called once. The
-#    tuple form in `match (unchanged, restart_unit(...))` calls RestartUnit
-#    eagerly even when the target is unchanged.
-want "an if/else skip for sysinit-reactivation.target" 'if sysinit_unchanged {'
-forbid "the eager tuple form (restarts even when the fingerprint is unchanged)" 'match \(sysinit_unchanged,'
-count_restart=$(grep -cE -- '^\+.*restart_unit\(SYSINIT_REACTIVATION_TARGET' "$patch" || true)
-if [ "$count_restart" -ne 1 ]; then
-  echo "switch patch guard: expected exactly one restart_unit call for the sysinit target, found $count_restart" >&2
-  fail=1
-fi
+# 2. Root-owned inputs reject special files before sha256sum follows symlinks.
+want "non-directory root entries" 'find "$d" ! -type d -print0'
+want "the root regular-file precheck" '[ -f "$p" ] || exit 1'
+forbid "blind xargs sha256sum without a regular-file precheck" 'xargs -0 -r sha256sum'
+
+# 3. The home precheck accepts only a real directory or a proven NotFound. The
+# shell rechecks the directory, then hashes only canonical immutable store links.
+want "the top-level home metadata check" 'match std::fs::symlink_metadata(&home)'
+want "a non-directory home failure" 'Ok(_) => return None,'
+want "the proven NotFound case" 'Err(err) if err.kind() == std::io::ErrorKind::NotFound => home.clear(),'
+want "a metadata error failure" 'Err(_) => return None,'
+want "the home directory recheck" '[ -d "$home" ] || exit 1'
+want "the home symlink-only policy" '[ -L "$p" ] || exit 1'
+want "canonical target resolution" 'target=$(readlink -e -- "$p") || exit 1'
+want "the store component boundary and regular-file check" '/nix/store/*) [ -f "$target" ] || exit 1 ;;'
+want "NUL-framed home records" 'printf "L\0%s\0%s\0" "$p" "$target"'
+
+# 4. A full switch invalidates the old stamp first; an invalidation failure
+# blocks activation, and only a successful switch may write a fresh fingerprint.
+want "stamp invalidation before a full switch" 'match std::fs::remove_file(&stamp)'
+want "an invalidation error report" 'Failed to invalidate user-switch stamp for {name}'
+want "a failed invalidation setting the exit code" 'exit_code = 4;'
+want "a successful-switch-only stamp write" '} else if let Some(now) = fingerprint {'
+
+# 5. These optimizations need their own completion/invalidation protocol; do not
+# reintroduce them under the user-switch guard.
+forbid "daemon-reload fingerprint returned without a completion protocol" 'daemon_reload_fingerprint|daemon-reload\.stamp'
+forbid "sysinit fingerprint returned without a completion protocol" 'sysinit_reactivation_fingerprint|sysinit-reactivation\.stamp'
 
 if [ "$fail" -ne 0 ]; then
   echo "switch patch guard: FAILED" >&2
