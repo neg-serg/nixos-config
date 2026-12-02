@@ -337,8 +337,8 @@ someone later wants both, the options are, in order of cost:
 1. **Rebase `0002/0006/0007` onto Determinate's APIs** — the honest estimate is 2–3 days of C++,
    with the worst failure mode being a silently wrong `drvPath`, because `0006` memoizes the hot
    path. This is the only route that gets both features *and* the patches, and it is why the
-   differential harness in `scripts/dev/nix-memo-diff.sh` and the `eval-memo` switch exist: they
-   make that rebase verifiable rather than hopeful.
+   differential harness in `~/src/nix/nix-optimized/scripts/dev/nix-memo-diff.sh` and the
+   `eval-memo` switch exist: they make that rebase verifiable rather than hopeful.
 
 Nothing here is required for the current setup: `just eval-gate` and the pins already give 35 ms
 hits and 3.7 s cold without touching the evaluator.
