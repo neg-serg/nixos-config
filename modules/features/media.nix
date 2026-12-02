@@ -33,7 +33,8 @@
 #   `rtp://224.0.0.56:46000`.
 # - RTP is outgoing UDP multicast — no firewall rule required; the 4713 TCP rule is added
 #   automatically when the flag is enabled.
-# - Both services are unauthenticated — only enable on a trusted LAN.
+# - Both services are unauthenticated — only enable on a trusted LAN. Pulse TCP
+#   grants playback, source/monitor capture and mixer control to every client.
 
 {
   lib,
