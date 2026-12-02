@@ -113,6 +113,7 @@ inputs=(
   telegram-notify
   tgchat-rs
   tint
+  vicinae-extensions
   wl
 )
 if [ "$include_heavy" -eq 1 ]; then

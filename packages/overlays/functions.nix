@@ -1,9 +1,6 @@
 { inputs, paths }:
 _final: prev:
 let
-  # mkMeta: shared `meta` builder for local packages — see packages/lib/mkMeta.nix.
-  mkMeta = prev.callPackage (paths.path "packages/lib/mkMeta.nix") { };
-
   # packages/ as a name → path map (neg.tree: every directory carrying a
   # default.nix shows up as `<name>.default`), so overlay entries read
   # `callPkg (pkg "swayimg") { }` instead of `callPackage ../swayimg { }` — the
@@ -22,11 +19,6 @@ let
       })";
 in
 {
-  # Reach every package as `lib.mkMeta`: callPackage hands pkgs.lib to the
-  # packages that declare a `lib` argument, so one additive lib extension here
-  # beats adding a `mkMeta` formal to each of the ~60 package files using it.
-  lib = prev.lib.extend (_libFinal: _libPrev: { inherit mkMeta; });
-
   # Shared helper functions under pkgs.neg.functions to DRY up overlay patterns.
   # neg sub-attributes are merged once in packages/overlay.nix — no
   # `(prev.neg or {})` accumulation here (prev is the unmodified base).
@@ -57,12 +49,6 @@ in
       # to github:neg-serg/nixos-music (inputs.nixos-music); they are reached
       # as pkgs.music.* there, not through pkgs.neg.
 
-      # mkVicinaeExtension: shared builder for the local Vicinae extensions
-      # (install-as-is node bundles) — see packages/lib/mkVicinaeExtension.nix.
-      mkVicinaeExtension = prev.callPackage (paths.path "packages/lib/mkVicinaeExtension.nix") {
-        inherit paths;
-      };
-
       # mkCraftApp: the builder for the three ArtCraft apps that nixpkgs has no
       # recipe for (figcraft, solidcraft, craft-anything — they live in
       # github:neg-serg/nixos-pkgs and call `neg.functions.mkCraftApp`). This
@@ -70,8 +56,6 @@ in
       # the builder is re-exported from the input's lib instead of a second copy
       # in packages/lib/.
       mkCraftApp = prev.callPackage (inputs.neg-pkgs + "/lib/mkCraftApp.nix") { };
-
-      inherit mkMeta;
     };
   };
 }

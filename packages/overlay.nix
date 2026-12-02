@@ -45,8 +45,8 @@ let
   # wrapper, so this tree keeps the size behaviour without a second copy.
   # The name lists are the single place that knows which packages are Rust —
   # `neg` names live under pkgs.neg, `top` names are the top-level attributes
-  # the chunk overlays define (elio is defined below and wrapped at its
-  # definition instead).
+  # the chunk overlays define; a package the chunk overlays no longer define
+  # (elio, lazytail) wraps itself where it is defined.
   rustSlim = inputs.rust-pkgs.lib.slim;
   # Uniform crates keep their recipe in the identically named upstream directory.
   callRustPkg = name: final.callPackage (inputs.rust-pkgs + "/${name}/package.nix") { };
@@ -238,9 +238,9 @@ slimChunks
   # built against this package set and still rustSlim-wrapped here.
   lazytail = rustSlim (final.callPackage (inputs.lazytail + "/package.nix") { });
 
-  # elio: three-pane terminal file manager (places / files / preview) with inline
-  # image previews, archive handling and trash — see packages/elio/default.nix
-  elio = rustSlim (final.callPackage ./elio { });
+  # elio (the three-pane terminal file manager) is packaged in
+  # github:neg-serg/nixos-pkgs; its overlay defines `elio` with the same
+  # rustSlim wrap, so no local recipe is kept here.
 
   # tewi: TUI client for Transmission/qBittorrent/Deluge daemons
   # (python app, deps from nixpkgs + local geoip2fast, see packages/tewi/default.nix)

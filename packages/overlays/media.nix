@@ -1,10 +1,8 @@
 inputs: final: prev:
 let
-  # Name-based package lookup: `pkg "swayimg"` is packages/swayimg/default.nix
-  # (neg.functions.pkg walks the tree), so no call site counts `../` levels.
-  functions = final.neg.functions;
-  call = functions.callPkg;
-  pkg = functions.pkg;
+  # callPackage with this flake's inputs and the repo-root resolver injected:
+  # no call site counts `../` levels.
+  call = final.neg.functions.callPkg;
 in
 {
   pwroute = call (inputs.rust-pkgs + "/pwroute/package.nix") { };
@@ -51,6 +49,7 @@ in
   # VapourSynth NCNN (Vulkan) plugin: AI upscale/interp/denoise in VS (GPL-3)
   # -- metering / delivery --
   # Prebuilt upstream bundles: the Flutter meter canvas (with the VST3 that
-  # feeds it from a DAW) and `oaa`, the same engine for one file at a time.
-  oaa = call (pkg "oaa-cli") { }; # oaa master.wav --target streaming-14 -> exit code
+  # feeds it from a DAW) and `oaa`, the same engine for one file at a time. Both
+  # recipes are neg-pkgs' now (`open-audio-analyzer`, `oaa`); `oaa` still reports
+  # its delivery verdict as an exit code (oaa master.wav --target streaming-14).
 }

@@ -75,12 +75,29 @@ Guidelines
   `packages/overlay.nix` calls `final.callPackage (inputs.lazytail + "/package.nix")` while keeping
   the top-level `lazytail` name and the `rustSlim` wrap. A source bump is a commit in that fork and
   a re-lock here (`just bump-own` covers it); do not add the recipe back into this tree.
+- `elio`, `oaa-cli`, `omniroute` and `waylandar` are not packaged here either: they live in
+  `github:neg-serg/nixos-pkgs` with the rest of the fetch-and-wrap recipes (`elio`, `oaa` and
+  `waylandar` top-level, `omniroute` under `neg`). The host still addresses them as `pkgs.elio`,
+  `pkgs.oaa`, `pkgs.neg.omniroute` and `pkgs.waylandar`; `waylandar` keeps its upstream source pin
+  as a `waylandar` input there (the host makes it follow). `renoise-redux` stays: it needs the
+  licensed installers through the local `renoise-src` path input. Do not add these recipes back.
+- The two Vicinae extensions without a subject repository — `hyprwhspr` (dictation control) and
+  `wallhaven` (wallpaper browser) — moved to `github:neg-serg/vicinae-extensions` (live checkout
+  `~/src/nix/vicinae-extensions`), which owns the sources and a recipe per extension.
+  `packages/overlays/gui.nix` calls `final.callPackage (inputs.vicinae-extensions + "/<name>.nix")`
+  against this package set, so `pkgs.hyprwhspr` / `pkgs.wallhaven` keep their names; the module
+  (`modules/user/nix-maid/apps/vicinae.nix`: package list and the symlinks into
+  `~/.local/share/vicinae/extensions/`) stays. The shared `mkVicinaeExtension` builder and
+  `files/gui/vicinae-extensions/` are gone. Do not add an extension back into this tree.
 - The music-AI payload libraries (`music_embed`, `music_tags`, `music_mtg`, `music_describe`,
   `moss_music`) live in `github:neg-serg/music-ai-libs` (live checkout `~/src/nix/music-ai-libs`)
   with their stdlib suite. The launchers, the venv paths, the model directories and the rendered
   `_music_ai_env.sh` stay here: `modules/user/nix-maid/cli/local-bin.nix` renders `@MUSIC_AI_LIB@`
   from `pkgs.neg.music-ai-libs`, and `just music-selftest` / `scripts/dev/music-ai-rocm.sh` build
   the same package. Do not add `music_*.py` payloads back under `packages/local-bin/lib/`.
+- The shared `meta` builder (`lib.mkMeta`, `packages/lib/mkMeta.nix`) moved with the packages:
+  `github:neg-serg/nixos-pkgs` carries `lib/mkMeta.nix` and extends its own `lib` with it. The host
+  no longer extends `pkgs.lib`, so a local package must build `meta` by hand.
 - For a project that still carries a manifest in this tree, do not repeat its version in
   `default.nix`; read the manifest instead:
   `version = (lib.importTOML ./Cargo.toml).package.version;`. The `manifest-version` lint guard

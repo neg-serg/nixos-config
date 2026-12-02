@@ -1,11 +1,4 @@
-inputs: final: prev:
-let
-  callPkg = final.neg.functions.callPkg; # shared helper (functions.nix)
-  pkg = final.neg.functions.pkg; # name → packages/<name>, no `../` counting
-  # Shared builder for the install-as-is Vicinae extensions.
-  mkVicinaeExtension = final.neg.functions.mkVicinaeExtension;
-in
-{
+inputs: final: prev: {
   # nixpkgs' hyprland wraps binutils, pciutils, pkgconf and hyprland-guiutils
   # into its runtime PATH (wrapRuntimeDeps). hyprland-guiutils is installed
   # system-wide anyway (modules/user/nix-maid/apps/gui-apps.nix), so keeping
@@ -27,9 +20,9 @@ in
       "${prev.hicolor-icon-theme}"
     ];
   });
-  # Waylandar is a standalone Quickshell calendar/dashboard; exposed as a flake
-  # package so the system only carries an on-demand launcher.
-  waylandar = callPkg (pkg "waylandar") { };
+  # Waylandar is a standalone Quickshell calendar/dashboard. Its recipe is
+  # neg-pkgs' now (`waylandar`); the system still carries only an on-demand
+  # launcher, and `modules/user/waylandar.nix` keeps the unit and the theme.
   # RustGIS — desktop GIS built from the prebuilt upstream release binaries
   # (~200 MB of ELF). Exposed here so the flake carries `.#rustgis` and the
   # system only installs an on-demand launcher
@@ -47,8 +40,11 @@ in
   # set, so the `pkgs.wl` / `pkgs.wl-switcher` names stay unchanged.
   wl = final.callPackage (inputs.wl + "/package.nix") { };
   wl-switcher = final.callPackage (inputs.wl + "/vicinae/package.nix") { };
-  wallhaven = callPkg (pkg "wallhaven") { inherit mkVicinaeExtension; };
-  hyprwhspr = callPkg (pkg "hyprwhspr") { inherit mkVicinaeExtension; };
+  # The two extensions with no subject repository: sources and recipes live in
+  # github:neg-serg/vicinae-extensions and are built against this package set, so
+  # the `pkgs.hyprwhspr` / `pkgs.wallhaven` names stay unchanged.
+  hyprwhspr = final.callPackage (inputs.vicinae-extensions + "/hyprwhspr.nix") { };
+  wallhaven = final.callPackage (inputs.vicinae-extensions + "/wallhaven.nix") { };
   # The aura extension belongs to github:neg-serg/aurora (`vicinae/package.nix`),
   # where the diary it drives lives; the host keeps the preferences and the
   # extension symlink.
