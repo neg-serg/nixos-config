@@ -11,7 +11,7 @@ One directory per consumer, named after what it configures:
 - **app** — one program owns every file in the directory (`mpv/`, `kitty/`, `amfora/`, `tig/`,
   `vdirsyncer/`). The consumer is obvious from the name.
 - **subsystem** — files several apps reach through one subsystem (`gui/`, `shell/`, `media/`,
-  `net/`, `hardware/`, `firmware/`, `patches/`, `sources/`, `vale/`).
+  `net/`, `hardware/`, `firmware/`, `patches/`, `sources/`).
 
 There are no buckets named after the *kind* of file (`config/`, `cli/`): they gave a new file two
 equally valid homes. `files/config/*` and `files/cli/*` were drained into app and subsystem
@@ -45,7 +45,6 @@ directories — put a new file next to the module that consumes it.
 | `tig/`            | tig config                                                    |
 | `tint/`           | tint config                                                   |
 | `transmission/`   | Transmission daemon settings and bandwidth groups             |
-| `vale/`           | vendored Google prose style for `just lint`                   |
 | `vdirsyncer/`     | vdirsyncer calendar/contact sync template                     |
 | `vivaldi/`        | Vivaldi browser settings                                      |
 | `vivaldi-newtab/` | custom new-tab page                                           |

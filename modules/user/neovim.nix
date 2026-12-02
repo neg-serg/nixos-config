@@ -155,7 +155,6 @@ lib.mkIf devEnabled (
         pkgs.stylua # Lua formatter
         pkgs.selene # Lua linter (blazing fast, Rust)
         pkgs.yamllint # YAML linter
-        pkgs.vale # Prose linter (markdown, Google style via nvim-lint)
         pkgs.black # Python formatter (conform.nvim + just lint)
         pkgs.luajit # Lua syntax checker (just lint)
 
@@ -174,13 +173,7 @@ lib.mkIf devEnabled (
         }) # Git TUI for Snacks.lazygit bindings, built on first use
       ];
     }
-    (neg.mkHomeFiles (
-      nvimHomeFiles
-      // {
-        ".config/vale/.vale.ini".source = config.lib.neg.path "files/vale/.vale.ini"; # Vale prose linter config
-        ".local/share/vale/styles".source = config.lib.neg.path "files/vale/styles"; # Google prose style rules (styles/Google/)
-      }
-    ))
+    (neg.mkHomeFiles nvimHomeFiles)
     {
       # Remove old nvim config symlinks before nix-maid activation deploys the
       # per-entry symlink tree (the whole-dir symlink becomes a real dir, and the
