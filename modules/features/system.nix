@@ -96,9 +96,10 @@
     # Weekly bump of the flake inputs that point at neg's own repositories. The
     # user timer (modules/user/nix-maid/sys/user-services/flake-bump.nix) runs
     # scripts/dev/flake-bump-own.sh, which commits flake.lock without pushing;
-    # rollout-watch then deploys the commit like any other. Off by default: the
-    # timer turns "weekly" into local commits and system switches with no human in
-    # the loop, so enabling it is a trust decision, not a preference.
+    # rollout-watch reports that commit and stops because the lock is manual-only.
+    # Activation needs `just switch-sudo`. Off by default: the timer turns "weekly"
+    # into local commits with no human in the loop, so enabling it is a trust
+    # decision, not a preference.
     flakeBump = {
       enable = mkBool "bump neg's own flake inputs weekly and commit the lock" false;
 
@@ -129,9 +130,24 @@
   # minutes of the bump. With the lock here, a human has to run the switch.
   config.features.system.rolloutWatch.riskyPaths = [
     "secrets/"
+    ".sops.yaml"
     "modules/system/net/vpn/"
+    "modules/system/net/firewall.nix"
+    "modules/system/net/ssh.nix"
+    "modules/system/net/proxy.nix"
+    "modules/system/net/zapret2/"
+    "files/net/firewall-extra.sh"
+    "modules/servers/openssh/"
     "modules/security/"
+    "modules/system/users.nix"
+    "modules/features/system.nix"
+    "modules/features/security.nix"
+    "modules/user/nix-maid/sys/secrets.nix"
     "modules/user/nix-maid/sys/user-services/rollout-watch.nix"
+    "modules/user/nix-maid/sys/user-services/flake-bump.nix"
+    "scripts/dev/nixos-eval-gate.sh"
+    "scripts/dev/flake-bump-own.sh"
+    "Justfile"
     "flake.lock"
   ];
 }

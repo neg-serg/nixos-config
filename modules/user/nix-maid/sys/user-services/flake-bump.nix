@@ -3,7 +3,8 @@
 # Purpose: run scripts/dev/flake-bump-own.sh weekly from the user manager. The
 # script bumps the flake inputs that point at neg's own repositories, keeps only
 # the bumps whose toplevel evaluation passes, and commits flake.lock locally
-# (never pushes); rollout-watch deploys that commit on its next tick.
+# (never pushes); rollout-watch reports that commit and stops, so activation
+# still requires `just switch-sudo`.
 #
 # Why the user manager: the bump needs neg's git identity and network access,
 # and `nix flake update` / `nix eval` run as the user, not as root. The unit is

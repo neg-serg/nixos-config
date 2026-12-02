@@ -436,9 +436,15 @@ let
       # the watcher correct before that config is installed and on a scratch
       # checkout.
       if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
-        json=$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)
-        drv=$(jq -r '.drvPath' <<<"$json")
-        expected=$(jq -r '.toplevel' <<<"$json")
+        if ! json=$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json 2> "$state/build.log") ||
+          ! drv=$(jq -r '.drvPath' <<<"$json" 2>> "$state/build.log") ||
+          ! expected=$(jq -r '.toplevel' <<<"$json" 2>> "$state/build.log"); then
+          record failed-build
+          notify failed-build "$host: выкатка $(short "$head_rev") не собралась" high warning \
+            "@note" "Оценка toplevel или разбор её JSON упали, система не тронута." \
+            "Журнал" "$(log_tail "$state/build.log")"
+          exit 1
+        fi
         do_build nix build "$drv^*" --out-link "$state/toplevel" \
           --option substituters https://cache.nixos.org/
       else

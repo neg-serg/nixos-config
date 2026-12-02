@@ -445,8 +445,9 @@ update:
 
 # Bump neg's 19 published, non-heavy inputs, keep each bump only when the
 # toplevel still evaluates, and commit flake.lock without pushing. The heavy
-# aurora and nix-optimized inputs are opt-in; rollout-watch deploys the commit
-# on its next tick. Local git+file inputs stay on their manual workflows.
+# aurora and nix-optimized inputs are opt-in; rollout-watch reports the commit
+# and stops for `just switch-sudo` because the lock is manual-only. Local
+# git+file inputs stay on their manual workflows.
 # The trantor timer (features.system.flakeBump) runs this script
 # weekly with --allow-skip.
 # Usage: just bump-own [--all] [--no-commit] [--allow-skip]
