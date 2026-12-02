@@ -99,7 +99,7 @@ lib.mkMerge [
     features.media.audio.mpdVoice.tts = "none";
 
     # Sola MPD: browser MPD client for the big local library (Node backend + web
-    # UI on http://localhost:3000, served as the systemd user unit sola-mpd).
+    # UI on http://localhost:3010, served as the systemd user unit sola-mpd).
     features.media.audio.solaMpd.enable = true;
 
     # AI image processing: realesrgan-ncnn-vulkan (upscale, Vulkan) + ffmpeg-full.
@@ -120,7 +120,7 @@ lib.mkMerge [
     # Security: ports that only ever need the LAN are pinned to the trusted
     # interfaces. Several modules in this flake and in the neg-pkgs / upstream
     # inputs still declare them for *every* interface (ollama 11434, mpd 6600,
-    # pipewire-pulse 4713, vane 3005, adguard/sola-mpd 3000, plus Steam Remote
+    # pipewire-pulse 4713, vane 3005, plus Steam Remote
     # Play and mosh ranges pulled in by the games modules), so those globals are
     # cleared here and re-added on net1 (home uplink, 192.168.0.0/24) only.
     # net0 / wlan0 — the interfaces used on untrusted networks — keep nothing
@@ -140,10 +140,9 @@ lib.mkMerge [
 
       interfaces.net1 = {
         allowedTCPPorts = lib.mkAfter [
-          3000 # adguardhome / sola-mpd web UI
           3005 # vane web UI
           4713 # pipewire-pulse TCP (LAN audio)
-          5000 # local service (see features below)
+          5000 # shairport-sync (AirPlay RAOP)
           6600 # mpd
           8090 # flohmarkt small-ads board (servicesProfiles.flohmarkt above)
           8091 # minibbs board (servicesProfiles.minibbs above)
