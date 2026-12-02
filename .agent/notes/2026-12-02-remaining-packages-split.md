@@ -49,7 +49,8 @@ Host glue that stays: `pkgs.elio` (`modules/cli/tools.nix`), `pkgs.oaa` and `pkg
 
 ## Verification done that day
 
-`drvPath`s recorded before the move and compared after it: **all six identical**, so nothing rebuilt.
+`drvPath`s recorded before the move and compared after it: **all six identical**, so nothing
+rebuilt.
 
 | name        | drvPath                                                                   |
 | ----------- | ------------------------------------------------------------------------- |
@@ -101,4 +102,9 @@ change. Not switched: a `flake.lock` change is reported by the rollout watcher, 
   the declared commands asserting `<command>.js` exists — verified red by moving `search.js` aside
   (the check failed with the declared name and the missing file) and green after restoring it. The
   workflow builds both extensions and runs `nix flake check` on push; CI passed.
-
+- **The Alkano-aio cursor theme builds from scratch again.** Its upstream repository is gone (404
+  for `v0.0.1`), so only a store copy kept the build alive. The tree is republished as
+  `Alkano-aio-0.0.1.tar.gz` in the `nixos-sources` `v1` release and
+  `modules/user/nix-maid/gui/alkano-aio.nix` fetches that (`fetchurl` plus an explicit
+  `sourceRoot`); the toplevel rebuilds the theme from it and the output still ships `manifest.hl`
+  and the hyprcursor set.

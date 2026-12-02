@@ -1,6 +1,6 @@
 {
   stdenvNoCC,
-  fetchFromGitHub,
+  fetchurl,
   lib,
   hyprcursor,
   xcur2png,
@@ -9,12 +9,19 @@ stdenvNoCC.mkDerivation rec {
   pname = "Alkano-aio";
   version = "0.0.1";
 
-  src = fetchFromGitHub {
-    owner = "neg-serg";
-    repo = "Alkano-aio";
-    rev = "v${version}";
-    sha256 = "sha256-N+pM7TBtpQxk4Y/2TG2q7U8L3w44UkaAn1d9/kDeN8g=";
+  # The upstream repository (github:neg-serg/Alkano-aio) was deleted: `git
+  # ls-remote` and the authenticated API both answer 404 for v0.0.1, so
+  # fetchFromGitHub can only work while a store copy survives. The same tree is
+  # republished as a release asset of github:neg-serg/nixos-sources (the pattern
+  # dpkg and mprime already use), and this fetches bytes that exist. The
+  # tarball's root directory is the sourceRoot below, so `Alkano-aio/` still
+  # lands where installPhase expects it.
+  src = fetchurl {
+    name = "Alkano-aio-${version}.tar.gz";
+    url = "https://github.com/neg-serg/nixos-sources/releases/download/v1/Alkano-aio-${version}.tar.gz";
+    hash = "sha256-6SlnHak5aRpDku8PpHh0YOILrqLCd7CK3Am7KsTomks=";
   };
+  sourceRoot = "Alkano-aio-${version}";
 
   nativeBuildInputs = [
     hyprcursor # hyprcursor-util (extract/create)
@@ -44,8 +51,8 @@ stdenvNoCC.mkDerivation rec {
   '';
 
   meta = {
-    description = "Mirror of Alkano-aio";
-    homepage = "https://github.com/neg-serg/Alkano-aio";
+    description = "Alkano-aio cursor theme (republished source of the deleted mirror)";
+    homepage = "https://github.com/neg-serg/nixos-sources/releases/tag/v1";
     license = lib.licenses.gpl3;
     platforms = lib.platforms.all;
     maintainers = [ lib.maintainers.neg-serg ];
