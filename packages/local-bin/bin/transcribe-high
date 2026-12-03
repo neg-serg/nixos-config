@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 # transcribe-high: accurate track-to-MIDI transcription (the price is time).
 # Pipeline: [noisereduce denoise] → [Demucs 2/4 stems] → basic-pitch per
 # stem (ONNX, low thresholds 0.2/0.25) → MIDI merge → tempo (madmom).
@@ -12,61 +12,10 @@ set -euo pipefail
 
 BASE="@MUSIC_AI_BASE@"
 export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
-
-SRC="${1:?usage: transcribe-high input.mp3 [-o out.mid] [--no-denoise] [--no-stems]}"; shift
-OUT=""; DENOISE=1; STEMS=1
-while [ $# -gt 0 ]; do
-  case "$1" in
-    -o) OUT="$2"; shift 2;;
-    --no-denoise) DENOISE=0; shift;;
-    --no-stems) STEMS=0; shift;;
-    *) echo "unknown arg: $1" >&2; exit 1;;
-  esac
-done
-OUT="${OUT:-${SRC%.*}_high.mid}"
-WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
-AUDIO="$SRC"
-
-echo "[transcribe-high] 1/5 preparing audio (44.1k mono)"
-ffmpeg -y -loglevel error -i "$SRC" -ar 44100 -ac 1 "$WORK/input.wav"
-AUDIO="$WORK/input.wav"
-
-if [ "$DENOISE" = "1" ] && [ -x "$BASE/venv-denoise/bin/python" ]; then
-  echo "[transcribe-high] 2/5 denoise (noisereduce)"
-  "$BASE/venv-denoise/bin/python" "@MUSIC_AI_LIB@/music_transcribe.py" denoise "$WORK/input.wav" "$WORK/denoised.wav"
-  [ -s "$WORK/denoised.wav" ] && AUDIO="$WORK/denoised.wav" || echo "  (denoise skipped — it failed)"
-else
-  echo "[transcribe-high] 2/5 denoise — skipped (--no-denoise or no venv)"
-fi
-
-if [ "$STEMS" = "1" ]; then
-  echo "[transcribe-high] 3/5 stems (Demucs htdemucs_ft)"
-  "$BASE/venv-demucs/bin/python" -m demucs --two-stems=vocals -o "$WORK/stems" "$AUDIO" >/dev/null 2>&1 || \
-  "$BASE/venv-demucs/bin/python" -m demucs -o "$WORK/stems" "$AUDIO" >/dev/null 2>&1
-  STEMS_DIR="$(find "$WORK/stems" -maxdepth 2 -type d -name 'htdemucs*' | head -1)"
-  echo "  stems: $STEMS_DIR"
-  AUDIO_INPUTS=("$STEMS_DIR"/*/*.wav "$STEMS_DIR"/*.wav)
-else
-  echo "[transcribe-high] 3/5 stems — skipped (--no-stems)"
-  AUDIO_INPUTS=("$AUDIO")
-fi
-
-echo "[transcribe-high] 4/5 transcription (basic-pitch ONNX, thresholds 0.2/0.25)"
-mkdir -p "$WORK/bp"
-i=0
-for stem in "${AUDIO_INPUTS[@]}"; do
-  [ -f "$stem" ] || continue
-  name="$(basename "$stem" .wav)"
-  "$BASE/venv-bp/bin/basic-pitch" --save-midi --model-serialization onnx --onset-threshold 0.2 --frame-threshold 0.25 "$WORK/bp" "$stem" >/dev/null 2>&1 || continue
-  mid="$(find "$WORK/bp" -name "*_basic_pitch.mid" | head -1)"
-  [ -n "$mid" ] && echo "  ✓ $name → $(basename "$mid")"
-done
-
-echo "[transcribe-high] merging the stems into one MIDI"
-"@MUSIC_AI_MIDI_PY@" "@MUSIC_AI_LIB@/music_transcribe.py" merge-midi "$WORK/bp" "$OUT"
-
-echo "[transcribe-high] 5/5 tempo (madmom)"
-BPM="$("$BASE/venv-bp/bin/python" "@MUSIC_AI_LIB@/music_transcribe.py" tempo "$AUDIO" 2>/dev/null || echo "?")"
-echo "  tempo: ~$BPM BPM"
-
-echo "[transcribe-high] done: $OUT (tempo ~$BPM BPM)"
+export MUSIC_AI_DENOISE_PYTHON="$BASE/venv-denoise/bin/python"
+export MUSIC_AI_DEMUCS_PYTHON="$BASE/venv-demucs/bin/python"
+export MUSIC_AI_BP_BINARY="$BASE/venv-bp/bin/basic-pitch"
+export MUSIC_AI_BP_PYTHON="$BASE/venv-bp/bin/python"
+export MUSIC_AI_MIDI_PYTHON="@MUSIC_AI_MIDI_PY@"
+PY="@MUSIC_AI_PY@"
+exec "$PY" "@MUSIC_AI_LIB@/music_transcribe.py" transcribe-high "$@"
