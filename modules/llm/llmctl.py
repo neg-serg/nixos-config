@@ -78,15 +78,6 @@ CATALOG = {
         "lean": "-",
         "fp": "6.0/6",
     },
-    "inkling-2-mini-q4": {
-        "aliases": ["inkling-q4", "inkling-24g"],
-        "role": "26B MoE Q4_K_XL + DSpark + vision (7900 XTX box, remote)",
-        "ctx": "32k",
-        "size": "16.4 GB remote",
-        "chem": "13/13",
-        "lean": "4/7",
-        "fp": "6.0/6",
-    },
     # The same Qwen3.8-27B weights as the local quality tier, quantized to
     # MXFP4 IQ4_XS and served on the 24 GB card with the 27B projector.
     "qwen3.8-27b-mxfp4": {
