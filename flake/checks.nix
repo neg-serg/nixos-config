@@ -673,6 +673,13 @@ in
     bash ${../scripts/dev}/check-package-annotations.sh "$TMPDIR/repo"
   '';
 
+  # Execute the shared retry helper against a fake hyprctl, including a
+  # success-after-retry case and a timeout, and pin all three callers to it.
+  "hyprland-plugin-retry" = import ../modules/user/nix-maid/hyprland/plugin-load-test.nix {
+    inherit pkgs;
+    mainFile = ../modules/user/nix-maid/hyprland/main.nix;
+  };
+
   "hyprland-vars-guard" = mkScriptCheck "hyprland-vars" [ pkgs.gnugrep ] ''
     mkdir -p "$TMPDIR/repo/files/gui"
     cp -r ${../files/gui/hypr} "$TMPDIR/repo/files/gui/hypr"
