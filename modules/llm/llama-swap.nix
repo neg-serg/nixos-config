@@ -447,10 +447,9 @@ let
         # every model every 20 s while Steam was open. Proton games are still
         # caught below through their .exe process, native ones through their
         # steamapps/common/ path.
-        if pgrep -f '(^|/)(gamescope|wine|wine64|wineserver|wine-preloader|wine64-preloader|lutris|heroic)( |$)' >/dev/null 2>&1; then
-          return 0
-        fi
-        pgrep -f 'steamapps/common/|steam-launch-wrapper|\.exe' >/dev/null 2>&1
+        # One ERE covers every game signal, so each poll needs one exec and one
+        # /proc scan. Alternation precedence preserves the original two checks.
+        pgrep -f '(^|/)(gamescope|wine|wine64|wineserver|wine-preloader|wine64-preloader|lutris|heroic)( |$)|steamapps/common/|steam-launch-wrapper|\.exe' >/dev/null 2>&1
       }
 
       while true; do
