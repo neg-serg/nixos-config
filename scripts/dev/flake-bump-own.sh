@@ -11,11 +11,12 @@
 # is published (nixos-music included) is bumped here.
 #
 # Guards: git work tree, branch main, clean tree (untracked files ignored — the
-# same rule rollout-watch uses), nix and jq on PATH. Each input keeps its bump
-# only when the toplevel still evaluates; a failing bump is restored from the
-# pre-bump copy and the loop continues with the rest. The result is one
-# `[flake] Bump own project inputs` commit; rollout-watch reports it and stops
-# because flake.lock is manual-only. Activation requires `just switch-sudo`.
+# same rule rollout-watch uses), nix and jq on PATH. All selected inputs first
+# move in one update and share one toplevel eval. If either step fails, the
+# original lock is restored and each input gets the old isolated update/eval
+# reject loop. The result is one `[flake] Bump own project inputs` commit;
+# rollout-watch reports it and stops because flake.lock is manual-only.
+# Activation requires `just switch-sudo`.
 #
 # The repo is resolved from this script's location (scripts/dev/../..), so the
 # timer unit needs no WorkingDirectory. --allow-skip is what the weekly unit
@@ -126,6 +127,8 @@ fi
 
 moved=()
 failed=()
+locked_inputs=()
+declare -A original_rev=()
 for input in "${inputs[@]}"; do
   before=$(lock_rev "$input")
   if [ -z "$before" ]; then
@@ -133,29 +136,78 @@ for input in "${inputs[@]}"; do
     continue
   fi
   printf 'flake-bump-own: %s at %s\n' "$input" "${before:0:8}"
+  locked_inputs+=("$input")
+  original_rev["$input"]=$before
+done
 
+# The original reject loop is also the fallback for a failed batch. Each backup
+# includes earlier accepted inputs, so rejecting one input cannot roll back another.
+update_individually() {
+  local input before after
+  for input in "${locked_inputs[@]}"; do
+    before=$(lock_rev "$input")
+    cp -p "$repo/flake.lock" "$backup"
+    if ! (cd "$repo" && nix flake update "$input" > /dev/null); then
+      cp -p "$backup" "$repo/flake.lock"
+      failed+=("$input: lock update failed")
+      continue
+    fi
+
+    after=$(lock_rev "$input")
+    if [ "$after" = "$before" ]; then
+      printf '  already at %s\n' "${before:0:8}"
+      continue
+    fi
+
+    printf '  %s -> %s, checking eval\n' "${before:0:8}" "${after:0:8}"
+    if "$gate" --drv > /dev/null 2> "$tmp/eval.log"; then
+      moved+=("$input: ${before:0:8} -> ${after:0:8}")
+    else
+      cp -p "$backup" "$repo/flake.lock"
+      failed+=("$input: toplevel eval failed")
+      tail -3 "$tmp/eval.log" | sed 's/^/  /' >&2
+    fi
+  done
+}
+
+# One lock update and one full tier-B eval replace N evals in the common case.
+# Any failure returns to the exact original lock before the per-input loop, which
+# preserves both isolation between inputs and the existing rejection diagnostics.
+batch_done=0
+if [ "${#locked_inputs[@]}" -eq 0 ]; then
+  batch_done=1
+else
   cp -p "$repo/flake.lock" "$backup"
-  if ! (cd "$repo" && nix flake update "$input" > /dev/null); then
-    cp -p "$backup" "$repo/flake.lock"
-    failed+=("$input: lock update failed")
-    continue
-  fi
+  if (cd "$repo" && nix flake update "${locked_inputs[@]}" > /dev/null); then
+    batch_moved=()
+    for input in "${locked_inputs[@]}"; do
+      before=${original_rev["$input"]}
+      after=$(lock_rev "$input")
+      if [ "$after" = "$before" ]; then
+        printf '  already at %s\n' "${before:0:8}"
+        continue
+      fi
+      printf '  %s -> %s, checking eval\n' "${before:0:8}" "${after:0:8}"
+      batch_moved+=("$input: ${before:0:8} -> ${after:0:8}")
+    done
 
-  after=$(lock_rev "$input")
-  if [ "$after" = "$before" ]; then
-    printf '  already at %s\n' "${before:0:8}"
-    continue
-  fi
-
-  printf '  %s -> %s, checking eval\n' "${before:0:8}" "${after:0:8}"
-  if "$gate" --drv > /dev/null 2> "$tmp/eval.log"; then
-    moved+=("$input: ${before:0:8} -> ${after:0:8}")
+    if [ "${#batch_moved[@]}" -eq 0 ]; then
+      batch_done=1
+    elif "$gate" --drv > /dev/null 2> "$tmp/eval.log"; then
+      moved=("${batch_moved[@]}")
+      batch_done=1
+    else
+      cp -p "$backup" "$repo/flake.lock"
+      printf 'flake-bump-own: batch toplevel eval failed; restored lock, retrying inputs individually\n' >&2
+    fi
   else
     cp -p "$backup" "$repo/flake.lock"
-    failed+=("$input: toplevel eval failed")
-    tail -3 "$tmp/eval.log" | sed 's/^/  /' >&2
+    printf 'flake-bump-own: batch lock update failed; restored lock, retrying inputs individually\n' >&2
   fi
-done
+fi
+if [ "$batch_done" -eq 0 ]; then
+  update_individually
+fi
 
 if [ "${#failed[@]}" -gt 0 ]; then
   printf 'flake-bump-own: skipped:\n' >&2
