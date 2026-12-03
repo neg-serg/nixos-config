@@ -4,6 +4,14 @@
 # through the root resolver, or fetched from the public neg-serg/nixos-sources
 # v1 release under a pinned SHA-256. A tracked path is copied into the store and
 # tracked as a closure dependency — the same behavior as a remote fetch.
+# Audited 2026-12-04: the busybox CVE patches and the macports gsl fix-linking
+# patch no longer need vendoring — nixpkgs now fetches the busybox patches from
+# the vda-linux/busybox_mirror commits on github.com, and the macports raw URL
+# answers again through the proxy. Both overrides were removed; the bytes the
+# fetch produces are identical to the copies that used to live here. Do not
+# re-vendor either without testing the fetch first (`nix build` with
+# `--option substitute false`). The keyutils patch below stays: its
+# lore.kernel.org URL still answers 403.
 # Build inputs above a few megabytes and snapshots deliberately removed from
 # git are assets of that release, fetched with `fetchurl` under a pinned hash
 # (dpkg below, packages/{vstplugin,sc-faust,lsfg-vk}, and mprime in
@@ -135,7 +143,8 @@ in
     else
       finalPrev.fetchFromBitbucket args;
 
-  # Fix keyutils patch download failing (upstream lore.kernel.org 403)
+  # Fix keyutils patch download failing (upstream lore.kernel.org 403;
+  # re-checked 2026-12-04, still 403, so the tracked substitute stays)
   keyutils = finalPrev.keyutils.overrideAttrs (old: {
     patches =
       (old.patches or [ ])
