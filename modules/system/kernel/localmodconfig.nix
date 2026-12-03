@@ -132,7 +132,12 @@ in
     # this host has to stay mountable. The four patches are the 7.3 API backports
     # from OpenZFS master (bvec_iter.bi_bvec_done -> bi_offset,
     # cpu_feature_enabled, iops->create without the flag arg, host fs for kernel
-    # threads); zfs-2.4.5-staging does not carry them yet.
+    # threads). OpenZFS 2.4.5 (2026-12-03) ships all four (#19082) and declares
+    # Linux 7.3 support, but nixpkgs — checked 2026-12-04, including
+    # nixos-unstable — still pins 2.4.4 with kernelMaxSupportedMajorMinor = 7.2.
+    # On the bump to 2.4.5 delete the four patches, the broken override and
+    # --enable-linux-experimental together: re-applying the backports fails as
+    # already applied.
     #
     # Signing goes here rather than in the host's extraModulePackages list: the
     # nixpkgs ZFS module contributes `boot.kernelPackages.zfs_2_4` itself
