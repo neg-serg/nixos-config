@@ -3,18 +3,10 @@
 # piano, bass, beat, music). Output: MIDI + CSV. CPU, ~10-30s per minute of audio.
 # For monophonic melody prefer basic-pitch / pitch-f0; Omnizart adds chords+drums.
 # Usage: song2midi FILE [--model chord] [-o OUTDIR]
-set -e
-[ -n "$1" ] && [ -f "$1" ] || { echo "usage: song2midi FILE [--model chord] [-o OUTDIR]" >&2; exit 2; }
-IN="$1"; shift
-MODEL="chord"
-OUT=/tmp/song2midi
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --model) MODEL="$2"; shift 2 ;;
-    -o) OUT="$2"; shift 2 ;;
-    *) echo "song2midi: unknown option $1" >&2; exit 2 ;;
-  esac
-done
+set -eu
+
+BASE="@MUSIC_AI_BASE@"
 export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
-mkdir -p "$OUT"
-exec @MUSIC_AI_BASE@/venv-omnizart/bin/omnizart "$MODEL" transcribe "$IN" -o "$OUT"
+export MUSIC_AI_OMNIZART="$BASE/venv-omnizart/bin/omnizart"
+PY="@MUSIC_AI_PY@"
+exec "$PY" "@MUSIC_AI_LIB@/music_transcribe.py" song2midi "$@"
