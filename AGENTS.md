@@ -44,7 +44,8 @@ Automatic rollout (hard fact)
 - `features.system.rolloutWatch` is enabled on trantor (`hosts/trantor/default.nix`): every two
   minutes `nixos-rollout-watch.timer` takes a clean `main`, runs `just check-fast`, builds the
   toplevel and starts `nixos-agent-rollout.service` with the verified store path. A commit on
-  `main` is a deploy request.
+  `main` is a deploy request. It is a **user** timer: check it with `systemctl --user is-enabled
+  nixos-rollout-watch.timer`; the system manager has no unit of that name.
 - Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the watcher itself and
   `flake.lock` are only reported, never auto-deployed; those need `just switch-sudo`.
 - `flake-bump-own.timer` commits `flake.lock` weekly (Sunday 04:00). The watcher reports that commit
@@ -72,8 +73,10 @@ Rollout
   `just check-eval` by hand after touching `checks/`, `packages/` or a devShell; `just check`
   remains the gate of record.
 - Agent order: clean/intentional `git status` (the tree is what gets activated) → `just fmt` →
-  `just lint` → build the closure → verify what `result` contains →
-  `just agent-switch "$(readlink -f result)"`.
+  `just lint` → build the closure → verify what `result` contains → commit (see "Committing"; with
+  the watcher running, the commit is the deploy request) → `just agent-switch "$(readlink -f
+  result)"` only when the artifact must go live before the next tick or the tree still carries
+  someone else's uncommitted work.
 - The mechanism is deliberate: the removed `nixos-rebuild` NOPASSWD entry was passwordless
   arbitrary root whose target lives in the user-writable `/etc/nixos`. The polkit rule allows only
   `start` of that one unit. The tradeoff is known: whoever can write the flake can request a
@@ -125,7 +128,8 @@ General guidance
   next to non-obvious code (the why, invariants, gotchas) in English. `.agent/workflows/` holds
   procedures only; fold single-module knowledge into the code.
 - Before committing: `just fmt`, `just lint`, `just check`; never commit unformatted or failing
-  changes. The `commit-msg` hook enforces an ASCII subject with a `[scope] ` prefix.
+  changes (which gate applies to which change is in "Committing"). The `commit-msg` hook enforces
+  an ASCII subject with a `[scope] ` prefix.
 - For WireGuard/VPN host-vs-user patterns, see `git log` and the comments in
   `modules/system/net/vpn/`.
 - Lookup discipline: start from the error or output that names the failure, then query narrowly
@@ -197,6 +201,25 @@ Privileges
 - Passwordless sudo is limited to the entries in `modules/security/default.nix`: `systemctl
   start/stop xray` (with sudo's `""` exact-arguments marker), `reboot`, `poweroff`, `suspend`,
   `dmesg`, `ryzenadj`, `gpu-oc`, `glm-usbmon-priv`. Everything else prompts, `sudo -n` included.
+
+Committing
+
+- A verified change is committed in the same session, without asking. "Should I commit?" is not a
+  question an agent asks: uncommitted work is work the watcher will not deploy, the next session
+  cannot tell it from someone else's, and a later `git checkout` can discard it. Commit it.
+- Commit explicit paths (`git commit -- <paths>`), never a bare `git commit`, `git add -A` or
+  `git commit -a`: the tree *and* the index may hold another agent's or the user's work in
+  progress.
+- One scope per commit; split unrelated changes even when one session found them together.
+- Gates first: `just fmt`, `just lint`, and `just check` for anything the flake evaluates
+  (`modules/`, `hosts/`, `packages/`, `checks/`, `flake.nix`). Comment-only, documentation-only
+  and `scripts/`-only changes do not change the evaluation, so `just fmt` + `just lint` are their
+  gate. A failing gate is reported, never committed around.
+- A commit is not a switch. With the rollout watcher running, a commit on a clean `main` deploys
+  within ~2 minutes; with the timer stopped, the commit stays local and activation remains the
+  explicit `just agent-switch` / `just deploy` / `just switch-sudo`.
+- Ask before committing only when the commit must leave the host (`git push`) or when the user
+  asked to stop at the patch.
 
 Commit style
 
