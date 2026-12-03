@@ -2,22 +2,17 @@
   lib,
   pkgs,
   neg,
-  repoRoot,
   ...
 }:
 
 let
-  # Pure resolver: this file reads the repo in a top-level `let`, where
-  # config.lib.neg.* is not available yet (module args are forced while the
-  # module is being collected) — see lib/README.md → By name, not by path.
-  r = neg.rooted repoRoot;
-
-  # 7.2.x (latest) instead of 6.18.x (default): the ZFS module nixpkgs ships
-  # (zfs_2_4 = 2.4.4) officially supports 7.2, and cache-aware scheduling is
-  # the reason for the bump. MT6639 Bluetooth needs no patches on >= 7.2:
-  # btusb.c carries USB_DEVICE(0x13d3, 0x3588) and btmtk.c picks
-  # (num_altsetting > 1) ? 1 : 0; both are in-tree. Kernels older than 7.2
-  # (6.18.x LTS and below) are not supported on this host.
+  # The kernel series: 7.3 (latest stable) instead of 6.18.x (nixpkgs
+  # default). Cache-aware scheduling is the reason for the bump, and 7.3 is
+  # the newest series OpenZFS 2.4.5 supports (see zfsArgs below). MT6639
+  # Bluetooth needs no patches on >= 7.2: btusb.c carries
+  # USB_DEVICE(0x13d3, 0x3588) and btmtk.c picks (num_altsetting > 1) ? 1 : 0;
+  # both are in-tree. Kernels older than 7.2 (6.18.x LTS and below) are not
+  # supported on this host.
   # Latest stable point release of the 7.3 series. nixpkgs' linux_7_3 still
   # points at the 7.3 release (modDirVersion 7.3.0), so the tarball comes from
   # kernel.org and is pinned by content hash. `linuxManualConfig` takes version,
@@ -117,8 +112,53 @@ let
     extraMakeFlags = [ "LOCALMODCONFIG_HASH=${configHash}" ];
     allowImportFromDerivation = false;
   };
+
+  # ZFS 2.4.5 on 7.3. nixpkgs pins zfs_2_4 = 2.4.4 with
+  # kernelMaxSupportedMajorMinor = "7.2", so on this kernel nixpkgs marks the
+  # module broken, its postPatch greps META for the declared bounds (overriding
+  # the attributes cannot move them), and userspace would stay 2.4.4 while the
+  # module moves. OpenZFS 2.4.5 (2026-12-03) supports 4.18-7.3 and carries the
+  # four API backports this host used to apply by hand (#19082). Both packages
+  # are therefore rebuilt the way nixpkgs' own 2_4.nix calls generic.nix, with
+  # the support window moved to 7.3 and no patches. The NixOS ZFS module
+  # asserts modulePackage.version == package.version, hence the userspace
+  # overlay below. Delete all of this when nixpkgs bumps to 2.4.5.
+  zfsGeneric = pkgs.path + "/pkgs/os-specific/linux/zfs/generic.nix";
+  zfsArgs = {
+    kernelModuleAttribute = "zfs_2_4";
+    version = "2.4.5";
+    hash = "sha256-rKMz08ypffHFvbgcCWW8SYW+xotu65tZ6g1fai4XFu0=";
+    kernelMinSupportedMajorMinor = "4.18";
+    kernelMaxSupportedMajorMinor = "7.3";
+    tests = {
+      inherit (pkgs.nixosTests.zfs) series_2_4;
+    };
+    maintainers = with lib.maintainers; [
+      adamcstephens
+      amarshall
+    ];
+  };
+  makeZfs =
+    packageSet: configFile:
+    packageSet.callPackage zfsGeneric {
+      inherit configFile;
+    } zfsArgs;
 in
 {
+  # Userspace half of the ZFS bump; the kernel module is overridden in
+  # boot.kernelPackages below, and both must report the same version.
+  nixpkgs.overlays = [
+    (
+      _final: prev:
+      let
+        user = makeZfs prev "user";
+      in
+      {
+        zfs_2_4 = user;
+        zfs = user;
+      }
+    )
+  ];
   # Use mkOverride 40 to beat hardware.nix's lib.mkForce (priority 50)
   # This ensures our minimized kernel is used even when hosts/trantor
   # forces LTS kernel via lib.mkForce
@@ -126,19 +166,6 @@ in
     let
       kernelPackages = pkgs.linuxKernel.packagesFor minimalKernel;
     in
-    # zfs_2_4 (2.4.4) declares support only through 7.2 (kernelMaxSupportedMajorMinor
-    # in nixpkgs' zfs/2_4.nix), so nixpkgs marks the module broken on 7.3.x and
-    # withholds --enable-linux-experimental. Both are cleared here: the ZFS root on
-    # this host has to stay mountable. The four patches are the 7.3 API backports
-    # from OpenZFS master (bvec_iter.bi_bvec_done -> bi_offset,
-    # cpu_feature_enabled, iops->create without the flag arg, host fs for kernel
-    # threads). OpenZFS 2.4.5 (2026-12-03) ships all four (#19082) and declares
-    # Linux 7.3 support, but nixpkgs — checked 2026-12-04, including
-    # nixos-unstable — still pins 2.4.4 with kernelMaxSupportedMajorMinor = 7.2.
-    # On the bump to 2.4.5 delete the four patches, the broken override and
-    # --enable-linux-experimental together: re-applying the backports fails as
-    # already applied.
-    #
     # Signing goes here rather than in the host's extraModulePackages list: the
     # nixpkgs ZFS module contributes `boot.kernelPackages.zfs_2_4` itself
     # (nixos/modules/tasks/filesystems/zfs.nix), so signing at the source covers
@@ -148,18 +175,10 @@ in
     kernelPackages.extend (
       _self: super: {
         zfs_2_4 = neg.signKernelModule pkgs (
-          super.zfs_2_4.overrideAttrs (old: {
-            patches = (old.patches or [ ]) ++ [
-              (r.path "files/patches/zfs-7.3-bvec-bi-offset.patch")
-              (r.path "files/patches/zfs-7.3-cpu-feature-enabled.patch")
-              (r.path "files/patches/zfs-7.3-iops-create-no-flag.patch")
-              (r.path "files/patches/zfs-7.3-kthread-host-fs.patch")
-            ];
-            configureFlags = (old.configureFlags or [ ]) ++ [ "--enable-linux-experimental" ];
-            meta = (old.meta or { }) // {
-              broken = false;
-            };
-          })
+          pkgs.callPackage zfsGeneric {
+            configFile = "kernel";
+            kernel = minimalKernel;
+          } zfsArgs
         );
         asus-ec-sensors = neg.signKernelModule pkgs super.asus-ec-sensors;
       }
