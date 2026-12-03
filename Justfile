@@ -91,8 +91,9 @@ deploy-debug host="trantor": hooks-ensure
     #!/usr/bin/env bash
     set -euo pipefail
 
-    rom build ".#nixosConfigurations.{{ host }}.config.system.build.toplevel" \
-      -- --out-link result {{substituter_pin}} -L -v
+    # Use the same memoized evaluation and artifact assertion as the normal
+    # deploy, but ask rom for its full logs and Nix's verbose output.
+    bash "{{repo_root}}/scripts/dev/build-toplevel.sh" "{{repo_root}}" "{{ host }}" --verbose
     out="$(readlink -f result)"
 
     # Activate through the same narrow polkit path as `just agent-switch`:
