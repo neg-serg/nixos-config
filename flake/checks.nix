@@ -210,6 +210,24 @@ in
     bash ${../scripts/dev}/nixos-eval-gate.test.sh
   '';
 
+  # A changed all-maid has one switch trigger. The upstream system unit remains
+  # enabled for boot, while the user unit keeps its normal restart triggers.
+  "maid-activation-single-trigger" =
+    let
+      trantor = self.nixosConfigurations.trantor.config;
+      valid =
+        !trantor.systemd.services.maid-system-activation.restartIfChanged
+        && !(trantor.system.activationScripts ? maidForceRestart)
+        && trantor.systemd.user.services.maid-activation.restartIfChanged;
+    in
+    if valid then
+      pkgs.runCommand "check-maid-activation-single-trigger" { } ''
+        echo "maid activation: one switch trigger plus the boot safety net"
+        touch $out
+      ''
+    else
+      throw "maid-activation must have exactly one switch-time restart trigger";
+
   # The own-input bump regression uses temporary git repositories and fake
   # nix/eval executables: it is offline and never touches the checked-out lock.
   "flake-bump-own-self-test" =
