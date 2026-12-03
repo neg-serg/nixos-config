@@ -3,7 +3,7 @@
 # hit pattern, freshly generated velocities and micro-timing.
 #
 # The env, its pins and the smoke test live in
-# ~/src/nix/music-ai-envs/envs/groovae; the model code and the checkpoint stay
+# ~/src/nix/music-stack/envs/groovae; the model code and the checkpoint stay
 # in /zero/ai/music-ai/groovae. Inference runs on the CPU (the venv carries
 # CUDA wheels, the host has no CUDA device).
 #

@@ -3,7 +3,7 @@
 # target model. Both must be RAVE v2 with compatible latent sizes.
 #
 # Model dir: /zero/ai/music/rave (isis.ts, sol_ordinario.ts, VCTK.ts,
-# guitar_*, crozzoli_*). The env lives in ~/src/nix/music-ai-envs/envs/rave.
+# guitar_*, crozzoli_*). The env lives in ~/src/nix/music-stack/envs/rave.
 # The payload expects the models positionally and resolves bare names under
 # MUSIC_AI_RAVE_MODEL_DIR; a path containing a slash is used as-is. Both
 # models must share latent dimensions.
