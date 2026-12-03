@@ -118,14 +118,15 @@ Guidelines
   (`modules/user/nix-maid/apps/vicinae.nix`: package list and the symlinks into
   `~/.local/share/vicinae/extensions/`) stays. The shared `mkVicinaeExtension` builder and
   `files/gui/vicinae-extensions/` are gone. Do not add an extension back into this tree.
-- The music-AI payload libraries (`music_embed`, `music_tags`, `music_mtg`, `music_describe`,
-  `moss_music`, `music_analysis`) live in `github:neg-serg/music-ai-libs` (live checkout
-  `~/src/nix/music-ai-libs`) with their stdlib suite. The launchers, the venv paths, the model
-  directories and the rendered `_music_ai_env.sh` stay here: `audio-analysis`, `audio-beats` and
-  `pitch-f0` run `music_analysis.py` from the package, while
+- The music/audio-AI payload libraries (`music_embed`, `music_tags`, `music_mtg`, `music_describe`,
+  `moss_music`, `music_analysis`, `music_mt3`, `music_rave`, `music_transcribe`, `speech_clone`)
+  live in `github:neg-serg/music-ai-libs` (live checkout `~/src/nix/music-ai-libs`) with their
+  stdlib suite. The launchers, the venv paths, the model directories and the rendered
+  `_music_ai_env.sh` stay here: `audio-analysis`, `audio-beats`, `pitch-f0`, `mt3`, `rave`,
+  `transcribe-high` and `tts-clone` run the package payloads, while
   `modules/user/nix-maid/cli/local-bin.nix` renders `@MUSIC_AI_LIB@` from `pkgs.neg.music-ai-libs`.
   `just music-selftest` / `scripts/dev/music-ai-rocm.sh` build the same package. Do not add
-  `music_*.py` payloads back under `packages/local-bin/lib/`.
+  `music_*.py` or `speech_*.py` payloads back under `packages/local-bin/lib/`.
 - The shared `meta` builder (`lib.mkMeta`, `packages/lib/mkMeta.nix`) moved with the packages:
   `github:neg-serg/nixos-pkgs` carries `lib/mkMeta.nix` and extends its own `lib` with it. The host
   no longer extends `pkgs.lib`, so a local package must build `meta` by hand.

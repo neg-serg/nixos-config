@@ -3,27 +3,6 @@
 # Clones the voice from a reference recording and speaks new text.
 # Usage: tts-clone "TEXT" REFERENCE.wav OUT.wav [--lang ru]
 set -e
-[ -n "$1" ] && [ -n "$2" ] && [ -n "$3" ] || { echo "usage: tts-clone "TEXT" REFERENCE.wav OUT.wav [--lang ru]" >&2; exit 2; }
-TEXT="$1"; REF="$2"; OUT="$3"; LANG="ru"
-shift 3
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --lang) LANG="$2"; shift 2 ;;
-    *) echo "tts-clone: unknown option $1" >&2; exit 2 ;;
-  esac
-done
 export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
 PY=@MUSIC_AI_BASE@/venv-xtts/bin/python
-TEXT="$TEXT" REF="$REF" OUT="$OUT" LANG="$LANG" "$PY" - <<'PYEOF'
-import os
-from TTS.api import TTS
-
-tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to("cpu")
-tts.tts_to_file(
-    text=os.environ["TEXT"],
-    speaker_wav=os.environ["REF"],
-    language=os.environ["LANG"],
-    file_path=os.environ["OUT"],
-)
-print("saved", os.environ["OUT"])
-PYEOF
+exec "$PY" "@MUSIC_AI_LIB@/speech_clone.py" "$@"

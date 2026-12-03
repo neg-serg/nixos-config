@@ -33,12 +33,7 @@ AUDIO="$WORK/input.wav"
 
 if [ "$DENOISE" = "1" ] && [ -x "$BASE/venv-denoise/bin/python" ]; then
   echo "[transcribe-high] 2/5 denoise (noisereduce)"
-  "$BASE/venv-denoise/bin/python" - "$WORK/input.wav" "$WORK/denoised.wav" <<'PYEOF'
-import sys, noisereduce as nr, soundfile as sf
-data, rate = sf.read(sys.argv[1])
-clean = nr.reduce_noise(y=data, sr=rate)
-sf.write(sys.argv[2], clean, rate)
-PYEOF
+  "$BASE/venv-denoise/bin/python" "@MUSIC_AI_LIB@/music_transcribe.py" denoise "$WORK/input.wav" "$WORK/denoised.wav"
   [ -s "$WORK/denoised.wav" ] && AUDIO="$WORK/denoised.wav" || echo "  (denoise skipped — it failed)"
 else
   echo "[transcribe-high] 2/5 denoise — skipped (--no-denoise or no venv)"
@@ -68,45 +63,10 @@ for stem in "${AUDIO_INPUTS[@]}"; do
 done
 
 echo "[transcribe-high] merging the stems into one MIDI"
-"@MUSIC_AI_MIDI_PY@" - "$WORK/bp" "$OUT" <<'EOF'
-import sys, glob, os
-import mido
-bpdir, out = sys.argv[1], sys.argv[2]
-mids = sorted(glob.glob(os.path.join(bpdir, "*_basic_pitch.mid")))
-if not mids:
-    print("  no MIDI output — stopping"); sys.exit(1)
-merged = None
-merged_count = 0
-for m in mids:
-    try:
-        source = mido.MidiFile(m)
-        if merged is None:
-            merged = mido.MidiFile(type=1, ticks_per_beat=source.ticks_per_beat)
-        merged.tracks.extend(source.tracks)
-        merged_count += 1
-    except Exception as e:
-        print(f"  skipping {m}: {e}")
-if merged is None:
-    print("  no readable MIDI output — stopping"); sys.exit(1)
-merged.save(out)
-print(f"  merged {merged_count} MIDI → {out}")
-EOF
+"@MUSIC_AI_MIDI_PY@" "@MUSIC_AI_LIB@/music_transcribe.py" merge-midi "$WORK/bp" "$OUT"
 
 echo "[transcribe-high] 5/5 tempo (madmom)"
-BPM="$("$BASE/venv-bp/bin/python" -c "
-from madmom_infer.features.downbeats import RNNDownBeatProcessor, DBNDownBeatTrackingProcessor
-from madmom_infer import models
-import sys
-try:
-    proc = RNNDownBeatProcessor(model=models.downbeats_blstm())
-    dbn = DBNDownBeatTrackingProcessor(beats_per_bar=[3,4], fps=100)
-    beats = list(dbn(proc('$AUDIO')))
-    if len(beats) > 2:
-        ivals = [beats[i+1][0]-beats[i][0] for i in range(len(beats)-1)]
-        print(round(60/__import__('statistics').median(ivals),1))
-except Exception as e:
-    print('?')
-" 2>/dev/null || echo "?")"
+BPM="$("$BASE/venv-bp/bin/python" "@MUSIC_AI_LIB@/music_transcribe.py" tempo "$AUDIO" 2>/dev/null || echo "?")"
 echo "  tempo: ~$BPM BPM"
 
 echo "[transcribe-high] done: $OUT (tempo ~$BPM BPM)"
