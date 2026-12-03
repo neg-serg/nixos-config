@@ -91,7 +91,7 @@ Project Structure
 - `modules/` — system modules by domain; feature flags in `modules/features/<domain>.nix`.
 - `hosts/trantor/` — host glue: `hardware.nix`, `networking.nix`, `services/`, the
   notify/telegram units and `unbound-hosts.nix`.
-- `packages/` — host overlays, flake composition and `local-bin/`; `lib/` — shared helpers (`opts.nix`,
+- `packages/` — host overlays and `local-bin/`; `lib/` — shared helpers (`opts.nix`,
   `neg-helpers.nix`, `systemd-user.nix`, ...); `secrets/` — SOPS; `files/` — config files.
 - `scripts/dev/` — utility scripts; `.agent/workflows/` — step-by-step procedures (no overviews
   or generated maps); `.githooks/` — hooks (`just hooks-enable`, currently enabled).

@@ -10,7 +10,7 @@ let
   onDemand = config.lib.neg.onDemand pkgs;
   eng = "/zero/ai/speech/engines"; # speech stack location (ZFS pool, main user-owned)
   # whisper.cpp and its python env are NOT in the system closure: the
-  # `speech-stack` flake attr (see packages/flake/custom-packages.nix) merges
+  # `speech-stack` flake attr (see flake/custom-packages.nix) merges
   # it with ffmpeg, and this wrapper materialises that root on the first
   # service start (~/.local/state/nix-apps/speech-stack), puts it on PATH and
   # starts the whisper server. The engine itself lives on /zero.
