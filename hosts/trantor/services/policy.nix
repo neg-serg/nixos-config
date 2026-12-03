@@ -78,9 +78,9 @@ lib.mkMerge [
     # Samba published `/zero/ai/llama/gyro-coder` read-only to the 7900 XTX box
     # (192.168.0.144, "debian-I") under the `gyro-coder` name. Removed on
     # 2026-11-25 along with the Swift MXFP4 tier that was one of its two
-    # consumers. Inkling-2-Mini still keeps no copy on that box, so its start
-    # script mounts nothing until the 35 GB of weights move to /srv/models
-    # there (see the `inkling-2-mini-q4` slot).
+    # consumers. Inkling-2-Mini kept no copy on that box and its remote Q4 slot
+    # was retired on 2026-12-03 (the 35 GB of weights never moved), so nothing
+    # here mounts trantor's tree any more.
 
     # Disable RNNoise virtual mic for this host by default
     hardware.audio.rnnoise.enable = false;
