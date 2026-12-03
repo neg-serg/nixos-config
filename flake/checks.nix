@@ -181,6 +181,19 @@ in
     bash ${../scripts/dev}/lib.test.sh
   '';
 
+  # The own-input bump regression uses temporary git repositories and fake
+  # nix/eval executables: it is offline and never touches the checked-out lock.
+  "flake-bump-own-self-test" =
+    mkScriptCheck "flake-bump-own-self-test"
+      [
+        pkgs.git
+        pkgs.gnused
+        pkgs.jq
+      ]
+      ''
+        bash ${../scripts/dev}/flake-bump-own.test.sh
+      '';
+
   # A failed disable write must still be followed by a re-enable. This is the
   # ENODEV path taken when the xHCI controller dies while the GLM adapter is
   # connected; exiting between the writes leaves usb5-port1 disabled forever.
