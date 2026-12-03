@@ -61,8 +61,8 @@
 #   against 1 ms for `ls-files -s` and 23 ms for the whole hash-object batch).
 #   Equally conservative: a blob OID moves iff the content moves, the exec bit and
 #   the symlink target ride along as their own fields, and the path sets come from
-#   the same `git status` the v3 key hashed verbatim. The key format tag is bumped
-#   to v4 so a v3 entry can never be read as a v4 one.
+#   the same `git status` the v3 key hashed verbatim. Earlier layouts remain isolated
+#   by `KEY_FORMAT`; v5 additionally shares one standard answer across output modes.
 #
 # Tier-B evaluation shape: `--option eval-cores` alone buys nothing for
 #   `nix eval --raw …drvPath` — the executor is created and shuts down with zero
@@ -88,19 +88,20 @@
 #   key, so both shapes share one key space and the self-test asserts the key and
 #   the answer are byte-identical either way.
 #
-# One call, many answers: the tier-B evaluation can return
-#   {label, drvPath, toplevel, name, system} from a single run at no extra cost
-#   (spike: label alone 0.46 s, drvPath alone 9.09 s, all five together 9.08 s),
-#   so `--field NAME` prints one of them and `--json` prints the whole set from
-#   one evaluation instead of one evaluation per answer. Tier A stays the cheap
-#   label path; every tier-B run forces the system regardless.
+# One call, many answers: the standard tier-B evaluation returns
+# {label, drvPath, toplevel, name, system} as canonical JSON at no extra cost
+# (spike: label alone 0.46 s, drvPath alone 9.09 s, all five together 9.08 s).
+# `--field NAME`, plain `--drv` and `--json` are only renderings of that answer;
+# v5 keys all of them by the tree/config, not by the requested representation.
+# Tier A stays the cheap label path; every tier-B run forces the system.
 #
 # Proof record: every cache write also stores `<key>.record` beside the answer —
-#   tier, selector, attr, evaluation shape, `nix --version`, HEAD, the answer,
-#   the timestamp, `git ls-files -s` for the tree and the exact key material the
-#   answer was derived from. A wrong-looking answer can therefore be re-derived
-#   by hand without guessing which inputs the cache believed in. `--verbose`
-#   prints it. This is the cheapest insurance against the one failure class that
+# tier, stored selector, attr, evaluation shape, `nix --version`, HEAD, the answer,
+# the timestamp, `git ls-files -s` for the tree and the exact key material the
+# answer was derived from. A canonical tier-B record says `selector json` and
+# retains all five fields even when the first caller requested only drvPath.
+# A wrong-looking answer can therefore be re-derived by hand without guessing
+# which inputs the cache believed in. `--verbose` prints it. This is the cheapest insurance against the one failure class that
 #   matters here: a confident stale answer.
 #
 # This gate is the final architecture for eval latency, not a stopgap: a
@@ -220,13 +221,19 @@ fi
 
 # The key format tag: in the key material (so entries from two formats can never
 # collide) and in the proof record (so a stored answer says which layout its key
-# was built from). Tier A's material is unchanged and stays v3; tier B moved to
-# whole-tree blob OIDs in v4.
-if [ "$tier" = b ]; then KEY_FORMAT=v4; else KEY_FORMAT=v3; fi
+# was built from). Tier A's material is unchanged and stays v3. Tier B v5 stores
+# the standard five-field answer set once, independently of its representation.
+canonical=0
+if [ "$tier" = b ]; then
+  KEY_FORMAT=v5
+  if [ "$attr" = "$TIER_B_ATTR" ]; then canonical=1; fi
+else
+  KEY_FORMAT=v3
+fi
 
-# What the answer is: `attr` (the tier's own attribute, today's behaviour), one
-# named field of the tier-B answer set, or the whole set as JSON. It is part of
-# the key, so a `--json` entry is never served to a scalar read.
+# What the caller wants: `attr` (the tier's own attribute), one named field of
+# the tier-B answer set, or the whole set as JSON. For the standard tier-B attr
+# this selects only the rendering; v5 caches the same canonical JSON for all.
 selector=attr
 if [ "$json_out" -eq 1 ] && [ -n "$field" ]; then
   echo "nixos-eval-gate: --json and --field are mutually exclusive" >&2
@@ -254,11 +261,39 @@ if [ "$json_out" -eq 1 ] || [ -n "$field" ]; then
   fi
 fi
 
+if [ "$canonical" -eq 1 ] && ! command -v jq > /dev/null 2>&1; then
+  echo "nixos-eval-gate: jq is required for the canonical tier-B answer set" >&2
+  exit 1
+fi
+
 note() { printf 'nixos-eval-gate: %s\n' "$*" >&2; }
 debug() {
   if [ "$verbose" -eq 1 ]; then
     note "$*"
   fi
+}
+
+canonical_valid() {
+  printf '%s\n' "$1" | jq -e '
+    (.label | type) == "string" and
+    (.drvPath | type) == "string" and
+    (.toplevel | type) == "string" and
+    (.name | type) == "string" and
+    (.system | type) == "string"
+  ' > /dev/null 2>&1
+}
+
+render_answer() {
+  local answer="$1"
+  if [ "$canonical" -eq 0 ]; then
+    printf '%s\n' "$answer"
+    return
+  fi
+  case "$selector" in
+    json) printf '%s\n' "$answer" | jq -c . ;;
+    field:*) printf '%s\n' "$answer" | jq -r ".${selector#field:}" ;;
+    *) printf '%s\n' "$answer" | jq -r .drvPath ;;
+  esac
 }
 
 # The evaluator, overridable so the self-test can wrap it (a wrapper that answers
@@ -319,11 +354,11 @@ split_attr() {
 tier_b_expr() {
   local answer
   split_attr || return 1
-  case "$selector" in
-    json) answer="($TIER_B_FIELDS)" ;;
-    field:*) answer="(($TIER_B_FIELDS).${selector#field:})" ;;
-    *) answer="c.$REST" ;;
-  esac
+  if [ "$canonical" -eq 1 ]; then
+    answer="($TIER_B_FIELDS)"
+  else
+    answer="c.$REST"
+  fi
   if [ "$1" = parallel ]; then
     printf 'cs: let c = cs.%s; in builtins.parallel (map (p: p.drvPath) c.config.environment.systemPackages) %s' \
       "$HOST" "$answer"
@@ -560,7 +595,11 @@ key_material_b() {
   printf 'format\0%s\0' "$KEY_FORMAT"
   printf 'tier\0b\0'
   printf 'attr\0%s\0' "$attr"
-  printf 'selector\0%s\0' "$selector"
+  if [ "$canonical" -eq 1 ]; then
+    printf 'selector\0canonical\0'
+  else
+    printf 'selector\0%s\0' "$selector"
+  fi
   printf 'root\0%s\0' "$ROOT_REAL"
 
   printf 'head\0'
@@ -732,42 +771,29 @@ compute_key() {
   key="${sum%% *}"
 }
 
-# The live evaluation. Tier A is unchanged: one `--raw` of the label. Tier B runs
-# the fan-out shape described in the header when `builtins.parallel` is there,
-# and otherwise exactly today's plain `--raw …drvPath` — the fallback is never an
-# error, only a slower and explicitly announced path. A whole-set answer
-# (`--field`/`--json`) without the primop still costs one evaluation: the same
-# expression minus the fan-out.
+# The live evaluation. Tier A is unchanged: one `--raw` of the label. Standard
+# tier B always evaluates the canonical JSON answer set, with the fan-out shape
+# when available and the equivalent plain `--apply` otherwise. A custom tier-B
+# attr keeps the previous direct `--raw` fallback; the primop is never required.
 live_eval() {
   local expr qualifier
   if [ "$tier" = b ]; then
     detect_parallel
+    qualifier=--raw
+    if [ "$canonical" -eq 1 ]; then qualifier=--json; fi
     if [ "$parallel" = yes ] && expr="$(tier_b_expr parallel)"; then
-      if [ "$selector" = json ]; then
-        qualifier=--json
-      else
-        qualifier=--raw
-      fi
       debug "tier B: parallel shape (eval-cores=$TIER_B_CORES, answer=$selector)"
       (cd "$ROOT_REAL" && "$NIX" eval "$qualifier" --option eval-cores "$TIER_B_CORES" \
         --apply "$expr" .#nixosConfigurations)
       return
     fi
-    if [ "$selector" = attr ]; then
+    if [ "$canonical" -eq 0 ]; then
       (cd "$ROOT_REAL" && "$NIX" eval --raw ".#$attr")
       return
     fi
     if expr="$(tier_b_expr plain)"; then
-      # Same qualifier rule as the parallel branch: a JSON answer needs --json,
-      # every other answer is a plain string and has to stay byte-identical to
-      # what the fan-out shape prints — both shapes share one cache key.
-      if [ "$selector" = json ]; then
-        qualifier=--json
-      else
-        qualifier=--raw
-      fi
-      debug "tier B: plain shape, one evaluation of the whole answer set"
-      (cd "$ROOT_REAL" && "$NIX" eval "$qualifier" --apply "$expr" .#nixosConfigurations)
+      debug "tier B: plain shape, one evaluation of the canonical answer set"
+      (cd "$ROOT_REAL" && "$NIX" eval --json --apply "$expr" .#nixosConfigurations)
       return
     fi
     note "cannot build the answer-set expression for $attr"
@@ -785,13 +811,14 @@ live_eval() {
 # the head commit, the index identity of every tracked path, the change set, and
 # the blob OIDs of everything the working tree changed.
 write_record() {
-  local answer="$1" tmp="$cache_dir/.$key.record.$$"
+  local answer="$1" tmp="$cache_dir/.$key.record.$$" stored_selector="$selector"
+  if [ "$canonical" -eq 1 ]; then stored_selector=json; fi
   {
     printf '# nixos-eval-gate proof record: what this cache entry believed in.\n'
     printf 'key %s\n' "$key"
     printf 'key_format %s\n' "$KEY_FORMAT"
     printf 'tier %s\n' "$tier"
-    printf 'selector %s\n' "$selector"
+    printf 'selector %s\n' "$stored_selector"
     printf 'attr %s\n' "$attr"
     printf 'shape %s\n' "$(if [ "$tier" = b ] && [ "$parallel" = yes ]; then printf parallel; else printf plain; fi)"
     printf 'evaluator %s\n' "$("$NIX" --version)"
@@ -860,7 +887,12 @@ if [ -n "$cache_dir" ]; then
     if [ -f "$entry" ]; then
       value=""
       value="$(< "$entry")"
-      if [ "$selector" = json ]; then
+      if [ "$canonical" -eq 1 ]; then
+        if ! canonical_valid "$value"; then
+          note "ignoring malformed canonical cache entry $entry"
+          value=""
+        fi
+      elif [ "$selector" = json ]; then
         # A JSON answer spans lines, so the newline check below cannot apply; the
         # write is atomic, so a shape check is enough to reject a mangled file.
         case "$value" in
@@ -883,7 +915,7 @@ if [ -n "$cache_dir" ]; then
       if [ -n "$value" ]; then
         debug "hit $entry"
         show_record
-        printf '%s\n' "$value"
+        render_answer "$value"
         exit 0
       fi
     fi
@@ -906,6 +938,10 @@ if ! value="$(live_eval)"; then
   note "nix eval failed"
   exit 1
 fi
+if [ "$canonical" -eq 1 ] && ! canonical_valid "$value"; then
+  note "nix eval returned a malformed canonical answer set"
+  exit 1
+fi
 
 # Atomic write: a temp file in the same directory, renamed over the entry, so a
 # concurrent reader sees either the whole value or no entry at all.
@@ -921,4 +957,4 @@ if [ -n "$key" ] && [ -n "$cache_dir" ] && [ -n "$value" ]; then
   fi
 fi
 
-printf '%s\n' "$value"
+render_answer "$value"

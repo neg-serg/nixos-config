@@ -204,6 +204,12 @@ in
     bash ${../scripts/dev}/lib.test.sh
   '';
 
+  # Fake Nix proves all standard tier-B output modes share one eval, while
+  # corruption and tree changes invalidate the canonical answer safely.
+  "eval-gate-self-test" = mkScriptCheck "eval-gate-self-test" [ pkgs.git pkgs.jq ] ''
+    bash ${../scripts/dev}/nixos-eval-gate.test.sh
+  '';
+
   # The own-input bump regression uses temporary git repositories and fake
   # nix/eval executables: it is offline and never touches the checked-out lock.
   "flake-bump-own-self-test" =
