@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Build the host toplevel through the memoized, parallel evaluation
+# Build trantor through the memoized, parallel evaluation
 # (scripts/dev/nixos-eval-gate.sh), then realise exactly that derivation.
+# Other hosts use their direct flake attr: the canonical answer set is trantor-only.
 # On a memo hit the evaluation is ~30 ms; on a miss the parallel evaluation is
 # ~2.2 s (vs ~4.0 s plain). The realised output is asserted to equal the
 # toplevel the gate reported, so the artifact is identical to a direct
@@ -25,7 +26,7 @@ case "${3:-}" in
     ;;
 esac
 
-if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
+if [ "$host" = trantor ] && [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
   json="$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)"
   drv="$(jq -r '.drvPath' <<< "$json")"
   toplevel="$(jq -r '.toplevel' <<< "$json")"

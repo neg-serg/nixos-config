@@ -21,4 +21,5 @@ Each host directory contains:
 
 1. Create `hosts/new-host/default.nix`
 1. Register it in `flake/nixos.nix`: add `"new-host" = mkHost "new-host";` to the output set
-1. Build: `sudo nixos-rebuild switch --flake .#new-host`
+1. Build and activate as the invoking user, with root used only for profile/activation:
+   `just switch-sudo new-host`
