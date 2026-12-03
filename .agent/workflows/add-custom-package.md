@@ -4,10 +4,10 @@ ______________________________________________________________________
 
 # Add Custom Package
 
-The tree keeps host-bound recipes only. A third-party fetch-and-wrap recipe belongs in
-`github:neg-serg/nixos-pkgs`; own code belongs in its own repository. A recipe stays here only when
-it needs this host's files or a machine-local input — the licensed Renoise installers are the
-current example. `packages/AGENTS.md` records every move and the reason for it.
+No recipe lives in this tree. A third-party fetch-and-wrap recipe belongs in
+`github:neg-serg/nixos-pkgs`; own code belongs in its own repository, and the licensed Renoise
+installers stay outside git as the `renoise-src` path input. This workflow wires such a recipe
+through the host package set; `packages/AGENTS.md` maps each moved package set to its owner.
 
 ## Steps
 
@@ -41,8 +41,8 @@ stdenv.mkDerivation {
 
   buildInputs = [ some-dependency ];
 
-  # `lib.mkMeta` is not in this tree any more (nixos-pkgs carries it for the moved
-  # recipes), so spell the fields out; `maintainers = [ ]` is the convention here.
+  # nixos-pkgs carries `lib.mkMeta` for its recipes; a repository without it
+  # spells the fields out (`maintainers = [ ]` is the convention here).
   meta = {
     description = "My custom package";
     license = lib.licenses.mit;
