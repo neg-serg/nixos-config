@@ -74,7 +74,6 @@
 #   | vision-27b       | same IQ3_S + bf16 mmproj             | 16k | 15.3G | 37.9       |
 #   | inkling-2-mini   | Inkling-2-Mini IQ3_XXS + mmproj      | 32k | 16.0G | 27.4       |
 #   | inkling-2-mini-q3| same weights at Q3_K_XL              | 16k | 16.2G | 19.2       |
-#   | inkling-2-mini-q4| same weights at Q4_K_XL + DSpark     | 32k | remote| 46-58      |
 #
 # - `qwen3.8-27b-abliterated` (`ru` alias) is the quality tier: dense 27B at
 #   ~3.5 bpw, the highest bits-per-weight served here. Dense KV is expensive,
@@ -329,6 +328,9 @@
 #   The fast MXFP4 MoE tier that came back as `gpt-oss-20b` was retired on
 #   2026-12-03 (not wanted); its slot and catalog row are gone, the Q4_K_M
 #   GGUF still sits under `/zero/ai/llama/mxfp4/`.
+#   The remote `inkling-2-mini-q4` tier followed on 2026-12-03: its 35 GB of
+#   weights never left `/zero/ai/llama/gyro-coder/` and the SMB share that fed
+#   the 24 GB box is gone, so the slot only ever answered 500.
 #   Qwen3.6-35B, Qwen3.5-4B and MegaSciMoE-1.2B were deleted on 2026-11-08
 #   (16 GB) and their router entries are gone with them. The gpt-oss-120b
 #   MXFP4 weights (63 GB on disk) went the same way on 2026-11-10, when the

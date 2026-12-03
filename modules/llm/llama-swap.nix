@@ -385,7 +385,7 @@ let
 
   # Slot rows for `settings.models`. A local tier is just its command (plus an
   # optional ttl); a remote tier adds the ssh stop command and the proxy
-  # endpoint, so the 21 entries stay one line each. `ttl = null` must emit no
+  # endpoint, so each entry stays one line. `ttl = null` must emit no
   # key at all: a `ttl: null` in the YAML would be a different config.
   localSlot = name: cmd: ttl: aliases: {
     inherit name;
@@ -482,30 +482,6 @@ let
   qwen27 = remoteStart "qwen27-start";
   qwen27Stop = remoteStop "qwen27-stop";
 
-  # Inkling-2-Mini on the 24 GB card: Q4_K_XL (16.4 GiB) plus the f16 projector
-  # and the DSpark drafter, on port 8097 (8090-8096 are the other tiers). The
-  # GGUF in the repository *root* uses Unsloth's looped layout, and that is the
-  # only layout this box can read: the stock `llama.cpp:server-rocm` image and
-  # upstream mainline both refuse it (`unknown model architecture:
-  # 'inkling2_loop'` is what the Mainline_Support files get, and mainline needs
-  # the unmerged #32704 before they would answer correctly anyway). So this tier
-  # runs Unsloth's own prebuilt ROCm build — b12588-mix-c0c3de8, gfx110X,
-  # bundled ROCm libs — from a local `inkling-llama:local` image (debian:13-slim
-  # plus the unpacked tarball in /opt/llama), and the DSpark drafter gives it
-  # speculative decode. Box side: /home/user/bin/inkling-start|stop and the name
-  # in llm-game-guard. Measured 2026-11-21:
-  # 595-708 t/s prefill on a 7.5k prompt, 46-58 t/s decode with the drafter (the
-  # spread is prompt length and cache warmth), ~4.6 min cold load streaming
-  # 16.4 GiB over SMB — 2.6x the local IQ3 tier's prefill and 2.1x its decode
-  # on the same probe, at Q4.
-  #
-  # BLOCKED until the weights move: they still sit under
-  # /zero/ai/llama/gyro-coder/inkling-2-mini/ on trantor, and the SMB share that
-  # carried them was removed with samba on 2026-11-25. Copy the 35 GB to
-  # /srv/models on the box and point inkling-start there; until then this slot
-  # cannot start.
-  inklingRemote = remoteStart "inkling-start";
-  inklingRemoteStop = remoteStop "inkling-stop";
 in
 {
   services.llama-swap = lib.mkIf enabled {
@@ -576,10 +552,6 @@ in
         # Qwen3.8-27B MagicQuant MXFP4 IQ4_XS + the 27B projector: the same
         # weights as the local quality tier, at MXFP4 on the 24 GB card.
         (remoteSlot "qwen3.8-27b-mxfp4" qwen27 qwen27Stop 8096 900 "qwen27-mxfp4 qwen3.8-mxfp4")
-        # Inkling-2-Mini at Q4_K_XL on the 24 GB card — the same model as the
-        # local tier one quant up, served by Unsloth's prebuilt ROCm build with
-        # the DSpark drafter (see `inklingRemote` above for why that build).
-        (remoteSlot "inkling-2-mini-q4" inklingRemote inklingRemoteStop 8097 900 "inkling-q4 inkling-24g")
       ];
     };
   };

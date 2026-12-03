@@ -100,7 +100,6 @@ let
       "qwen3.8-27b-abliterated"
       "qwen3.8-27b-unsloth"
       "inkling-2-mini"
-      "inkling-2-mini-q4"
     ])
     (guardGroup 16384 { } [
       "qwen3.8-27b-vision"
