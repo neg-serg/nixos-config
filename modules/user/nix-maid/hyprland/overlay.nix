@@ -53,6 +53,11 @@
         # callback ran `dispatchIdle` on a dead CBackend (crashes every four minutes at 22:02,
         # 22:06, 22:10 and 22:18; core: the faulting `this + 0x268` is outside the object). The
         # callback now holds the backend's weak self and no-ops once it expired.
+        #
+        # Re-checked 2026-12-04 against the pinned 0.57.2 / 0.16.0 (still the
+        # latest releases) and upstream main: the null-backend, dead-session,
+        # cursor and idle-poll paths are unchanged, so all six patches stay.
+        # Revisit only on the next compositor or aquamarine bump.
         aquamarine = prev.aquamarine.overrideAttrs (old: {
           patches = (old.patches or [ ]) ++ [
             ./null-backend-in-session-active.patch
