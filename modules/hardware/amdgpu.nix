@@ -34,7 +34,10 @@ in
     # CAP_SYS_NICE to vrcompositor-launcher, so SteamVR disables async
     # reprojection. The vendored patch removes amdgpu's check instead; it
     # weakens GPU scheduling privileges for every local process (see the patch
-    # header). VR works without it, only async reprojection stays unavailable.
+    # header). Mainline and 7.3.7 still gate a high-priority context on
+    # CAP_SYS_NICE (checked 2026-12-04); no upstream equivalent exists, so the
+    # patch stays while the flag is on. VR works without it, only async
+    # reprojection stays unavailable.
     (lib.mkIf cfg.ignoreCtxPrivileges {
       boot.kernelPatches = [
         {
