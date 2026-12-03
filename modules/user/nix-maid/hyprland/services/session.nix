@@ -23,9 +23,11 @@
     # differ; the agent then crashes on exit). hyprland.lua starts it from the
     # compositor's session instead — see @hyprpolkitagent@ in main.nix.
 
-    # Screen time tracker: polls `hyprctl activewindow` every 200 ms and writes
-    # per class/window-title time into ~/.local/share/niri-screen-time/db.db.
-    # Read it back with `niri-screen-time [-from=YYYY-MM-DD -to=YYYY-MM-DD]`.
+    # Screen time tracker: keeps the original 200 ms accounting samples locally
+    # and queries Hyprland on native focus/title events plus a 30 s reconciliation.
+    # If the event socket is unavailable, it falls back to safe IPC polling.
+    # Records go to ~/.local/share/niri-screen-time/db.db; read them back with
+    # `niri-screen-time [-from=YYYY-MM-DD -to=YYYY-MM-DD]`.
     niri-screen-time = {
       description = "Screen time tracker (per window class / title)";
       wantedBy = [ "hyprland-session.target" ];
