@@ -4,12 +4,25 @@ Host overlays, package-fix shims and the user launchers that assemble this host'
 
 ## Structure
 
-| Path          | Purpose                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `overlay.nix` | Main overlay: merges the domain overlays, applies `rustSlim` and the host-wide package fixes                             |
-| `overlays/`   | One file per domain (`functions`, `tools`, `media`, `dev`, `gui`) plus this host's patches and vendored-source overrides |
-| `local-bin/`  | User scripts for `~/.local/bin`                                                                                          |
-| `flake/`      | Flake outputs for the on-demand packages (`nix build .#<name>`)                                                          |
+| Path          | Purpose                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `overlay.nix` | Main overlay: merges the domain overlays, applies `rustSlim` and the host-wide package fixes                                                |
+| `overlays/`   | One file per domain (`functions`, `tools`, `media`, `dev`, `gui`) plus this host's patches, `trim`, `disable-checks` and `vendored-sources` |
+| `local-bin/`  | User scripts for `~/.local/bin`                                                                                                             |
+
+Flake outputs for the on-demand packages (`nix build .#<name>`) are composed in
+`flake/custom-packages.nix`, next to the rest of the flake output layer.
+
+## Overlay order
+
+- Entry: `packages/overlay.nix`; it imports every file in `overlays/` and merges their attrsets
+  under `pkgs.neg`.
+- `disable-checks.nix` is merged last on purpose: its `overrideAttrs` resets prior overrides on the
+  same package.
+- `flake/lib.nix` applies the external `neg-pkgs` overlay *after* this one, so anything both
+  overlays define (several `pkgs.neg.*` entries) resolves to the `neg-pkgs` version. `python3-lto`
+  and `buildFHSEnv` are not wrapped here at all: the final owners are `neg-pkgs` and the last
+  overlay in `flake/lib.nix`.
 
 ## Ownership
 
@@ -21,8 +34,8 @@ No package recipe lives here. A third-party fetch-and-wrap recipe lives in
 happened.
 
 What stays: the host-wide fixes in `overlays/` (including the patches for packages this tree pins
-itself), `flake/` composition and `local-bin/`. The one recipe that needs a machine-local input,
-`renoise-redux`, lives in `nixos-music`; this tree passes `renoiseSrc` to it.
+itself) and `local-bin/`. The one recipe that needs a machine-local input, `renoise-redux`, lives in
+`nixos-music`; this tree passes `renoiseSrc` to it.
 
 ## Usage
 
@@ -32,7 +45,26 @@ Packages are available via `pkgs.<name>` or `pkgs.neg.<name>`:
 environment.systemPackages = [ pkgs.swayimg ];
 ```
 
-## Adding Packages
+## Helpers (`pkgs.neg.functions`)
+
+- `callPkg path extraArgs` — `prev.callPackage path extraArgs`, injecting `inputs` and `paths`
+  automatically when the package declares those arguments (sniffed with `builtins.functionArgs`).
+  Alias it once per overlay (`callPkg = final.neg.functions.callPkg;`) instead of redefining it.
+- `paths` — the repo-root resolver (`lib/neg-helpers.nix`, built once in `overlay.nix`), also
+  exported as `pkgs.neg.functions.paths` for a package that wants it without declaring the formal.
+- `mkCraftApp` — re-exported from `github:neg-serg/nixos-pkgs` (`lib/mkCraftApp.nix`), because the
+  three ArtCraft apps live there and call `neg.functions.mkCraftApp` against this overlay's
+  functions.
+
+Removed on purpose: `mkMeta` (nixos-pkgs carries its own copy for the moved recipes, and the host
+has no recipe left that uses it), `mkVicinaeExtension` (the extensions moved to
+`github:neg-serg/vicinae-extensions` and own their recipes), and `pkg` (the name → `packages/<name>`
+lookup; it had no call sites once the recipes moved out). The older `overridePyScope`,
+`overrideScopeFor`, `withOverrideAttrs`, `overrideRustCrates`, `overrideGoModule`, `withAutoreconf`
+and `withCMakePolicyFloor` went the same way in the 2026-09-15 audit — use
+`prev.<set>.overrideScope` / `drv.overrideAttrs` directly.
+
+## Adding packages
 
 1. Decide the owner first. A third-party tool goes to `github:neg-serg/nixos-pkgs`, own code to its
    own repository or an existing one, and only a host-wide fix goes into `overlays/`.
@@ -40,12 +72,42 @@ environment.systemPackages = [ pkgs.swayimg ];
    reference it as `pkgs.<name>` or `pkgs.neg.<name>`. A recipe that needs a machine-local input
    stays in its owning repository and receives that input at the call site, as `renoise-redux` does.
 
+```nix
+# packages/overlays/tools.nix
+{ inputs, ... }:
+final: prev:
+let
+  callPkg = final.neg.functions.callPkg;
+in
+{
+  neg = {
+    mystat = callPkg (inputs.rust-pkgs + "/mystat/package.nix") { }; # CLI that reads inputs.<name>
+  };
+}
+```
+
+Keep domain-specific packages in `tools.nix` / `media.nix` / `dev.nix`, put only reusable helpers
+into `functions.nix`, and expose custom packages under `pkgs.neg` to avoid name clashes with
+upstream.
+
+## Overriding a scoped package set
+
+Use `overrideScope` and merge the result with `//`; no helper is needed:
+
+```nix
+_final: prev: {
+  python3Packages = prev.python3Packages.overrideScope (self: super: {
+    ncclient = super.ncclient.overrideAttrs (_: { src = prev.fetchFromGitHub { /* ... */ }; });
+  });
+}
+```
+
 ## Referencing repo files
 
-A package never counts `../..` levels: declare `paths` as a formal and the shared
+A file here never counts `../..` levels: declare `paths` as a formal and the shared
 `neg.functions.callPkg` fills it in (same sniffing as `inputs`) — or pass it explicitly
-(`prev.callPackage ../vstplugin { inherit paths; }`). The value is the repo-root resolver from
-`lib/neg-helpers.nix`, built once in `overlay.nix`.
+(`prev.callPackage (inputs.neg-pkgs + "/packages/foo") { inherit paths; }`). The value is the
+repo-root resolver from `lib/neg-helpers.nix`, built once in `overlay.nix`.
 
 ```nix
 {
@@ -58,9 +120,14 @@ stdenv.mkDerivation {
 ```
 
 `paths` also answers by name — `paths.tree { dir = "files"; extensions = "any"; }` — and
-`paths.find "files" "foo-1.0"` resolves a short name. Patch files that live beside the overlays use
-`paths.path "packages/<file>"`.
+`paths.find "files" "foo-1.0"` resolves a short name. Every tracked file this tree pins (patches,
+config blobs) is reached that way; no file spells `../../`.
 
 The SuperCollider live-coding stack (UGen plugins, sclang quarks, Dirt-Samples, VST hosting) is not
 packaged here any more: it lives in `github:neg-serg/nixos-music` and arrives as the `nixos-music`
 flake input, reachable as `pkgs.music.<name>`.
+
+## Validation
+
+- `just check` (`nix flake check -L`) evaluates every overlay and every flake package.
+- `nix eval --raw .#<name>.drvPath` (or `nix repl`) inspects one derivation.

@@ -11,16 +11,16 @@ current example. `packages/AGENTS.md` records every move and the reason for it.
 
 ## Steps
 
-### 1. Create package directory (only when it stays):
+### 1. Write the recipe in its owning repository
 
-```bash
-mkdir -p packages/my-package
-```
+A third-party tool goes to `github:neg-serg/nixos-pkgs` (`packages/<name>/default.nix`), own code to
+its own repository as `package.nix`. Nothing is created under `packages/`: that directory holds no
+recipe.
 
-### 2. Write derivation:
+### 2. Write the derivation
 
 ```nix
-# packages/my-package/default.nix
+# nixos-pkgs/packages/my-package/default.nix
 {
   lib,
   stdenv,
@@ -54,27 +54,24 @@ stdenv.mkDerivation {
 
 ### 3. Wire it through the owning domain overlay:
 
-Do not patch `packages/overlay.nix` for a normal local package. Add it to the domain overlay that
-owns the package, `packages/overlays/tools.nix` in this example:
+Do not patch `packages/overlay.nix` for a normal package. Add it to the domain overlay that owns it,
+`packages/overlays/tools.nix` in this example:
 
 ```nix
 # packages/overlays/tools.nix
 { inputs, ... }:
 final: prev:
-let
-  callPkg = final.neg.functions.callPkg;
-in
 {
   neg = {
-    my-package = callPkg (final.neg.functions.paths.path "packages/my-package") { };
+    my-package = final.callPackage (inputs.neg-pkgs + "/packages/my-package") { };
   };
 }
 ```
 
-`callPkg` injects `inputs` and `paths` when the recipe declares those formals, and
-`neg.functions.paths` is the repo-root resolver, so the call site never counts `../..` levels. Use
-`final.callPackage` directly only for a recipe that lives in another flake —
-`final.callPackage (inputs.<repo> + "/package.nix") { }`.
+`final.callPackage` resolves the recipe's arguments from this package set, which is what keeps the
+host's patched dependencies (Hyprland, Wine, the local trims) in the closure; the input's
+`packages.<system>` would build against another nixpkgs. `final.neg.functions.callPkg` is the same
+call with `inputs` and `paths` injected for a recipe that declares those formals.
 
 ### 4. Use in configuration:
 
@@ -90,7 +87,9 @@ just fmt && just lint && just check
 
 ## Script Packages
 
-For simple scripts:
+A `$PATH` helper goes to `packages/local-bin/bin/` (rendered into `~/.local/bin` by
+`modules/user/nix-maid/cli/local-bin.nix`). A script the package set itself needs as an attribute is
+a `writeShellApplication` in a domain overlay:
 
 ```nix
 pkgs.writeShellApplication {
@@ -103,17 +102,17 @@ pkgs.writeShellApplication {
 }
 ```
 
-## In-tree projects
+## Recipes that carry a manifest
 
-A project that lives in the repo and carries its own manifest (`Cargo.toml`) takes its version from
-that file instead of repeating a literal:
+No project source lives in this tree any more. A recipe with its own `Cargo.toml` takes the version
+from that file instead of repeating a literal:
 
 ```nix
-# packages/my-package/default.nix
+# rust-pkgs/my-crate/package.nix
 { lib, rustPlatform }:
 
 rustPlatform.buildRustPackage {
-  pname = "my-package";
+  pname = "my-crate";
   version = (lib.importTOML ./Cargo.toml).package.version;
   # ...
 }

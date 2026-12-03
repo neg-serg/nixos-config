@@ -2,7 +2,7 @@
 
 Scope
 
-- Applies to packaging under `packages/` (host overlays, flake composition, `local-bin/`).
+- Applies to packaging under `packages/` (host overlays and `local-bin/`).
 - Repo-wide conventions still apply.
 
 Guidelines

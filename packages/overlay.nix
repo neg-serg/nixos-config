@@ -5,7 +5,7 @@
 # - This directory holds the host overlays and the `local-bin/` launchers; package recipes live in
 #   their owning repositories and are called through the flake inputs.
 # - The overlay is applied in `flake/lib.nix` (`mkPkgs`); flake outputs for the custom packages are
-#   exposed via `packages/flake/custom-packages.nix` (e.g. `nix build .#hwctl`).
+#   exposed via `flake/custom-packages.nix` (e.g. `nix build .#hwctl`).
 # - Patches that no upstream URL answers any more are tracked under `files/patches/` and resolved
 #   through the root resolver; anything above a few megabytes is a pinned asset of the
 #   `neg-serg/nixos-sources` v1 release (see the header of
