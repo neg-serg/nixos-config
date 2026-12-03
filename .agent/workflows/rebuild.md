@@ -32,10 +32,11 @@ uncommitted work, risky paths and failures.
      -- --out-link result
    ```
 
-1. **Switch to new generation**:
+1. **Switch to new generation**: `agent-switch` requires the artifact produced by the preceding
+   build:
 
    ```bash
-   just deploy
+   just agent-switch "$(readlink -f result)"
    ```
 
 ## Options

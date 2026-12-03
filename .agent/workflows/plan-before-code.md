@@ -7,7 +7,8 @@ ______________________________________________________________________
 # Plan Before Code
 
 For any task with 3+ distinct steps, non-trivial ambiguity, or risk: produce a verified plan BEFORE
-editing code. Do not stop on the plan alone — execute it right after.
+editing code. Execution follows the required approval below; it does not happen immediately when the
+plan is complete.
 
 ## Steps
 
@@ -51,7 +52,8 @@ editing code. Do not stop on the plan alone — execute it right after.
 1. **Convert to todos**: 5-9 items, one per meaningful step; each with a concrete target +
    verification (omp prewalk rule). Exclude reporting/bookkeeping/cleanup ceremony.
 
-1. **Execute** — checkpoint, not a stop: after the todo list, continue the task.
+1. **Execute after approval** — once the required approval is explicit, continue from the todo list;
+   the plan alone is not permission to execute.
 
    - Parallel delegation is the default when subtasks are independent (Atlas rule); do NOT serialize
      independent work.
