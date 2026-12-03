@@ -12,6 +12,24 @@ prepared. The first wave is **sent** against `psyclyx/fix@e0c1f6d` (upstream HEA
 | new issue: fetchGit vs git.kernel.org | https://github.com/psyclyx/fix/issues/65 |
 | new issue: 128 MiB read cap           | https://github.com/psyclyx/fix/issues/66 |
 
+## Status 2026-12-04
+
+Upstream `main` has moved to `dd54841` (2026-11-29). Re-tested every patch against it with
+`git apply --check`:
+
+| patch | applies | what to do                                                                                                                                                                                 |
+| ----- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `01`  | no      | the evaluator escapes every control byte itself now (`jsonEscapeSeq` in `src/expr/vm/builtins/shared.zig`, test in `derivation.zig`); PR #67 is `CONFLICTING` — close it as fixed upstream |
+| `02`  | yes     | `pure_guarded` still raises on access, so `builtins ? currentSystem` is still true in pure mode (issue #53 open); PR #68 mergeable                                                         |
+| `03`  | yes     | PR #69 mergeable                                                                                                                                                                           |
+| `04`  | yes     | PR #70 mergeable                                                                                                                                                                           |
+| `05`  | no      | `file_cache.zig` moved under the patch — rebase before sending                                                                                                                             |
+| `06`  | no      | same file — rebase together with `05`                                                                                                                                                      |
+| `07`  | yes     | still held back for the design question                                                                                                                                                    |
+
+Issue #66 is still open: `max_read_bytes = 128 * 1024 * 1024` and the `.limited(...)` reads are
+unchanged, so nothing streams yet.
+
 Every branch was re-verified before sending: applying `0N-*.patch` to a fresh clone of upstream
 `e0c1f6d` reproduces the fork branch tree byte-for-byte (`diff -r` clean). `03`'s commit message was
 repaired (it had a one-word subject) and the branch force-pushed before the PR opened; neither PR
@@ -46,8 +64,9 @@ while it was still in use here.
 
 ## The series
 
-Base: `e0c1f6d699894e3fcbb480c8e7445ddd3b9467fa` — upstream `main`, still HEAD (`git ls-remote`).
-Every patch applies cleanly to a fresh clone of that commit and is `zig fmt --check`-clean.
+Base: `e0c1f6d699894e3fcbb480c8e7445ddd3b9467fa` — upstream `main` when the series was cut; it has
+since moved to `dd54841` (see Status above). Every patch applied cleanly to a fresh clone of that
+commit and was `zig fmt --check`-clean.
 
 | patch                           | topic                                                                                                                        | upstream hook                        | verification                                                                                                                                                                                                                                                                                      |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
