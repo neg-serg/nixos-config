@@ -7,19 +7,4 @@ set -e
 [ -n "$1" ] && [ -f "$1" ] || { echo "usage: audio-beats FILE" >&2; exit 2; }
 export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
 PY=@MUSIC_AI_BASE@/venv-beat/bin/python
-"$PY" - "$1" <<'PYEOF'
-import sys, collections, collections.abc
-collections.MutableSequence = collections.abc.MutableSequence
-import numpy as np
-from madmom.features.beats import RNNBeatProcessor, DBNBeatTrackingProcessor
-from madmom.features.tempo import TempoEstimationProcessor
-
-path = sys.argv[1]
-act = RNNBeatProcessor()(path)
-tempi = TempoEstimationProcessor(fps=100)(act)
-bpm = float(np.mean([t for t, _ in tempi[:2]])) if len(tempi) else 0.0
-beats = DBNBeatTrackingProcessor(fps=100)(act)
-print(f"bpm {bpm:.2f}")
-for b in beats:
-    print(f"{b:.3f}")
-PYEOF
+exec "$PY" "@MUSIC_AI_LIB@/music_analysis.py" beats "$1"

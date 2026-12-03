@@ -1001,11 +1001,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796220904,
-        "narHash": "sha256-SchrDjARGzxWLWV7ThtivWis6POgBo0TafMj6+WABkk=",
+        "lastModified": 1796303275,
+        "narHash": "sha256-71J/Oo1BafDZEsQjvrBl+nUCHl8qOfGi9X9Kqn3gctA=",
         "owner": "neg-serg",
         "repo": "music-ai-libs",
-        "rev": "e98d58ced80f0a9cda0a6bb9e278ee750237dc8d",
+        "rev": "dc6c829bf95d58067fe27711b5b4f0807fea2b40",
         "type": "github"
       },
       "original": {

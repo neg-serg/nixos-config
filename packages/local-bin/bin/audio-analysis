@@ -18,18 +18,7 @@ shift
 case "$CMD" in
   keybeat)
     SRC="${1:?}"
-    "$PY" -c "
-import essentia.standard as es, statistics
-audio = es.MonoLoader(filename='$SRC')()
-key = es.KeyExtractor()(audio)
-beats, _ = es.BeatTrackerMultiFeature()(audio)
-if len(beats) > 2:
-    ivals = [beats[i+1]-beats[i] for i in range(len(beats)-1)]
-    bpm = round(60/statistics.median(ivals), 1)
-else:
-    bpm = 0.0
-print(f'key: {key[0]} {key[1]} (conf {key[2]:.2f}) | ~{bpm} BPM | {len(beats)} beats')
-"
+    "$PY" "$LIB/music_analysis.py" keybeat "$SRC"
     ;;
   tag)
     SRC="${1:?}"; shift
@@ -42,11 +31,7 @@ print(f'key: {key[0]} {key[1]} (conf {key[2]:.2f}) | ~{bpm} BPM | {len(beats)} b
     ;;
   master)
     SRC="${1:?}"; REF="${2:?}"; OUT="${3:?}"
-    "$PY" -c "
-import sys, matchering as mg
-mg.process(target=sys.argv[1], reference=sys.argv[2], results=[mg.pcm16(sys.argv[3])])
-print('mastered:', sys.argv[3])
-" "$SRC" "$REF" "$OUT"
+    "$PY" "$LIB/music_analysis.py" master "$SRC" "$REF" "$OUT"
     ;;
   *)
     echo "unknown subcommand: $CMD (keybeat|tag|master)"; exit 1
