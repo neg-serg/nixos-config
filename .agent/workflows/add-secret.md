@@ -4,6 +4,10 @@ ______________________________________________________________________
 
 # Add Secret
 
+Before any secret work, read `secrets/AGENTS.md` and obtain explicit user confirmation for the exact
+operation. This gate covers key checks, SOPS inspection or editing, and re-encryption; do not
+proceed until both conditions are met.
+
 ## Prerequisites
 
 Confirm the Age key exists and is private without printing it:
