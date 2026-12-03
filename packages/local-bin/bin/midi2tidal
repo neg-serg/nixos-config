@@ -1,0 +1,19 @@
+#!/bin/sh
+# midi2tidal: a MIDI file into TidalCycles patterns (notes, amplitude, legato,
+# brackets, repeated-value consolidation).
+#
+# The env, its pins and the smoke test live in
+# ~/src/nix/music-ai-envs/envs/midi2tidal; the converter stays in
+# /zero/ai/music-ai/midi_to_tidalcycles. Its chord and melody passes are the
+# sibling scripts src/extract_chords.py and src/extract_melody.py in that
+# checkout.
+#
+# Usage:
+#   midi2tidal SONG.mid                    # notes
+#   midi2tidal SONG.mid --amp --legato     # + amplitude and legato layers
+#   midi2tidal SONG.mid --name bass        # wrap the pattern in a variable
+set -eu
+
+BASE="@MUSIC_AI_BASE@"
+exec "$BASE/venv-midi2tidal/bin/python" \
+    "$BASE/midi_to_tidalcycles/src/midi_to_tidalcycles.py" "$@"
