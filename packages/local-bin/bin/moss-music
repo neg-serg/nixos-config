@@ -15,7 +15,7 @@
 #
 # MOSS is not a llama.cpp/audio.cpp model — no ggml port exists (2026-11-07) —
 # so this is the reference PyTorch implementation over its own venv.
-# Payload: packages/local-bin/lib/moss_music.py.
+# Payload: pkgs.neg.music-ai-libs (moss_music.py).
 set -eu
 
 # Shared interpreter/venv preamble (sets BASE, LIB, PY, SP and exports).

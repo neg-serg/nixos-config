@@ -6,18 +6,10 @@
 #   rave-vc INPUT.wav OUTPUT.wav [--src isis] [--tgt sol_ordinario]
 # Defaults: src=isis (vocal), tgt=sol_ordinario (vocal). Use --src/--tgt with
 # model basenames (without .ts) or full paths.
-set -e
-[ -n "$1" ] && [ -f "$1" ] || { echo "usage: rave-vc INPUT.wav OUTPUT.wav [--src MODEL] [--tgt MODEL]" >&2; exit 2; }
-IN="$1"; OUT="$2"; SRC="isis"; TGT="sol_ordinario"
-shift 2
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --src) SRC="$2"; shift 2 ;;
-    --tgt) TGT="$2"; shift 2 ;;
-    *) echo "rave-vc: unknown option $1" >&2; exit 2 ;;
-  esac
-done
-case "$SRC" in */*) SRC_PATH="$SRC" ;; *) SRC_PATH="/zero/ai/music/rave/$SRC.ts" ;; esac
-case "$TGT" in */*) TGT_PATH="$TGT" ;; *) TGT_PATH="/zero/ai/music/rave/$TGT.ts" ;; esac
+set -eu
+
+BASE="@MUSIC_AI_BASE@"
 export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
-exec @MUSIC_AI_BASE@/venv-rave311/bin/python /zero/ai/music/rave-live/vc.py "$SRC_PATH" "$TGT_PATH" "$IN" "$OUT"
+export MUSIC_AI_RAVE_MODEL_DIR="/zero/ai/music/rave"
+PY="$BASE/venv-rave311/bin/python"
+exec "$PY" "@MUSIC_AI_LIB@/music_rave_vc.py" "$@"

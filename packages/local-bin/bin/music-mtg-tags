@@ -9,7 +9,7 @@
 # Unlike zero-shot CLAP (music-tags), these heads are trained on fixed
 # taxonomies: canonical genre names, insensitive to prompt phrasing, and cheap
 # (~0.36 s per 30 s clip on CPU, 660 MB RSS). Payload:
-# packages/local-bin/lib/music_mtg.py.
+# pkgs.neg.music-ai-libs (music_mtg.py).
 #
 # PYTHONPATH must point at venv-mtg (essentia-tensorflow) instead of
 # venv-analysis, whose essentia has no TensorflowPredict* classes; create it

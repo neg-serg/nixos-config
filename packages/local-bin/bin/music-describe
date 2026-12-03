@@ -23,7 +23,7 @@
 # and needs free VRAM — a resident ollama model will starve it.
 # CPU by default: the ROCm path has crashed on this host (see
 # docs/howto/local-music-ai.md); --device cuda overrides, --device auto asks
-# torch. Payload: packages/local-bin/lib/music_describe.py.
+# torch. Payload: pkgs.neg.music-ai-libs (music_describe.py).
 set -eu
 
 # Shared interpreter/venv preamble (sets BASE, LIB, PY, SP and exports).
