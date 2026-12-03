@@ -83,7 +83,7 @@ just switch-sudo trantor
 | 📁 Category | 🔢 Count | 📊 Progress |
 |-------------|----------|-------------|
 | **Module Domains** | 26 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
-| **Nix Files** | 466 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
+| **Nix Files** | 465 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
 | **Custom Packages** | 148 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
 | **Module Files** | 374 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
 
@@ -237,7 +237,7 @@ flowchart LR
 │   ├── 📁 system/                    # 🔧 boot/, kernel/, net/, memory/, console/
 │   ├── 📁 user/nix-maid/             # 👤 Home files and the Hyprland session
 │   └── ...                           # 📚 domain table: modules/README.md
-├── 📂 packages/                      # 🎁 Local packages and overlays
+├── 📂 packages/                      # 🎁 Host overlays and local-bin launchers
 ├── 📂 files/                         # 📝 Static config files (one directory per consumer)
 ├── 📂 lib/                           # 🧰 Shared helpers and their tests
 ├── 📂 scripts/dev/                   # 🔧 Lint gates and dev utilities
