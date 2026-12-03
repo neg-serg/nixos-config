@@ -52,23 +52,6 @@ let
         inputs.pleamar-config.overlays.default
         # External package flake (github:neg-serg/nixos-pkgs)
         inputs.neg-pkgs.overlays.default
-        # switch-to-configuration-ng: skip the per-user switch when none of its
-        # inputs changed. The user switch reexecs and reloads `systemd --user`
-        # and restarts nixos-activation.service for every logged-in user on
-        # every activation, ~1.0-1.4 s even when no user unit moved. The patch
-        # fingerprints root-owned /etc inputs by content and home entries by
-        # canonical immutable /nix/store symlink target. Any other home entry
-        # disables the skip (any error means "do the full switch"), so root never
-        # opens a user-controlled FIFO/device or follows a mutable home symlink.
-        # Local overlay, same maintenance contract as the other patched
-        # packages here: rebase the patch when upstream main.rs moves.
-        (_final: prev: {
-          switch-to-configuration-ng = prev.switch-to-configuration-ng.overrideAttrs (old: {
-            patches = (old.patches or [ ]) ++ [
-              ../packages/overlays/switch-to-configuration-ng-skip-unchanged-user-switch.patch
-            ];
-          });
-        })
         # Last overlay wins: neg-pkgs defines python3-lto from prev.python3
         # and drops the untangle src override, so re-apply the vendored-source
         # fix here (upstream tag was re-pushed → hash mismatch otherwise).
