@@ -17,11 +17,13 @@
 # Reloading snd_hdspe does NOT clear it: the driver comes back, the PCM starts,
 # and the DMA engine never runs. Only a PCIe reset does, and that sequence
 # lives next to this file: `just hdspe-reset` (hdspe/reset-dma.sh) stops the
-# graph, unbinds/resets/rebinds the function (it finds the slot itself; on
-# trantor it is 0000:05:00.0, `lspci -d 1d18:`), re-inits the hardware mixer,
-# starts the graph. The order is not
-# decorative: no client may hold the device across the reset, and the mixer
-# init must follow it, because the driver zeroes the mixer on load.
+# graph, unbinds/resets/rebinds the function, re-inits the hardware mixer and
+# starts the graph again. It finds the function by PCI ID (on trantor
+# 0000:05:00.0, `lspci -d 1d18:`), so it also repairs the state a rejected
+# rebind leaves behind — present but unbound — and a trap starts the graph
+# again when a step fails. The order is not decorative: no client may hold the
+# device across the reset, and the mixer init must follow it, because the
+# driver zeroes the mixer on load.
 #
 # Recovery signs: the card's IRQ fires again and
 # /proc/asound/card0/pcm0p/sub0/status shows hw_ptr advancing at ~48000
