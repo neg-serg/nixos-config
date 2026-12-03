@@ -511,8 +511,9 @@ music-moss-models *ARGS:
     bash "{{repo_root}}/scripts/dev/moss-music-setup.sh" --only models {{ARGS}}
 
 # Recover the RME HDSPe from a stuck playback DMA: stop the graph, PCIe reset,
-# hardware mixer init, then start the graph. Sudo prompts inside; the module
-# header explains the failure this undoes.
+# hardware mixer init, then start the graph. Finds the function by PCI ID even
+# when a failed rebind left it unbound, retries the bind, and restores the
+# graph on failure. Sudo prompts inside; the module header explains the failure.
 hdspe-reset:
     bash "{{repo_root}}/modules/hardware/audio/hdspe/reset-dma.sh"
 
