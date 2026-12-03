@@ -134,7 +134,9 @@ Guidelines
   payload back under `/zero/ai/music-ai/`.
 - The patched `rom` and `camilladsp` overrides live in
   `github:neg-serg/nixos-pkgs/overlays/migrated.nix` with their patch files; the host keeps no
-  copies. Both preserve the original `prev` call shape and apply the patch list last.
+  copies. Both preserve the original `prev` call shape and apply the patch list last. The
+  `hyprscratch` keep-alive exit is committed in `github:neg-serg/hyprscratch`; the host overlay only
+  selects that package's default output, with no local patch file.
 - The shared `meta` builder (`lib.mkMeta`, `packages/lib/mkMeta.nix`) moved with the packages:
   `github:neg-serg/nixos-pkgs` carries `lib/mkMeta.nix` and extends its own `lib` with it. The host
   no longer extends `pkgs.lib`, so a local package must build `meta` by hand.

@@ -828,11 +828,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793557192,
-        "narHash": "sha256-QpC7/ECuWMjUtOFefD5BRYGxvBKCqIr7rp+kdYXrPJo=",
+        "lastModified": 1796306938,
+        "narHash": "sha256-p8TK9eYxKpZyznVZfu/MypX/cEwScqtgLPoxnUlwQIs=",
         "owner": "neg-serg",
         "repo": "hyprscratch",
-        "rev": "03da4e51d6bd8ed48826fcab49144968ea728b10",
+        "rev": "b3a252e18beae74272d3f6f0fb34e13c371d438b",
         "type": "github"
       },
       "original": {

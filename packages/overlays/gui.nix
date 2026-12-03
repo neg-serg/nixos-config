@@ -58,13 +58,9 @@ inputs: final: prev: {
   # used to be (the 2026-11-21 nixpkgs bump inverted the gap). FigCraft,
   # SolidCraft and Craft Anything are still built here: nixpkgs has no recipe.
 
-  # hyprscratch: patched to exit after 5 event-listener failures
-  # so systemd Restart=always can restart it with fresh Hyprland IPC env.
-  hyprscratch =
-    inputs.hyprscratch.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs
-      (old: {
-        patches = (old.patches or [ ]) ++ [ ./hyprscratch-keepalive-fix.patch ];
-      });
+  # The keep-alive fix (exit after three event-listener failures so systemd
+  # Restart=always restarts it with fresh Hyprland IPC state) lives in the fork.
+  hyprscratch = inputs.hyprscratch.packages.${prev.stdenv.hostPlatform.system}.default;
 
   # The pin and its five patches live in nixos-pkgs. Apply the override through
   # this overlay's prev: importing it from the later neg-pkgs overlay would
