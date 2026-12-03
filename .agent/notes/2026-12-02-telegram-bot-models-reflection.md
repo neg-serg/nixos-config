@@ -57,3 +57,11 @@ swaps the backend, which is exactly the moment a `/model` switch hits.
    at the cost of two llama-swap swaps per reflected answer; `/reflect model gpt-oss-20b` opts in.
 1. `finish_reason` is still ignored: a truncated draft is not marked.
 1. The reflection prompts are validated on 4B and 27B answers by eye; there is no scored benchmark.
+
+## Update 2026-12-03
+
+`gpt-oss-20b` was retired from llama-swap on 2026-12-03 and its weights were deleted, so the opt-in
+critic `/reflect model gpt-oss-20b` no longer resolves (the bot answers with the closest ids). The
+default — the answer model — is unaffected; `qwen3.8-4b` remains the cheap fallback. The remote
+`inkling-2-mini-q4` tier went the same day for the same reason: its weights never reached the 24 GB
+box.
