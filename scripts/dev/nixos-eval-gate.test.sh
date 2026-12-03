@@ -51,63 +51,76 @@ export EVAL_GATE_CACHE_DIR="$CACHE"
 export EVAL_GATE_PARALLEL=off
 export NIX="$TEST_TMP/nix"
 GATE="$REPO/scripts/dev/nixos-eval-gate.sh"
+run_gate() {
+  rc=0
+  GATE_OUTPUT=$(bash "$GATE" "$@") || rc=$?
+}
 
 echo '1. standard tier-B representations share one canonical evaluation'
-plain=$(bash "$GATE" --drv) || rc=$?
-assert "${rc:-0}" 'plain drvPath call succeeds'
-[ "$plain" = /nix/store/test.drv ]
-assert $? 'plain output remains the raw drvPath'
-field=$(bash "$GATE" --drv --field drvPath) || rc=$?
-[ "$field" = "$plain" ]
-assert $? 'field output is byte-identical to plain output'
-json=$(bash "$GATE" --drv --json) || rc=$?
-[ "$json" = "$ANSWER" ]
-assert $? 'JSON output bytes are preserved'
-[ "$(cat "$COUNT")" -eq 1 ]
-assert $? 'all three representations perform one live eval'
+run_gate --drv
+plain=$GATE_OUTPUT
+assert "$rc" 'plain drvPath call succeeds'
+check [ "$plain" = /nix/store/test.drv ]
+assert "$rc" 'plain output remains the raw drvPath'
+run_gate --drv --field drvPath
+field=$GATE_OUTPUT
+check [ "$field" = "$plain" ]
+assert "$rc" 'field output is byte-identical to plain output'
+run_gate --drv --json
+json=$GATE_OUTPUT
+check [ "$json" = "$ANSWER" ]
+assert "$rc" 'JSON output bytes are preserved'
+check [ "$(cat "$COUNT")" -eq 1 ]
+assert "$rc" 'all three representations perform one live eval'
 key_plain=$(bash "$GATE" --drv --print-key)
 key_field=$(bash "$GATE" --drv --field drvPath --print-key)
 key_json=$(bash "$GATE" --drv --json --print-key)
-[ "$key_plain" = "$key_field" ] && [ "$key_field" = "$key_json" ]
-assert $? 'representation does not change the tree key'
+check [ "$key_plain" = "$key_field" ]
+assert "$rc" 'plain and field representations share the tree key'
+check [ "$key_field" = "$key_json" ]
+assert "$rc" 'field and JSON representations share the tree key'
 
 echo '2. the canonical entry retains a complete proof record'
 record="$CACHE/$key_plain.record"
-[ -f "$record" ]
-assert $? 'one proof record exists beside the canonical answer'
-grep -F 'key_format v5' "$record" > /dev/null
-assert $? 'record names the canonical key format'
-grep -F 'selector json' "$record" > /dev/null
-assert $? 'record describes the stored canonical JSON answer'
-grep -F "answer $ANSWER" "$record" > /dev/null
-assert $? 'record retains the full evaluated answer'
-grep -F 'shape plain' "$record" > /dev/null
-assert $? 'record retains the actual evaluation shape'
-grep -F '# key material:' "$record" > /dev/null
-assert $? 'record retains exact key material'
+check [ -f "$record" ]
+assert "$rc" 'one proof record exists beside the canonical answer'
+check grep -Fq 'key_format v5' "$record"
+assert "$rc" 'record names the canonical key format'
+check grep -Fq 'selector json' "$record"
+assert "$rc" 'record describes the stored canonical JSON answer'
+check grep -Fq "answer $ANSWER" "$record"
+assert "$rc" 'record retains the full evaluated answer'
+check grep -Fq 'shape plain' "$record"
+assert "$rc" 'record retains the actual evaluation shape'
+check grep -Fq '# key material:' "$record"
+assert "$rc" 'record retains exact key material'
 
 echo '3. corruption and tree changes force safe re-evaluation'
 printf 'corrupt\n' > "$CACHE/$key_plain"
-plain_after=$(bash "$GATE" --drv) || rc=$?
-[ "$plain_after" = /nix/store/test.drv ]
-assert $? 'a malformed canonical entry is never returned as a path'
-[ "$(cat "$COUNT")" -eq 2 ]
-assert $? 'a malformed canonical entry re-evaluates once'
+run_gate --drv
+plain_after=$GATE_OUTPUT
+check [ "$plain_after" = /nix/store/test.drv ]
+assert "$rc" 'a malformed canonical entry is never returned as a path'
+check [ "$(cat "$COUNT")" -eq 2 ]
+assert "$rc" 'a malformed canonical entry re-evaluates once'
 printf '# changed\n' >> "$REPO/flake.nix"
-json_after=$(bash "$GATE" --drv --json) || rc=$?
-[ "$json_after" = "$ANSWER" ]
-assert $? 'a changed tree still returns the full JSON answer'
-[ "$(cat "$COUNT")" -eq 3 ]
-assert $? 'a changed tree invalidates the canonical entry'
+run_gate --drv --json
+json_after=$GATE_OUTPUT
+check [ "$json_after" = "$ANSWER" ]
+assert "$rc" 'a changed tree still returns the full JSON answer'
+check [ "$(cat "$COUNT")" -eq 3 ]
+assert "$rc" 'a changed tree invalidates the canonical entry'
 
 echo '4. no-cache mode keeps output semantics'
-no_cache=$(bash "$GATE" --no-cache --drv) || rc=$?
-[ "$no_cache" = /nix/store/test.drv ]
-assert $? 'no-cache plain output is unchanged'
-no_cache_json=$(bash "$GATE" --no-cache --drv --json) || rc=$?
-[ "$no_cache_json" = "$ANSWER" ]
-assert $? 'no-cache JSON output is unchanged'
-[ "$(cat "$COUNT")" -eq 5 ]
-assert $? 'no-cache calls always evaluate and never reuse the entry'
+run_gate --no-cache --drv
+no_cache=$GATE_OUTPUT
+check [ "$no_cache" = /nix/store/test.drv ]
+assert "$rc" 'no-cache plain output is unchanged'
+run_gate --no-cache --drv --json
+no_cache_json=$GATE_OUTPUT
+check [ "$no_cache_json" = "$ANSWER" ]
+assert "$rc" 'no-cache JSON output is unchanged'
+check [ "$(cat "$COUNT")" -eq 5 ]
+assert "$rc" 'no-cache calls always evaluate and never reuse the entry'
 
 summary 'nixos-eval-gate canonical cache'
