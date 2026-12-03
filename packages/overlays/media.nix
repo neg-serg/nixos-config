@@ -14,21 +14,6 @@ in
   # Kernel module (RME HDSPe ALSA driver) — takes `kernel`; the default kernel
   # set is a placeholder, the host overrides it with the actual boot kernel.
   # Python libs for the CamillaGUI backend (camilladsp / camilladsp_plot modules)
-  # CamillaDSP itself, built with the native PipeWire backend (`pipewire-backend`):
-  # the insert is two filter nodes in the graph instead of the ALSA `pipewire`
-  # PCM plugin, which hands out reads of the graph quantum and cannot take a
-  # bigger chunksize without a warning per read.
-  #
-  # The patch below belongs to the ALSA backend: with the PipeWire ALSA plugin as
-  # its capture device the PCM fd stays readable while no frames are there, so
-  # `readi` answers EAGAIN and the backend retries without yielding — a whole
-  # core, measured 2026-11-04 (1.29M retries in three seconds). It stays for
-  # configs that still use that path.
-  camilladsp = prev.camilladsp.overrideAttrs (old: {
-    buildInputs = (old.buildInputs or [ ]) ++ [ prev.pipewire ];
-    cargoBuildFeatures = (old.cargoBuildFeatures or [ ]) ++ [ "pipewire-backend" ];
-    patches = (old.patches or [ ]) ++ [ ./camilladsp-eagain-wait.patch ];
-  });
   # MPD without the smbclient plugin: the SMB input pulled the whole samba
   # stack (~87 MiB) into the system closure for a library that lives on local
   # disks. `features` is the supported knob, but its default is "all platform

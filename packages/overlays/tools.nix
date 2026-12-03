@@ -26,12 +26,6 @@ in
     shellcheck = prev.emptyDirectory;
   };
 
-  # rom 0.6.1 propagates EAGAIN when the caller supplies nonblocking stderr.
-  # Wait for writability instead of clearing status flags shared with the caller.
-  rom = prev.rom.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./rom-nonblocking-stderr.patch ];
-  });
-
   # Herdr: tab appearance knobs (per-state colours and font style, title
 
   # neg sub-attributes are merged once in packages/overlay.nix — no
