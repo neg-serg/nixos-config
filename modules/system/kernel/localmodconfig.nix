@@ -133,16 +133,19 @@ let
     tests = {
       inherit (pkgs.nixosTests.zfs) series_2_4;
     };
-    maintainers = with lib.maintainers; [
-      adamcstephens
-      amarshall
+    maintainers = [
+      lib.maintainers.adamcstephens
+      lib.maintainers.amarshall
     ];
   };
+  # makeOverridable keeps `.override` on the result, which userspace callers
+  # rely on (recovery.nix drops pyzfs with `enablePython = false`); applying
+  # the inner arguments directly would hand back a bare derivation.
   makeZfs =
     packageSet: configFile:
-    packageSet.callPackage zfsGeneric {
-      inherit configFile;
-    } zfsArgs;
+    lib.makeOverridable (
+      extra: packageSet.callPackage zfsGeneric (extra // { inherit configFile; }) zfsArgs
+    ) { };
 in
 {
   # Userspace half of the ZFS bump; the kernel module is overridden in
@@ -177,7 +180,21 @@ in
         zfs_2_4 = neg.signKernelModule pkgs (
           pkgs.callPackage zfsGeneric {
             configFile = "kernel";
-            kernel = minimalKernel;
+            # `self` is the fully extended set, so its kernel is the one nixpkgs'
+            # option `apply` produced (randstructSeed) — the kernel that ends up
+            # in the system. `super.kernel` is the pre-apply tree and would build
+            # the module against different kernel headers.
+            kernel = _self.kernel;
+            # Same flags nixpkgs' linuxPackages scope injects: they carry
+            # `cmd_sign`, so without them the module installs unsigned (no
+            # .ko.cer) and the kernel's modules output cannot assemble
+            # modules.cer. Both entries must name the kernel above.
+            kernelModuleMakeFlags = _self.kernel.commonMakeFlags ++ [
+              "KBUILD_OUTPUT=${_self.kernel.dev}/lib/modules/${_self.kernel.modDirVersion}/build"
+              "DEPMOD=true"
+              "INSTALL_MOD_STRIP=1"
+              "KRUSTFLAGS=--remap-path-prefix=${_self.kernel.dev}/=/kernel/"
+            ];
           } zfsArgs
         );
         asus-ec-sensors = neg.signKernelModule pkgs super.asus-ec-sensors;
