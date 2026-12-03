@@ -4,22 +4,6 @@ let
   callPkg = final.neg.functions.callPkg; # shared helper (functions.nix)
 in
 {
-  # mprime (Prime95): the source zip on download.mersenne.ca / mersenne.org is
-  # region-blocked (the fetcher gets a stub page instead of the zip), so it is
-  # republished in the public nixos-sources v1 release and pinned by hash (see
-  # the vendored-tarball note in overlays/vendored-sources.nix).
-  mprime = prev.mprime.overrideAttrs (old: {
-    # The stock package uses fetchzip (which unpacks during fetch); with a
-    # plain zip fetch the generic unpackPhase needs unzip in nativeBuildInputs.
-    src = prev.fetchurl {
-      url = "https://github.com/neg-serg/nixos-sources/releases/download/v1/mprime-31.04b02.source.zip";
-      hash = "sha256-9raQlbY7CRybXQA/GBUK4Pat6mlzUV8+o9m7ErP/Tr0=";
-    };
-    nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ prev.unzip ];
-    # The zip has files at its root (no single top dir); build from the root.
-    sourceRoot = ".";
-  });
-
   # Bash LSP probes shellcheck when available. Keep the server, but do not pull
   # the Haskell linter and its GHC build dependencies into the system closure.
   bash-language-server = prev.bash-language-server.override {

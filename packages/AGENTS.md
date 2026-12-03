@@ -135,9 +135,11 @@ Guidelines
   payload back under `/zero/ai/music-ai/`.
 - The patched `rom` and `camilladsp` overrides live in
   `github:neg-serg/nixos-pkgs/overlays/migrated.nix` with their patch files; the host keeps no
-  copies. Both preserve the original `prev` call shape and apply the patch list last. The
-  `hyprscratch` keep-alive exit is committed in `github:neg-serg/hyprscratch`; the host overlay only
-  selects that package's default output, with no local patch file.
+  copies. Both preserve the original `prev` call shape and apply the patch list last. `mprime` and
+  the dead-source repoints for `newt`/`sqliteodbc`/`bmake` live in `nixos-pkgs` as well
+  (`overlays/migrated.nix`, `overlays/fix-sources.nix`). The `hyprscratch` keep-alive exit is
+  committed in `github:neg-serg/hyprscratch`; the host overlay only selects that package's default
+  output, with no local patch file.
 - `telegram-notify` exposes owner-only inline-button actions through
   `PILL_BOT_CALLBACK_DATA/HOOK/REPLY`; the rollout-disable command and reply live in
   `hosts/trantor/services/telegram-units.nix`, not in a local patch.

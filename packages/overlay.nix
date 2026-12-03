@@ -37,7 +37,6 @@ let
   dev = importOv ./overlays/dev.nix;
   fixTinycc = importOv ./overlays/fix-tinycc.nix;
   trim = importOv ./overlays/trim.nix;
-  fixSources = importOv ./overlays/fix-sources.nix;
   vendored = importOvP ./overlays/vendored-sources.nix;
 
   # Rust slimming: `inputs.rust-pkgs.lib.slim` — the extracted crates' own
@@ -94,16 +93,7 @@ let
     "wl"
   ];
   chunks =
-    functions
-    // tools
-    // media
-    // dev
-    // gui
-    // fixTinycc
-    // trim
-    // fixSources
-    // vendored
-    // disableChecks;
+    functions // tools // media // dev // gui // fixTinycc // trim // vendored // disableChecks;
   slimChunks =
     chunks
     // builtins.listToAttrs (

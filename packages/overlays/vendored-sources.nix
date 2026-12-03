@@ -7,7 +7,7 @@
 # Build inputs above a few megabytes and snapshots deliberately removed from
 # git are assets of that release, fetched with `fetchurl` under a pinned hash
 # (dpkg below, packages/{vstplugin,sc-faust,lsfg-vk}, and mprime in
-# overlays/tools.nix). Keeping them out of the tree keeps clones small; the
+# nixos-pkgs). Keeping them out of the tree keeps clones small; the
 # release lives on GitHub, which a clone needs anyway.
 # Exception: the licensed Renoise installers are never published — they live
 # outside the repo, under `$XDG_DATA_HOME/nixos-src/renoise`, and arrive as the

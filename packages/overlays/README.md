@@ -4,7 +4,7 @@
 
 - Entry: `packages/overlay.nix`
   - Loads overlays from
-    `packages/overlays/{functions,tools,media,gui,dev,fix-tinycc,trim,fix-sources,vendored-sources,disable-checks}.nix`
+    `packages/overlays/{functions,tools,media,gui,dev,fix-tinycc,trim,vendored-sources,disable-checks}.nix`
   - Merges their attrsets and exposes a combined namespace under `pkgs.neg`
   - `disable-checks.nix` is merged last on purpose (its `overrideAttrs` resets prior overrides on
     the same package)
