@@ -187,17 +187,21 @@ Upstream claims are linked inline; the ones that could not be reproduced locally
 
 - 2026-11-23: analysis only. No venv, timer, package or config was modified; porting decisions are
   deferred until the questions above are answered.
+
 - 2026-11-23 (later): hygiene mode enabled. Removed `video/comfyui/venv.broken-usrbin` (6.3 GiB) and
   `venv-analysis/.../nvidia` (2.3 GiB; torch still imports) and the three `midi-gen` venvs (21 GiB
   du), keeping `models/`, `repos/`, `bin/` by request; fixed the MTG tags exit path and the refresh
   exclusion.
+
 - 2026-11-23 (deployed): the fix reached the system together with the pending nixpkgs bump
   (generation 2971, `26.11.20261121`); the store script carries `--exclude 'samples/*'` and an
   end-to-end run of the deployed `music-mtg-tags` recorded 120 untaggable files and exited 0.
+
 - 2026-11-23 (dedupe): `music-ai-dedupe.sh --apply` hardlinked 2690 duplicate files (0 failures);
   only 0.1 GiB remained reclaimable because the big duplicates lived in the deleted `midi-gen`
   venvs. `df /zero` is unchanged at ~156 GiB while logical `du` dropped, so verifying what still
   holds the blocks (`zpool list`, `zfs list -t snapshot -r zero`) needs root.
+
 - 2026-12-03 (launchers pruned): removed `basic-pitch`, `song2midi`, `rave`, `rave-vc`,
   `transcribe-high` and `rembg` from `packages/local-bin/bin`. `venv-bp`, `venv-omnizart` and
   `venv-rave311` held only the virtualenv shims (no packages, no console scripts); `venv-rembg` kept
@@ -208,3 +212,27 @@ Upstream claims are linked inline; the ones that could not be reproduced locally
   `music-describe`, `music-tags` and `tts-clone` still start. Also dropped the `@MUSIC_AI_MIDI_PY@`
   substitution, which only `transcribe-high` consumed. The empty venvs were left on `/zero` (a few
   hundred KiB).
+
+- 2026-12-03 (transcription benchmark): measured the two remaining AMT paths before pruning again.
+  Material: three 30 s windows from locally present MAESTRO v3 (audio + aligned MIDI as ground
+  truth), a synthetic four-part band rendered with fluidsynth (exact ground truth), and one real
+  metal mix (no ground truth). Note F1 at 50 ms onset tolerance, CPU, per 30 s clip:
+
+  | material              | `--model robust`     | `--model hft`                           | `mt3` (MR-MT3 `fast`)   |
+  | --------------------- | -------------------- | --------------------------------------- | ----------------------- |
+  | MAESTRO 1 (739 notes) | 0.945                | 0.924                                   | 0.247                   |
+  | MAESTRO 2 (385)       | 0.973                | 0.972                                   | 0.161                   |
+  | MAESTRO 3 (371)       | 0.990                | 0.990                                   | 0.189                   |
+  | synthetic band (144)  | 0.864                | 0.680                                   | 0.094                   |
+  | real metal mix        | 0 notes (empty MIDI) | 131 notes, chroma salience 1.41x chance | 180 notes, 1.06x chance |
+
+  Wall time: ~5 s (`robust`), ~16 s (`hft`), 22-37 s (`mt3`). `mt3` places onsets ~50 ms early with
+  p10/p90 of -330/+176 ms; at 300 ms tolerance its F1 reaches 0.64-0.72, so it finds the notes but
+  not their time. No setup defect explains it: checkpoint sha256 matches the `mt3-infer` catalog,
+  the adapter enforces 16 kHz, and the best global time shift / scale / transpose search leaves F1
+  at 0.32 / 0.43 / 0.25 on MAESTRO 1. `robust` is a piano specialist (its checkpoint is
+  `high_resolution_MAESTRO_augmentations`, 0 notes on distorted metal); `hft` is the general
+  fallback. `stems-all` was confirmed to run `MODELS = {4: htdemucs_ft, 6: htdemucs_6s}` from
+  `music_stems.py`, i.e. exactly what `demucs` runs. Removed both launchers; the venvs (`venv-mt3`,
+  ~3.7 GiB) and `mt3-infer` stay on `/zero` pending a separate decision. Harness and artifacts:
+  `/tmp/amt` (`pick.py`, `score.py`, `score_band.py`, `gen.py`, `salience.py`).
