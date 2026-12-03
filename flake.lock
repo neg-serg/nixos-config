@@ -1740,11 +1740,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796251414,
-        "narHash": "sha256-NtuOHYO87ZJG96xGxlzE7eM47oLM9on6ro8aRYrtyOo=",
+        "lastModified": 1796256850,
+        "narHash": "sha256-Fk00AM8VznmC/HtpBC2zoQu84BQwTAAhqfE4tRyoGpw=",
         "owner": "neg-serg",
         "repo": "rust-pkgs",
-        "rev": "8fbd6d71e6f74cfe761b49c411e43d62ba755c4b",
+        "rev": "460173a95d6266caa7bcc0889e075d2df067ab93",
         "type": "github"
       },
       "original": {
