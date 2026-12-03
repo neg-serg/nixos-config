@@ -14,22 +14,19 @@
 #
 # This note pulls together every moving part of the Hyprland plugin stack so the plugins stay aligned
 # with the compositor without hopping across multiple files. hy3 is the layout; the other plugins
-# (glass, exposé, shaders, background windows, cursor, capture) are documented under
+# (exposé, shaders, background windows and capture) are documented under
 # Current plugins (#current-plugins).
 #
 # ## Source of Truth and Pinning
 #
-# - The compositor comes from nixpkgs (`pkgs.hyprland`, 0.56.2 at the time of writing); the `hyprland`
-#   and `hy3` flake inputs are gone. `nix flake lock --update-input nixpkgs` therefore moves the
-#   compositor and the nixpkgs-built plugins together.
-# - `pkgs.hyprlandPlugins.hy3` is nixpkgs' own build: **0.56.0.1** (upstream tag `hl0.56.0.1`),
-#   compiled by `mkHyprlandPlugin` against the same Hyprland 0.56.2 commit as the session compositor
-#   (`efb50993780079460b0cbed1363e2166a2de1d9f`). hy3's `PLUGIN_INIT` compares an API hash and refuses
-#   to load on a mismatch, so plugin and compositor must come from one nixpkgs rev.
-# - `modules/user/nix-maid/hyprland/overlay.nix` (consolidated from the former
-#   `modules/nix/hyprland.nix`, now removed) only *adds* what nixpkgs does not carry; it deliberately
-#   does not override hy3. Everything is gated behind
-#   `features.gui.enable` so headless hosts skip the `pkgs.hyprland` evaluation.
+# - The compositor and hy3 come from nixpkgs; their dedicated flake inputs are gone, so one nixpkgs
+#   update moves them together. hy3 is compiled by `mkHyprlandPlugin` against the same compositor
+#   revision. Its `PLUGIN_INIT` compares an API hash and refuses to load on a mismatch, so an
+#   independently pinned plugin source must not be reintroduced.
+# - `modules/user/nix-maid/hyprland/overlay.nix` adds the local compositor/Aquamarine crash guards
+#   and imports the third-party plugin recipes from nixos-pkgs. The local overlay does not replace
+#   hy3 with a separate source pin. Everything is gated behind `features.gui.enable` so headless
+#   hosts skip the `pkgs.hyprland` evaluation.
 # - `pkgs.xdg-desktop-portal-hyprland` is plain nixpkgs (>= 1.4.1, event-loop hangup fix); the 1.4.0
 #   pin (rev `08d99f72`, ~160% CPU busy spin) was dropped with the input on 2026-09-29.
 #
@@ -67,14 +64,16 @@
 # 1. Third-party plugins pinned in `overlay.nix` (hyprexpo, GloView, Hymission, HyprWindowShade,
 #    hyprwinwrap) carry revs or patches pinned to a Hyprland commit; bump them with the compositor
 #    and re-check the patch headers.
-# 1. Rebuild with `sudo nixos-rebuild switch --flake /etc/nixos#<host>` (or the agent-switch flow).
+# 1. Build `.#nixosConfigurations.<host>.config.system.build.toplevel` with
+#    `rom build ... -- --out-link result`, then activate that exact artifact with
+#    `just agent-switch "$(readlink -f result)"`.
 # 1. A compositor reload keeps loaded plugins but resets their runtime config; re-run the affected
 #    `*-setup` helper. hy3 itself needs nothing beyond the load.
 #
 # ## Verification Checklist
 #
-# - `nix path-info .#nixosConfigurations.<host>.pkgs.hyprlandPlugins.hy3` prints the `hy3-0.56.0.1`
-#   store path.
+# - `nix path-info .#nixosConfigurations.<host>.pkgs.hyprlandPlugins.hy3` resolves the exact hy3
+#   store path used by the configuration.
 # - `hyprctl plugin list` shows `Plugin hy3 by outfoxxed` (plus the session's other plugins).
 # - `hyprctl getoption general:layout` prints `str: hy3`, and
 #   `hyprctl getoption plugin:hy3:tabs:height` prints `int: 22` once the plugin has registered its
@@ -88,19 +87,16 @@
 #
 # ### hy3 (i3-style manual tiling — the layout)
 #
-# - **Build**: nixpkgs' `pkgs.hyprlandPlugins.hy3` (0.56.0.1, upstream tag `hl0.56.0.1`), compiled
-#   against the same 0.56.2 commit as the compositor, plus one local patch from `overlay.nix`:
-#   `hyprland/hy3-detach-float.patch` adds the `hy3:detach` dispatcher and the `hy3.detach` Lua
-#   factory — the focused node (a window, or the tab group it lives in) floats above the layout while
-#   keeping its slot in it, so the neighbours do not reflow and reattaching returns it to the same
-#   box. Keys: `ALT+E` → `e` (the special submap, replacing the core float toggle, which no-ops under
-#   hy3) and `d` in the tiling submap (`M4+minus`). `hy3detach()` in `hyprland.lua` keeps both a
-#   silent no-op if the .so is ever a stock build, and shrinks a freshly detached window to
-#   `DETACH_SCALE` (70 %) of its box around the centre: the patch keeps the layout slot on purpose, so
-#   on a one-window workspace the float would otherwise cover exactly the screen and the press would
-#   look like nothing happened. Reattaching restores the tiled box, and a toggle on an
-#   already-floating node never resizes. Not `M4+SHIFT+F`: that is the pseudo-fullscreen toggle and
-#   the key parser is case-insensitive, so both would be one binding.
+# - **Build**: `pkgs.hyprlandPlugins.hy3` is compiled by `mkHyprlandPlugin` against the same
+#   compositor revision. `hy3detach()` in `hyprland.lua` uses the `hy3:detach` dispatcher and
+#   `hy3.detach` Lua factory when available: the focused node floats above the layout while keeping
+#   its slot, so neighbours do not reflow and reattaching returns it to the same box. The helper
+#   stays a silent no-op when that interface is absent and shrinks a freshly detached window to
+#   `DETACH_SCALE` (70 %) of its box around the centre, so detaching the only window is visible.
+#   Keys: `ALT+E` → `e` (the special submap, replacing the core float toggle, which no-ops under
+#   hy3) and `d` in the tiling submap (`M4+minus`). Reattaching restores the tiled box, and a toggle
+#   on an already-floating node never resizes. Not `M4+SHIFT+F`: that is the pseudo-fullscreen toggle
+#   and the key parser is case-insensitive, so both would be one binding.
 # - **Load**: `hy3-setup` (`main.nix`) `hyprctl plugin load`s `lib/libhy3.so`, logs every run to
 #   `$XDG_RUNTIME_DIR/hy3-setup.log` and polls `hyprctl plugin list` for up to ~5 s (a load issued
 #   while the compositor is busy with the login transition does not always stick). The helper is
@@ -427,11 +423,11 @@
 # - The compositor (`pkgs.hyprland`) comes from nixpkgs (`modules/user/nix-maid/hyprland/overlay.nix`,
 #   consolidated from the former `modules/nix/hyprland.nix`); the dedicated `hyprland` flake input was
 #   removed (it had no functional references).
-# - `pkgs.hyprlandPlugins.hy3` comes from nixpkgs (0.56.0.1, upstream tag `hl0.56.0.1`), built by
-#   `mkHyprlandPlugin` against the same Hyprland 0.56.2 commit the system ships; `hy3-setup` loads it
-#   at session start and `general:layout = "hy3"` in `files/gui/hypr/hyprland.lua` selects it (see
-#   the header of this file). The dedicated `hy3` flake input is gone — its `.so` tracked a
-#   different Hyprland build and refused to load (audit 2026-09-15).
+# - `pkgs.hyprlandPlugins.hy3` comes from nixpkgs and is built by `mkHyprlandPlugin` against the same
+#   compositor revision the system ships; `hy3-setup` loads it at session start and
+#   `general:layout = "hy3"` in `files/gui/hypr/hyprland.lua` selects it. The dedicated `hy3` flake
+#   input is gone — its `.so` tracked a different Hyprland build and refused to load
+#   (audit 2026-09-15).
 # - `xdg-desktop-portal-hyprland` is not pinned anymore: the former flake input (rev `08d99f72`, i.e.
 #   1.4.0) silently downgraded the nixpkgs package and burned ~160% CPU (event-loop busy spin, fixed
 #   upstream in 1.4.1 by #417 "core: fix loop hangup detection"). It now comes from nixpkgs (>=
@@ -443,7 +439,8 @@
 #
 # 1. Hyprland itself bumps with nixpkgs (`nix flake lock --update-input nixpkgs`).
 # 1. `xdg-desktop-portal-hyprland` moves with nixpkgs — no companion pin to refresh.
-# 1. Rebuild the system: `sudo nixos-rebuild switch --flake /etc/nixos#<host>`.
+# 1. Build the toplevel with `rom build ... -- --out-link result`, then activate it with
+#    `just agent-switch "$(readlink -f result)"`.
 
 {
   pkgs,
@@ -481,12 +478,17 @@ let
   # and widening it must not mean editing their scripts.
   pluginLoadAttempts = 20;
   pluginLoadDelay = "0.25";
+  pluginLoadFor = import ./plugin-load.nix {
+    attempts = pluginLoadAttempts;
+    delay = pluginLoadDelay;
+  };
+  hy3Load = pluginLoadFor "^Plugin hy3 ";
+  hymissionLoad = pluginLoadFor "^Plugin hymission ";
+  hyprcaptureLoad = pluginLoadFor "HyprCapture";
 
-  # hy3 is back on 0.56: nixpkgs carries 0.56.0.1 (hl0.56.0.1), built by
-  # mkHyprlandPlugin against the same Hyprland 0.56.2 commit as the compositor,
-  # so @hy3_setup@ only has to dlopen it — the layout is selected by
-  # `general:layout = "hy3"` in hyprland.lua. hyprspace stays dropped: its
-  # 0.55 CCompositor/monitor API no longer compiles against 0.56.
+  # hy3 is built by mkHyprlandPlugin against the same compositor revision, so @hy3_setup@ only has
+  # to dlopen it — the layout is selected by `general:layout = "hy3"` in hyprland.lua. hyprspace
+  # stays dropped: its old CCompositor/monitor API no longer matches the current compositor.
   # A plugin has to be loaded before its config keys exist, and it cannot be
   # dlopen'd while hyprland.lua is still being parsed — so the .so is loaded from
   # the session-start hook and the settings (files/gui/hypr/hyprexpo.lua, plain
@@ -512,20 +514,8 @@ let
     exec >> "''${XDG_RUNTIME_DIR:-/tmp}/hy3-setup.log" 2>&1
     echo "--- $(date '+%F %T') hy3-setup"
 
-    loaded() {
-      "$hyprctl_bin" plugin list 2> /dev/null | grep -q "^Plugin hy3 "
-    }
-
-    for _ in $(seq 1 ${toString pluginLoadAttempts}); do
-      loaded && break
-      "$hyprctl_bin" plugin load "$plugin" || true
-      sleep ${pluginLoadDelay}
-    done
-
-    if ! loaded; then
-      echo "plugin never reported as loaded"
-      exit 1
-    fi
+    ${hy3Load.check}
+    ${hy3Load.retry}
   '';
 
   # HyprExpo (workspace overview). `hypr-expo` is the one entry point for the panel
@@ -791,22 +781,8 @@ let
     exec >> "''${XDG_RUNTIME_DIR:-/tmp}/hymission-setup.log" 2>&1
     echo "--- $(date '+%F %T') hymission-setup"
 
-    loaded() {
-      "$hyprctl_bin" plugin list 2>/dev/null | grep -q "^Plugin hymission "
-    }
-
-    # ~5 s budget: the login-transition race the other setup helpers also handle — a
-    # load issued while the compositor is still settling does not stick.
-    for _ in $(seq 1 ${toString pluginLoadAttempts}); do
-      loaded && break
-      "$hyprctl_bin" plugin load "$plugin" || true
-      sleep ${pluginLoadDelay}
-    done
-
-    if ! loaded; then
-      echo "plugin never reported as loaded"
-      exit 1
-    fi
+    ${hymissionLoad.check}
+    ${hymissionLoad.retry}
 
     # hyprctl eval takes the code as one argument and reads a leading "--"
     # (Lua comment) as a flag, hence the leading newline.
@@ -834,9 +810,7 @@ let
     exec >> "''${XDG_RUNTIME_DIR:-/tmp}/hyprcapture-setup.log" 2>&1
     echo "--- $(date '+%F %T') hyprcapture-setup"
 
-    loaded() {
-      "$hyprctl_bin" plugin list 2>/dev/null | grep -q "HyprCapture"
-    }
+    ${hyprcaptureLoad.check}
 
     # Cheap no-op for an unchanged activation: the plugin is loaded, the built
     # pin has not moved, the compositor is the same and the settings file is
@@ -883,19 +857,7 @@ let
       exit 0
     fi
 
-    # ~5 s budget, the same retry pattern as the other setup helpers: a load issued while the
-    # compositor is still busy with the login transition does not stick, so
-    # retry until `hyprctl plugin list` really reports the plugin.
-    for _ in $(seq 1 ${toString pluginLoadAttempts}); do
-      loaded && break
-      "$hyprctl_bin" plugin load "$plugin" || true
-      sleep ${pluginLoadDelay}
-    done
-
-    if ! loaded; then
-      echo "plugin never reported as loaded"
-      exit 1
-    fi
+    ${hyprcaptureLoad.retry}
 
     # hyprctl eval takes the code as one argument and reads a leading "--" (Lua
     # comment) as a flag, hence the leading newline. The settings file cannot
