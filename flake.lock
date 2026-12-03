@@ -2003,11 +2003,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796229298,
-        "narHash": "sha256-JO6ZNifh6iEshLny6RmETqT3sWzmnfU9ShIg5vcsbTo=",
+        "lastModified": 1796313173,
+        "narHash": "sha256-f9NbXc6I4R+pYWwa37hDv4Nlk8IiI60v6XJlSsw+6a4=",
         "owner": "neg-serg",
         "repo": "telegram-notify",
-        "rev": "d25e3b15c54372e54b1cd84dd798fb79614657f1",
+        "rev": "0d59b0ed670e95a78267113e2af60a33d6230ea8",
         "type": "github"
       },
       "original": {

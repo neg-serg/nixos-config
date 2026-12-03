@@ -32,11 +32,6 @@ inputs: _final: prev: {
     inherit (inputs) nix-src;
   };
 
-  # llama.cpp with the Inkling-2-Mini looped-layer fix (#32704, still open) —
-  # a second binary beside the stable `llama-cpp-vulkan`, used by the Inkling
-  # tier only. The header of packages/llama-cpp-inkling/default.nix carries the
-  # why and the removal condition.
-
   # Reserved for development/toolchain overlays
 
   # Patch pre-commit to add a space before "Skipped" message

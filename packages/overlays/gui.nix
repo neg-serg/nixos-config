@@ -20,21 +20,8 @@ inputs: final: prev: {
       "${prev.hicolor-icon-theme}"
     ];
   });
-  # Waylandar is a standalone Quickshell calendar/dashboard. Its recipe is
-  # neg-pkgs' now (`waylandar`); the system still carries only an on-demand
-  # launcher, and `modules/user/waylandar.nix` keeps the unit and the theme.
-  # RustGIS — desktop GIS built from the prebuilt upstream release binaries
-  # (~200 MB of ELF). Exposed here so the flake carries `.#rustgis` and the
-  # system only installs an on-demand launcher
-  # (modules/user/nix-maid/apps/gui-apps.nix).
-  # Patched Vivaldi build (wayland flags, bundled libffmpeg RUNPATH); the system
-  # only carries a launcher.
-  # hypr-kdeconnect-fix — RemoteDesktop portal backend bridging KDE Connect /
-  # Deskflow input to the wlroots virtual-input protocols Hyprland exposes.
-  # hyprqt6engine — not in the pinned nixpkgs yet, pinned locally (see
-  # packages/hyprqt6engine). Qt6 platform theme + widget style for Hyprland;
-  # the session selects it via QT_QPA_PLATFORMTHEME=hyprqt6engine and feeds it
-  # ~/.config/hypr/hyprqt6engine.conf (modules/user/nix-maid/gui/qt.nix).
+  # Waylandar, RustGIS, Vivaldi, hypr-kdeconnect-fix and hyprqt6engine are
+  # provided by neg-pkgs; their launchers/units stay in modules/.
   # wl and its Vicinae extension: both recipes belong to github:neg-serg/wl
   # (`package.nix`, `vicinae/package.nix`) and are built against this package
   # set, so the `pkgs.wl` / `pkgs.wl-switcher` names stay unchanged.

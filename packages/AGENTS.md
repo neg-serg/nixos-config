@@ -138,6 +138,9 @@ Guidelines
   copies. Both preserve the original `prev` call shape and apply the patch list last. The
   `hyprscratch` keep-alive exit is committed in `github:neg-serg/hyprscratch`; the host overlay only
   selects that package's default output, with no local patch file.
+- `telegram-notify` exposes owner-only inline-button actions through
+  `PILL_BOT_CALLBACK_DATA/HOOK/REPLY`; the rollout-disable command and reply live in
+  `hosts/trantor/services/telegram-units.nix`, not in a local patch.
 - The shared `meta` builder (`lib.mkMeta`, `packages/lib/mkMeta.nix`) moved with the packages:
   `github:neg-serg/nixos-pkgs` carries `lib/mkMeta.nix` and extends its own `lib` with it. The host
   no longer extends `pkgs.lib`, so a local package must build `meta` by hand.

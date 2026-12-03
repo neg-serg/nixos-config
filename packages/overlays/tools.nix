@@ -26,8 +26,6 @@ in
     shellcheck = prev.emptyDirectory;
   };
 
-  # Herdr: tab appearance knobs (per-state colours and font style, title
-
   # neg sub-attributes are merged once in packages/overlay.nix — no
   # `(prev.neg or {})` accumulation here (prev is the unmodified base).
   neg = rec {

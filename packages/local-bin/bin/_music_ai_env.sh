@@ -1,6 +1,7 @@
 #!/bin/sh
 # Shared preamble for the music-AI launchers in this directory (audio-analysis,
-# music-embed, music-index, music-similar, music-tags). Source it next to the
+# music-embed, music-tags, music-mtg-tags, music-describe, moss-music).
+# Source it next to the
 # caller so the interpreter/venv knowledge lives in one place:
 #
 #   MUSIC_AI_SELF=$0 . "$(dirname "$0")/_music_ai_env.sh"

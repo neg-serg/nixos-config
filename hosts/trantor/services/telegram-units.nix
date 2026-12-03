@@ -140,6 +140,10 @@ let
     export PILL_BOT_LLM_URL=${config.trantor.telegram.llmEndpoint}
     export PILL_BOT_LLM_MODEL=${config.trantor.telegram.llmModel}
     export PILL_BOT_ACTION_MODEL=${config.trantor.telegram.llmModel}
+    # Owner-only "disable auto-deploy" callback from the rollout reports.
+    export PILL_BOT_CALLBACK_DATA=rollout:disable
+    export PILL_BOT_CALLBACK_HOOK='runuser -u ${pillPanelUser} -- sh -c "XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus systemctl --user stop nixos-rollout-watch.timer"'
+    export PILL_BOT_CALLBACK_REPLY='Auto-deploy disabled (nixos-rollout-watch.timer stopped). Re-enable with `systemctl --user start nixos-rollout-watch.timer`.'
     # The curl cap on one model call (both /ask and /do read it). The 27B takes
     # 2-3 min for a long answer once llama-swap cold-loads it; the old 180 s
     # default cut real answers off with "curl: (28) ... 0 bytes received".

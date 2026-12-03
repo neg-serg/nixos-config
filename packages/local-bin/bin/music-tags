@@ -5,7 +5,7 @@
 #
 # CLAP (laion/clap-htsat-unfused, apache-2.0) matches free-text labels against
 # the audio embedding; the model is fetched into $MUSIC_AI_HF_HOME on first
-# use. Payload: packages/local-bin/lib/music_tags.py.
+# use. Payload: pkgs.neg.music-ai-libs (music_tags.py).
 set -eu
 
 # Shared interpreter/venv preamble (sets BASE, LIB, PY, SP and exports).
