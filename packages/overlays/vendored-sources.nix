@@ -14,9 +14,9 @@
 # lore.kernel.org URL still answers 403.
 # Build inputs above a few megabytes and snapshots deliberately removed from
 # git are assets of that release, fetched with `fetchurl` under a pinned hash
-# (dpkg below, packages/{vstplugin,sc-faust,lsfg-vk}, and mprime in
-# nixos-pkgs). Keeping them out of the tree keeps clones small; the
-# release lives on GitHub, which a clone needs anyway.
+# (dpkg below, the vcv-rack dependency tarballs, and mprime in nixos-pkgs).
+# Keeping them out of the tree keeps clones small; the release lives on GitHub,
+# which a clone needs anyway.
 # Exception: the licensed Renoise installers are never published — they live
 # outside the repo, under `$XDG_DATA_HOME/nixos-src/renoise`, and arrive as the
 # `renoise-src` path input (flake.nix); see the renoise block below.

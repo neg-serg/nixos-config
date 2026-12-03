@@ -1,14 +1,15 @@
 #
-# Custom packages and vendored sources
-# (moved out of the docs tree; keep it in sync with the code it describes)
+# Host package set: the overlay aggregate and the machine-local launchers
 #
 #
-# - This directory now holds the host overlays and the `local-bin/` launchers; package recipes
-#   live in their owning repositories and are called through the flake inputs.
+# - This directory holds the host overlays and the `local-bin/` launchers; package recipes live in
+#   their owning repositories and are called through the flake inputs.
 # - The overlay is applied in `flake/lib.nix` (`mkPkgs`); flake outputs for the custom packages are
-#   exposed via `packages/flake/custom-packages.nix` (e.g. `nix build .#omp`).
-# - Vendored sources live in `files/sources/` and are referenced as relative path literals (see the
-#   header of `packages/overlays/vendored-sources.nix`). Files above GitHub's 100 MB limit cannot be
+#   exposed via `packages/flake/custom-packages.nix` (e.g. `nix build .#hwctl`).
+# - Patches that no upstream URL answers any more are tracked under `files/patches/` and resolved
+#   through the root resolver; anything above a few megabytes is a pinned asset of the
+#   `neg-serg/nixos-sources` v1 release (see the header of
+#   `packages/overlays/vendored-sources.nix`). Files above GitHub's 100 MB limit cannot be
 #   committed, so the licensed Renoise/Redux installers sit outside the repository under
 #   `$XDG_DATA_HOME/nixos-src/renoise` (`/home/neg/.local/share/nixos-src/renoise` on trantor) and
 #   arrive as the `renoise-src` path input (`flake.nix`, `flake = false`), consumed as
@@ -42,10 +43,11 @@ let
   # Rust slimming: `inputs.rust-pkgs.lib.slim` — the extracted crates' own
   # repository owns the two measured levers (lib/rust-slim.nix) and exports the
   # wrapper, so this tree keeps the size behaviour without a second copy.
-  # The name lists are the single place that knows which packages are Rust —
-  # `neg` names live under pkgs.neg, `top` names are the top-level attributes
-  # the chunk overlays define; a package the chunk overlays no longer define
-  # (elio, lazytail) wraps itself where it is defined.
+  # The name lists cover only what this tree still defines: `neg` names under
+  # pkgs.neg, `top` names at the top level. A package that `nixos-pkgs` owns
+  # (dnsglobe, topowall, sonda, figcraft, ...) is slimmed by that overlay where
+  # it is defined; listing it here would only leave a thunk that throws once
+  # the later overlay stops defining the attribute.
   rustSlim = inputs.rust-pkgs.lib.slim;
   # Uniform crates keep their recipe in the identically named upstream directory.
   callRustPkg = name: final.callPackage (inputs.rust-pkgs + "/${name}/package.nix") { };
@@ -54,7 +56,6 @@ let
     "aurora-headphones"
     "aurora-plugins"
     "blizzard"
-    "dnsglobe"
     "dsh-patch"
     "game"
     "hwctl"
@@ -78,18 +79,12 @@ let
     "swayimg-actions"
     "telegram-notify"
     "tgchat-rs"
-    "topowall"
     "vivaldi-prefs"
     "wineapps"
     "zalgo"
   ];
   rustTopNames = [
-    "craft-anything"
-    "figcraft"
-    "pw-audioshare"
     "pwroute"
-    "solidcraft"
-    "sonda"
     "wl"
   ];
   chunks =
@@ -124,8 +119,6 @@ slimChunks
         make plugins
       '';
   });
-
-  # Host firmware subset for trantor; replaces the full linux-firmware bundle.
 
   # Merge all pkgs.neg sub-attributes from individual overlays, then slim the
   # Rust ones (inputs.rust-pkgs.lib.slim).
@@ -226,8 +219,9 @@ slimChunks
       }) rustNegNames
     );
 
-  # tmd-top: real-time per-IP network traffic monitor (TUI) — pinned textual 1.0.0
-  # stack on python312, see packages/tmd-top/default.nix
+  # tmd-top and tewi are packaged in github:neg-serg/nixos-pkgs (their recipes
+  # moved there with the rest of the fetch-and-wrap set); the host only installs
+  # them (modules/monitoring, modules/torrent).
 
   # lazytail: terminal log viewer (ratatui) with live filtering, follow mode and
   # an MCP server. The fork owns the recipe (github:neg-serg/lazytail); it is
@@ -237,9 +231,6 @@ slimChunks
   # elio (the three-pane terminal file manager) is packaged in
   # github:neg-serg/nixos-pkgs; its overlay defines `elio` with the same
   # rustSlim wrap, so no local recipe is kept here.
-
-  # tewi: TUI client for Transmission/qBittorrent/Deluge daemons
-  # (python app, deps from nixpkgs + local geoip2fast, see packages/tewi/default.nix)
 
   # Code200x Unicode font family (pkgs.ttf-code2000 … ttf-code20x3) is packaged
   # in github:neg-serg/nixos-pkgs; its overlay defines the four names.

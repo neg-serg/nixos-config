@@ -17,9 +17,9 @@
   - tools.nix — CLI/desktop helpers under pkgs.neg.\*
   - media.nix — audio/video tools under pkgs.neg.\*
   - dev.nix — development/toolchain tweaks and scoped overrides
-  - vendored-sources.nix — overrides for region-blocked/unreachable upstream fetches, using vendored
-    tarballs/patches from `files/sources` and `files/patches` (the vendored-tarball note lives
-    there)
+  - vendored-sources.nix — overrides for region-blocked/unreachable upstream fetches, using pinned
+    `neg-serg/nixos-sources` release assets and the tracked patches under `files/patches` (the
+    vendored-tarball note lives there)
 
 ## Helpers (`pkgs.neg.functions`)
 

@@ -122,19 +122,23 @@ Guidelines
   `music_stems`, `music_transcribe`, `speech_clone`) live in `github:neg-serg/music-ai-libs` (live
   checkout `~/src/nix/music-ai-libs`) with their stdlib suite. The launchers, the venv paths, the
   model directories and the rendered `_music_ai_env.sh` stay here: `audio-analysis`, `audio-beats`,
-  `pitch-f0`, `stems` and `tts-clone` run the package payloads, while
+  `demucs`, `groovae`, `midi-transcribe-gpu`, `moss-music`, `music-describe`, `music-embed`,
+  `music-mtg-tags`, `music-tags`, `pitch-f0`, `rave`, `rave-vc`, `seed-vc`, `stems`, `triposr`,
+  `tts-clone` and `whisperx` run the package payloads or a pip venv under `/zero/ai/music-ai`, while
   `modules/user/nix-maid/cli/local-bin.nix` renders `@MUSIC_AI_LIB@` from `pkgs.neg.music-ai-libs`.
-  `basic-pitch`, `song2midi`, `rave`, `rave-vc`, `transcribe-high` and `rembg` were removed on
-  2026-12-03: their pip venvs under `/zero/ai/music-ai` held only the virtualenv shims (and `rembg`
-  had lost `click`), so every call died on `ModuleNotFoundError`/`No such file`. The payloads those
-  launchers drove stay in `music-ai-libs`; bringing one back means rebuilding its venv first. `mt3`
-  and `stems-all` followed the same day, on measurements rather than rot: on three MAESTRO clips and
-  a synthetic band the installed MR-MT3 checkpoint scored note F1 0.16-0.25 and 0.09 against
-  0.92-0.99 for `midi-transcribe-gpu` (`robust`/`hft`, 50 ms onset tolerance), with its onsets ~50
-  ms early and spread ±200 ms; `stems-all` ran the same `htdemucs_ft`/`htdemucs_6s` models as
-  `demucs`, behind a second CLI. Do not re-add either without re-running that comparison.
-  `just music-selftest` / `scripts/dev/music-ai-rocm.sh` build the same package. Do not add
-  `music_*.py` or `speech_*.py` payloads back under `packages/local-bin/lib/`.
+  `basic-pitch`, `song2midi`, `transcribe-high` and `rembg` were removed on 2026-12-03: their pip
+  venvs held only the virtualenv shims (and `rembg` had lost `click`), so every call died on
+  `ModuleNotFoundError`/`No such file`. `rave` and `rave-vc` came back on 2026-12-04 after
+  `venv-rave311` was rebuilt, and `groovae` gained a launcher then; `midi2tidal` lived only until
+  the Tidal integration was removed. The payloads those launchers drive stay in `music-ai-libs`;
+  bringing a removed one back means rebuilding its venv first. `mt3` and `stems-all` followed the
+  same day, on measurements rather than rot: on three MAESTRO clips and a synthetic band the
+  installed MR-MT3 checkpoint scored note F1 0.16-0.25 and 0.09 against 0.92-0.99 for
+  `midi-transcribe-gpu` (`robust`/`hft`, 50 ms onset tolerance), with its onsets ~50 ms early and
+  spread ±200 ms; `stems-all` ran the same `htdemucs_ft`/`htdemucs_6s` models as `demucs`, behind a
+  second CLI. Do not re-add either without re-running that comparison. `just music-selftest` /
+  `scripts/dev/music-ai-rocm.sh` build the same package. Do not add `music_*.py` or `speech_*.py`
+  payloads back under `packages/local-bin/lib/`.
 - `midi-transcribe` is packaged in `github:neg-serg/nixos-music`; its payload selects CUDA when the
   interpreter provides it and falls back to CPU. `packages/local-bin/bin/midi-transcribe-gpu` runs
   `${pkgs.music.midi-transcribe}/lib/midi-transcribe` through the host's `venv-denoise`, wired by
