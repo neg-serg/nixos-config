@@ -332,6 +332,16 @@ in
           #                     file is neg-owned by then, root is not its owner;
           #   CAP_SETUID/SETGID runuser drops to neg for zk, nb, git,
           #                     rag-search, herdr, hyprctl/grim and rutracker.
+          #   CAP_SYS_RESOURCE  runuser opens a PAM session, and pam_limits
+          #                     raises the limits limits.conf prescribes for
+          #                     neg (nofile hard 1048576, rtprio 95, nice -19)
+          #                     above this unit's own (Limits: hard nofile
+          #                     524288, rtprio 0, nice 0). Raising a hard
+          #                     rlimit needs this capability: without it
+          #                     setrlimit(2) returns EPERM, pam_limits returns
+          #                     PAM_PERM_DENIED and runuser dies with "cannot
+          #                     open session: Permission denied" — the notes
+          #                     RAG path reported exactly that (2026-12-03).
           # CAP_DAC_READ_SEARCH would be redundant (DAC_OVERRIDE already covers
           # the read and search checks); zpool reads the 0666 /dev/zfs, /proc
           # and the journal need no capability, and the two SOPS secrets are
@@ -359,6 +369,7 @@ in
               "CAP_FOWNER"
               "CAP_SETGID"
               "CAP_SETUID"
+              "CAP_SYS_RESOURCE"
             ];
             AmbientCapabilities = [ ];
           };
