@@ -75,8 +75,8 @@
 #
 # ## WanGP — the other app on the same card
 #
-# `wangp` (`packages/local-bin/bin/wangp`) starts WanGP, the ready-made Gradio UI over the same kind
-# of models: Wan 2.2, LTX, HunyuanVideo, MiniMax H3 for video; Flux/Qwen-Image/SDXL for stills; YuE,
+# WanGP is a ready-made Gradio UI over the same kind of models, started manually from its own
+# checkout: Wan 2.2, LTX, HunyuanVideo, MiniMax H3 for video; Flux/Qwen-Image/SDXL for stills; YuE,
 # IndexTTS, Ace-Step for audio; Hunyuan3D/TRELLIS/TripoSG for meshes. It lives at
 # `/zero/ai/video/wangp` (checkout + `venv` with torch+rocm7.1 + `ckpts/`), a sibling of the ComfyUI
 # tree, and the directory is created by the activation script in `modules/llm`.

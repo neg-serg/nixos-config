@@ -353,7 +353,7 @@
 #   2026-11-05 and `/zero/ai` is root-owned, so removing the directory itself
 #   needs root
 # - `/zero/ai/video/wangp` — WanGP (Wan2GP): git checkout, `venv` (torch+rocm7.1) and `ckpts/`
-#   weights for video/image/audio/3D generation; launcher `wangp` in `packages/local-bin/bin`.
+#   weights for video/image/audio/3D generation; started manually, without a `wangp` launcher.
 #   Created by the activation script, filled by hand (wheels and HF files, not a Nix package).
 #
 # ## Status on trantor
@@ -492,8 +492,8 @@ in
           install -d -o ${config.users.main.name} -g ${config.users.main.name} -m 0755 /zero/ai/ocr
           # speech recognition models (GigaAM, Parakeet via sherpa-onnx) — main user manages files
           install -d -o ${config.users.main.name} -g ${config.users.main.name} -m 0755 /zero/ai/asr
-          # WanGP app tree (checkout + venv + weights) — the `wangp` launcher runs
-          # it; /zero/ai/video itself is root-owned, so only this leaf is ours.
+          # WanGP app tree (checkout + venv + weights) — the main user manages
+          # it manually; /zero/ai/video itself is root-owned, so only this leaf is ours.
           install -d -o ${config.users.main.name} -g ${config.users.main.name} -m 0755 /zero/ai/video/wangp
         '';
         users.users."${config.users.main.name}".extraGroups = lib.mkAfter [ "ollama" ];
