@@ -581,7 +581,7 @@ let
       log "activation failed; the system stayed at $current"
       notify failed-activate "$host: активация $(short "$head_rev") упала" urgent warning \
         "@note" "Система осталась на прежнем поколении. Журнал: journalctl -u nixos-agent-rollout-work -n 40" \
-        "@note" "Откат, если профиль уже сдвинулся: sudo nixos-rebuild switch --rollback"
+        "@note" "Откат при сдвинутом профиле: sudo nix-env -p /nix/var/nix/profiles/system --switch-generation N, затем sudo /nix/var/nix/profiles/system/bin/switch-to-configuration switch"
       exit 1
     '';
   };

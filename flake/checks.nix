@@ -228,18 +228,34 @@ in
   "maid-activation-single-trigger" =
     let
       trantor = self.nixosConfigurations.trantor.config;
+      systemUnit = trantor.systemd.services.maid-system-activation;
+      userUnit = trantor.systemd.user.services.maid-activation;
       valid =
-        !trantor.systemd.services.maid-system-activation.restartIfChanged
+        !systemUnit.restartIfChanged
+        && systemUnit.enable
+        && builtins.elem "multi-user.target" systemUnit.wantedBy
         && !(trantor.system.activationScripts ? maidForceRestart)
-        && trantor.systemd.user.services.maid-activation.restartIfChanged;
+        && userUnit.restartIfChanged
+        && userUnit.restartTriggers != [ ];
     in
     if valid then
       pkgs.runCommand "check-maid-activation-single-trigger" { } ''
-        echo "maid activation: one switch trigger plus the boot safety net"
+        echo "maid activation: user restartTriggers and enabled multi-user boot safety net present"
         touch $out
       ''
     else
-      throw "maid-activation must have exactly one switch-time restart trigger";
+      throw "maid-activation needs user restartTriggers and an enabled boot-only system safety net";
+
+  "rollout-safety-guidance" = mkScriptCheck "rollout-safety-guidance" [ pkgs.gnugrep ] ''
+    if grep -Fq 'sudo nixos-rebuild' \
+      ${../modules/user/nix-maid/sys/user-services/rollout-watch.nix} \
+      ${../hosts/README.md}; then
+      echo "unsafe nixos-rebuild instruction found" >&2
+      exit 1
+    fi
+    grep -Fq 'switch-to-configuration switch' ${../modules/user/nix-maid/sys/user-services/rollout-watch.nix}
+    grep -Fq 'just switch-sudo new-host' ${../hosts/README.md}
+  '';
 
   # The own-input bump regression uses temporary git repositories and fake
   # nix/eval executables: it is offline and never touches the checked-out lock.
