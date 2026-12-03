@@ -19,6 +19,9 @@ Flake outputs for the on-demand packages (`nix build .#<name>`) are composed in
   under `pkgs.neg`.
 - `disable-checks.nix` is merged last on purpose: its `overrideAttrs` resets prior overrides on the
   same package.
+- `flake/lib.nix` applies the `rust-pkgs` overlay *before* this one, so every crate arrives as
+  `final.rustPkgs.<crate>` built against this package set; `neg` mirrors that set with `lib.slim`
+  applied and no second crate list.
 - `flake/lib.nix` applies the external `neg-pkgs` overlay *after* this one, so anything both
   overlays define (several `pkgs.neg.*` entries) resolves to the `neg-pkgs` version. `python3-lto`
   and `buildFHSEnv` are not wrapped here at all: the final owners are `neg-pkgs` and the last
@@ -71,6 +74,7 @@ and `withCMakePolicyFloor` went the same way in the 2026-09-15 audit — use
 1. Wire the recipe through the domain overlay (`packages/overlays/<domain>.nix`) with `callPkg` and
    reference it as `pkgs.<name>` or `pkgs.neg.<name>`. A recipe that needs a machine-local input
    stays in its owning repository and receives that input at the call site, as `renoise-redux` does.
+   A `rust-pkgs` crate needs no entry here: it already arrives as `pkgs.rustPkgs.<crate>`.
 
 ```nix
 # packages/overlays/tools.nix
@@ -81,7 +85,7 @@ let
 in
 {
   neg = {
-    mystat = callPkg (inputs.rust-pkgs + "/mystat/package.nix") { }; # CLI that reads inputs.<name>
+    mystat = callPkg (inputs.music-ai-libs + "/package.nix") { }; # payload that reads inputs.<name>
   };
 }
 ```

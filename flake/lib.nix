@@ -46,6 +46,10 @@ let
         # it also owns the `supercollider` build (no QtWebEngine help browser),
         # which the UGen plugins compile against.
         inputs.nixos-music.overlays.default
+        # The Rust crates: one overlay owns the crate list, each package.nix is
+        # called against this package set, and `packages/overlay.nix` reads
+        # `final.rustPkgs.<crate>` instead of rebuilding the path by hand.
+        inputs.rust-pkgs.overlays.default
         # Local overlay first (for packages not yet migrated)
         ((import ../packages/overlay.nix) inputs)
         # The pleamar shell's own flake: engine + patched worker crates

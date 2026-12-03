@@ -12,7 +12,7 @@ in
 
   # neg sub-attributes are merged once in packages/overlay.nix — no
   # `(prev.neg or {})` accumulation here (prev is the unmodified base).
-  neg = rec {
+  neg = {
     # albumdetails, duf, termeverything and zsh-native-syntax are not defined
     # here: neg-pkgs (applied after this overlay) provides them under the same
     # names, so the local recipes were dead. Deleting them left every drvPath
@@ -20,42 +20,28 @@ in
     # OmniRoute is exposed only as a flake package for `nix run` / `nix profile`;
     # its Next.js runtime deliberately stays out of every NixOS system-path. The
     # recipe is neg-pkgs' now (`neg.omniroute`); do not add it back here.
-    hwctl = callPkg (inputs.rust-pkgs + "/hwctl/package.nix") { }; # Hardware control CLI — CPU boost, V-Cache masks, Nuvoton fan control
-    hypr-focus = callPkg (inputs.rust-pkgs + "/hypr-focus/package.nix") { }; # Rust-based window focus CLI — set window class on focused Hyprland window
-    # The stale python-era copy in neg-serg/nixos-pkgs has no `vid-info`, so
-    # this one keeps the explicit path into the rust-pkgs input.
+    # The `rust-pkgs` crates are not listed here either: `packages/overlay.nix`
+    # merges `final.rustPkgs` into `neg`, so `pkgs.neg.<crate>` already resolves.
+    # `pretty_printer` keeps its own entry and its underscore name: the host
+    # consumes that name and builds it through `prev` (same crate, other fixpoint).
     pretty_printer = callPkg (inputs.rust-pkgs + "/pretty-printer/package.nix") { }; # coloured ppinfo + vid-info
     rsmetrx = inputs.rsmetrx.packages.${prev.stdenv.hostPlatform.system}.default;
     # Extracted to github:neg-serg/tint, which owns the build and its tests.
-    # Its name is in neither `rustNegNames` nor `rustTopNames` (packages/overlay.nix):
-    # the upstream recipe is consumed as built, with no `rustSlim` override here.
+    # Its recipe is not a `rust-pkgs` crate, so `packages/overlay.nix` has no
+    # `final.rustPkgs.tint` to slim: it is consumed as built, with no wrapper.
     tint = inputs.tint.packages.${prev.stdenv.hostPlatform.system}.default; # Colouriser for CLI output — scanners + per-tool rulesets
-    nixbuild-status = callPkg (inputs.rust-pkgs + "/nixbuild-status/package.nix") { }; # One-line NixOS build status for status bars (waybar/i3bar/polybar)
     lusty = callPkg (inputs.lusty.outPath) { }; # Native file/buffer picker for Neovim — external repo ~/src/main/@projects/lusty
     # Extracted to github:neg-serg/tgchat-rs, which owns the build and its tests.
     tgchat-rs = inputs.tgchat-rs.packages.${prev.stdenv.hostPlatform.system}.default; # Telegram chat access on a grammers user session (replaces the retired Telethon tgchat)
-    # rust-pkgs owns the crate and its self-check; the host supplies its package set.
-    music-index-tools = callPkg (inputs.rust-pkgs + "/music-index-tools/package.nix") { }; # Build/query the MERT similarity index (music-index, music-similar; embeddings via music-embed)
     # Extracted to github:neg-serg/music-ai-libs, which owns the payloads and
     # their stdlib suite; the launchers render `@MUSIC_AI_LIB@` from this.
     music-ai-libs = callPkg (inputs.music-ai-libs + "/package.nix") { }; # Music-AI payloads (embeddings, CLAP tagging, MTG heads, captioning)
-    # rust-pkgs owns the crate and CLI check; the host keeps configuration and services.
-    mpd-voice = callPkg (inputs.rust-pkgs + "/mpd-voice/package.nix") { }; # Voice control for MPD: microphone -> local STT -> player commands
     # Extracted to github:neg-serg/genlc, which owns the crate and its packaging.
     genlc = inputs.genlc.packages.${prev.stdenv.hostPlatform.system}.default; # Genelec SAM monitor control over the GLM USB adapter
-    # rust-pkgs owns the crate and picker fixture check. The wrapper must carry
-    # the host's patched vicinae and hyprland: another package set would add a
-    # second launcher and compositor to the closure.
-    hypr-win-list = callPkg (inputs.rust-pkgs + "/hypr-win-list/package.nix") {
-      inherit (final) hyprland vicinae;
-    }; # Hyprland window picker for vicinae dmenu
     # Extracted to github:neg-serg/telegram-notify, which owns the build and its tests.
     telegram-notify = inputs.telegram-notify.packages.${prev.stdenv.hostPlatform.system}.default; # Rust Telegram notification binaries (calendar, pill, bot, alert scanner/bridge, zfs watch)
     # Extracted to github:neg-serg/sing-box-proxy, which owns the build. The host
     # keeps the user unit, the secrets and the feature flag.
     sing-box-proxy = inputs.sing-box-proxy.packages.${prev.stdenv.hostPlatform.system}.default; # sing-box SOCKS proxy controller (on/off/status/refresh/gen/run)
-    # rust-pkgs owns the crate and CLI check. The host keeps only the local-bin
-    # symlink; shaders are imported into ~/.cache/shtoy at use time.
-    shtoy = callPkg (inputs.rust-pkgs + "/shtoy/package.nix") { }; # Run Shadertoy shaders fullscreen in esshader
   };
 }

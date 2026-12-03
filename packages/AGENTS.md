@@ -17,10 +17,11 @@ Guidelines
 - Put small helper scripts intended for `$PATH` in `packages/local-bin` with clear names and minimal
   dependencies.
 - Rust crates are no longer packaged here: they live in `github:neg-serg/rust-pkgs` (live checkout
-  `~/src/nix/rust-pkgs`), which owns their manifests, lockfiles and `package.nix` files. This tree
-  calls `final.callPackage (inputs.rust-pkgs + "/<crate>/package.nix") { }` against its own package
-  set and keeps the `pkgs.neg.<crate>` names (see `packages/overlay.nix`); do not copy a crate back
-  in. This also covers `hypr-win-list`, `mpd-voice`, `shtoy` and `music-index-tools`: their old
+  `~/src/nix/rust-pkgs`), which owns their manifests, lockfiles and `package.nix` files. Its overlay
+  is applied in `flake/lib.nix` and calls every `package.nix` against this package set, so a crate
+  is reachable as `pkgs.rustPkgs.<crate>`; `packages/overlay.nix` merges that set into `pkgs.neg`
+  and applies `lib.slim` there. Do not copy a crate back in and do not repeat the crate list here.
+  This also covers `hypr-win-list`, `mpd-voice`, `shtoy` and `music-index-tools`: their old
   standalone inputs stay retired, and their behavioral checks live beside the crates.
 - `llm-proxy` (the context guard in front of llama-swap) is no longer packaged here either: it lives
   in `github:neg-serg/llm-proxy` with its stdlib test suite, and `packages/overlay.nix` calls
