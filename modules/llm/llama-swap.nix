@@ -383,19 +383,6 @@ let
     extraArgs = "--flash-attn on --fit off --reasoning off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
   };
 
-  # gpt-oss-20b (MXFP4, 21B total / 3.6B active) — the only MXFP4 model that
-  # fits the 16 GB card. Q4_K_M keeps the MoE experts in MXFP4 and quantizes
-  # the rest; 10.8 GiB of weights plus q8_0 KV at 64k. The base OpenAI weights
-  # need `--jinja` for the harmony template; low effort keeps a short chat from
-  # burning the budget on reasoning. The model lost the FP planning bench in
-  # the old abliterated build and returns as the fast MXFP4 tier, not as a
-  # planner. Flags follow the removed 2026-11-05 slot (same file size, 12 GB).
-  gptOss20b = mkLocalCommand {
-    model = "mxfp4/gpt-oss-20b-Q4_K_M.gguf";
-    context = 65536;
-    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 -ub 1024 --reasoning-effort low";
-  };
-
   # Slot rows for `settings.models`. A local tier is just its command (plus an
   # optional ttl); a remote tier adds the ssh stop command and the proxy
   # endpoint, so the 21 entries stay one line each. `ttl = null` must emit no
@@ -562,9 +549,6 @@ in
         # starve the chat tiers. The default writer is the 27B (`commit`
         # alias); this tier answers `--model commit-4b`.
         (localSlot "qwen3.8-4b" qwen38small null "commit-4b q4b")
-        # Base OpenAI gpt-oss-20b, MXFP4 experts. Fast MoE tier for the 16 GB
-        # card; it does not replace the 27B on quality.
-        (localSlot "gpt-oss-20b" gptOss20b 600 "gpt-oss oss20b")
         (localSlot "falcon-h1-3b" falcon3b 600 "falcon-3b falcon3b falcon")
         (localSlot "falcon-h1r-7b" falconH1r 600 "falcon-h1r h1r reasoner")
         # Specialized small models: loaded on a request, unloaded after the

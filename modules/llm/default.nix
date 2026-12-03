@@ -326,6 +326,9 @@
 #   weights (gpt-oss-20b, the 24 GB-box Gemma MXFP4 + its mmproj, Gemma E4B)
 #   were deleted on 2026-11-05; gpt-oss-20b also left the catalog after it
 #   failed the FP planning task, which now lives in `llmctl bench fp`.
+#   The fast MXFP4 MoE tier that came back as `gpt-oss-20b` was retired on
+#   2026-12-03 (not wanted); its slot and catalog row are gone, the Q4_K_M
+#   GGUF still sits under `/zero/ai/llama/mxfp4/`.
 #   Qwen3.6-35B, Qwen3.5-4B and MegaSciMoE-1.2B were deleted on 2026-11-08
 #   (16 GB) and their router entries are gone with them. The gpt-oss-120b
 #   MXFP4 weights (63 GB on disk) went the same way on 2026-11-10, when the

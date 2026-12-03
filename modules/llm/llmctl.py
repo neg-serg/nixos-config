@@ -144,15 +144,6 @@ CATALOG = {
         "fp": "-",
         "commit": "76.9/90",
     },
-    "gpt-oss-20b": {
-        "aliases": ["gpt-oss", "oss20b"],
-        "role": "21B MoE, MXFP4 fast tier",
-        "ctx": "64k",
-        "size": "10.8 GB",
-        "chem": "-",
-        "lean": "-",
-        "fp": "-",
-    },
     "ui-tars-1.5-7b": {
         "aliases": ["uitars", "ui-tars"],
         "role": "GUI agent VLM",
