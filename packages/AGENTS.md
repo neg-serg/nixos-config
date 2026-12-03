@@ -2,20 +2,18 @@
 
 Scope
 
-- Applies to packaging under `packages/` (overlays, local packages, `local-bin/`).
+- Applies to packaging under `packages/` (host overlays, flake composition, `local-bin/`).
 - Repo-wide conventions still apply.
 
 Guidelines
 
-- Add new packages in their own subdirectories and wire them through `packages/overlays/*.nix`,
-  aggregated by `packages/overlay.nix` (domains: functions/tools/media/dev/gui).
+- Package recipes live in their owning repositories; this tree only wires them through
+  `packages/overlays/*.nix`, aggregated by `packages/overlay.nix` (domains:
+  functions/tools/media/dev/gui), and passes machine-local inputs at the call site.
 - Prefer overlays + `callPackage` over ad-hoc nixpkgs edits; pass `inputs` following existing
   overlay patterns when required.
-- Fill out `meta` fields (description, homepage, license, platforms, maintainers) and keep fetcher
-  hashes current; note when using binary sources.
-  - `maintainers = [ ]` is the convention for local-only packages (nothing here is upstream), and
-    environments built with `python3.withPackages` carry no `meta` at all — say so in a comment
-    instead of inventing one.
+- Recipe `meta` and fetcher rules belong to the owning repository; overlays here only apply
+  host-wide fixes and keep the attribute names stable.
 - Put small helper scripts intended for `$PATH` in `packages/local-bin` with clear names and minimal
   dependencies.
 - Rust crates are no longer packaged here: they live in `github:neg-serg/rust-pkgs` (live checkout
@@ -87,8 +85,9 @@ Guidelines
   `github:neg-serg/nixos-pkgs` with the rest of the fetch-and-wrap recipes (`elio`, `oaa` and
   `waylandar` top-level, `omniroute` under `neg`). The host still addresses them as `pkgs.elio`,
   `pkgs.oaa`, `pkgs.neg.omniroute` and `pkgs.waylandar`; `waylandar` keeps its upstream source pin
-  as a `waylandar` input there (the host makes it follow). `renoise-redux` stays: it needs the
-  licensed installers through the local `renoise-src` path input. Do not add these recipes back.
+  as a `waylandar` input there (the host makes it follow). `renoise-redux`'s recipe lives in
+  `github:neg-serg/nixos-music`; this tree passes the licensed `renoise-src` path input at the call
+  site. Do not add these recipes back.
 - `ouch` and its Unix-permissions patch live in `github:neg-serg/nixos-pkgs` under `packages/ouch/`,
   with a standalone `ouch` package output. `packages/overlays/vendored-sources.nix` deliberately
   keeps the `finalPrev.callPackage` and pins the five compression inputs from that package set:
@@ -143,10 +142,3 @@ Guidelines
 - `telegram-notify` exposes owner-only inline-button actions through
   `PILL_BOT_CALLBACK_DATA/HOOK/REPLY`; the rollout-disable command and reply live in
   `hosts/trantor/services/telegram-units.nix`, not in a local patch.
-- The shared `meta` builder (`lib.mkMeta`, `packages/lib/mkMeta.nix`) moved with the packages:
-  `github:neg-serg/nixos-pkgs` carries `lib/mkMeta.nix` and extends its own `lib` with it. The host
-  no longer extends `pkgs.lib`, so a local package must build `meta` by hand.
-- For a project that still carries a manifest in this tree, do not repeat its version in
-  `default.nix`; read the manifest instead:
-  `version = (lib.importTOML ./Cargo.toml).package.version;`. The `manifest-version` lint guard
-  rejects a literal next to a `Cargo.toml`.

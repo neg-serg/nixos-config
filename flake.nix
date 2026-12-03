@@ -52,10 +52,10 @@
     # the fake SC source root, the mkScQuark/mkScPlugin builders, fourteen UGen
     # plugins, nineteen sclang quarks, Dirt-Samples, VST hosting (VSTPlugin,
     # Protoplug) and the three standalone tools (midi-transcribe, virtual-midi).
-    # The flake owns the derivations and the `pkgs.music.*` namespace; the host
-    # keeps everything machine-specific — PipeWire/JACK routing, the RME HDSPe
-    # and CamillaDSP graphs, the music-AI venvs, and renoise-redux (it needs the
-    # licensed Renoise installers, which arrive as a local path input). The
+    # The flake owns the derivations and the `pkgs.music.*` namespace, including
+    # the renoise-redux recipe; the host keeps everything machine-specific —
+    # PipeWire/JACK routing, the RME HDSPe and CamillaDSP graphs, the music-AI
+    # venvs, and the licensed Renoise installers passed as `renoise-src`. The
     # repository is published (`github:neg-serg/nixos-music`), so `just bump-own`
     # covers it; the live checkout stays at `~/src/nix/nixos-music`.
     nixos-music = {

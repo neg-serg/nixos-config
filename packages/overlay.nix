@@ -3,8 +3,8 @@
 # (moved out of the docs tree; keep it in sync with the code it describes)
 #
 #
-# - All local derivations (`pkgs.neg.*`, CLI wrappers, MCP servers, etc.) now live under the top-level
-#   `packages/` directory.
+# - This directory now holds the host overlays and the `local-bin/` launchers; package recipes
+#   live in their owning repositories and are called through the flake inputs.
 # - The overlay is applied in `flake/lib.nix` (`mkPkgs`); flake outputs for the custom packages are
 #   exposed via `packages/flake/custom-packages.nix` (e.g. `nix build .#omp`).
 # - Vendored sources live in `files/sources/` and are referenced as relative path literals (see the
@@ -170,9 +170,9 @@ slimChunks
           # own `nix/package.nix`, so the layout of a plugin directory is decided where the
           # programs live; this line only pins the revision it builds from.
           aurora-plugins = final.callPackage (inputs.aurora-plugins + "/nix/package.nix") { }; # aurora-plugins: autodj, lyrics, mpris, musicbrainz, notify, remaining, scrobble and spectroscope as programs
-          renoise-redux = final.callPackage ./renoise-redux {
+          renoise-redux = final.callPackage (inputs.nixos-music + "/pkgs/renoise-redux/default.nix") {
             renoiseSrc = inputs.renoise-src;
-          }; # Renoise Redux VST3 plugin (licensed build)
+          }; # Renoise Redux VST3 plugin (licensed build); the recipe lives in nixos-music
           questyle-ctl = callRustPkg "questyle-ctl"; # USB/ALSA/PipeWire + vendor HID channel of the Questyle QCC dongle
           # The seven pleamar workers and wallpaper-palettes live at the top level
           # of the pleamar-config flake (pkgs.pleamar-*, applied after this
