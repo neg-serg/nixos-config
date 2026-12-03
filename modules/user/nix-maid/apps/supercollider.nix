@@ -142,8 +142,6 @@ in
         "${pkgs.music.superdirt-mixer}/share/SuperCollider/extensions/SuperDirtMixer/HelpSource";
       ".local/share/SuperCollider/Extensions/SuperDirtMixer/assets".source =
         "${pkgs.music.superdirt-mixer}/share/SuperCollider/extensions/SuperDirtMixer/assets";
-      ".local/share/SuperCollider/Extensions/SuperDirtMixer/tidal".source =
-        "${pkgs.music.superdirt-mixer}/share/SuperCollider/extensions/SuperDirtMixer/tidal";
       ".local/share/SuperCollider/Extensions/SuperDirtMixer/SuperDirtMixer.quark".source =
         "${pkgs.music.superdirt-mixer}/share/SuperCollider/extensions/SuperDirtMixer/SuperDirtMixer.quark";
       # Dirt-Samples at a stable path — the notes startup script (which cannot
