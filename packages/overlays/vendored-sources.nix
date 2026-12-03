@@ -40,25 +40,6 @@ in
     '';
   });
 
-  # busybox: nixpkgs builds two of its CVE patches with fetchpatch from
-  # git.busybox.net, whose cgit is gone (404 for the whole host, so the URLs
-  # can never be fetched again). Vendor the exact bytes under files/patches/
-  # and swap them into the patch list by name — the local file replaces the
-  # fetchpatch derivation, so the entries keep their position (patch order
-  # matters) but no network fetch happens. The -2 patch (GitHub mirror) still
-  # resolves and stays as is.
-  busybox = finalPrev.busybox.overrideAttrs (old: {
-    patches = map (
-      p:
-      if (p.name or "") == "CVE-2023-39810.patch" then
-        paths.path "files/patches/busybox-CVE-2023-39810.patch"
-      else if (p.name or "") == "CVE-2026-26157_CVE-2026-26158.patch" then
-        paths.path "files/patches/busybox-CVE-2026-26157_CVE-2026-26158.patch"
-      else
-        p
-    ) old.patches;
-  });
-
   # dpkg: nixpkgs fetches the source from git.launchpad.net (unreachable from
   # this region); use the official Debian release tarball (has .dist-version,
   # which get-version needs), republished in the nixos-sources v1 release.
@@ -165,21 +146,6 @@ in
         else
           p
       );
-  });
-
-  # gsl 2.8: nixpkgs applies a macports patch (fix-linking) fetched from
-  # github.com/macports/... raw - that host is blocked/unreachable from this
-  # region, so the fixed-output fetch fails. The patch only affects the macOS
-  # libtool configure path; fetch the exact release snapshot and keep the rest
-  # of the derivation intact (see the vendored-source note above).
-  gsl = finalPrev.gsl.overrideAttrs (_old: {
-    # Replace the upstream macports patch fetch (blocked host) with the
-    # release copy - same content, same extraPrefix.
-    patches = [
-      (finalPrev.runCommand "gsl-fix-linking.diff" { } ''
-        cp ${fetchRelease "gsl-fix-linking.diff" "sha256-uC3mNdf8rP42OZ37PJJdkbxn5Umn4kov4zP4o4zru7Y="} $out
-      '')
-    ];
   });
 
 }
