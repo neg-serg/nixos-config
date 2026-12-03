@@ -214,6 +214,15 @@ in
     bash ${../scripts/dev}/build-toplevel.test.sh
   '';
 
+  "llama-game-guard" =
+    let
+      gameGuard =
+        self.nixosConfigurations.trantor.config.systemd.user.services.llama-swap-game-guard.serviceConfig.ExecStart;
+    in
+    mkScriptCheck "llama-game-guard" [ pkgs.procps pkgs.gnused ] ''
+      bash ${../scripts/dev}/llama-game-guard.test.sh ${pkgs.procps}/bin/pgrep ${gameGuard}
+    '';
+
   # A changed all-maid has one switch trigger. The upstream system unit remains
   # enabled for boot, while the user unit keeps its normal restart triggers.
   "maid-activation-single-trigger" =
