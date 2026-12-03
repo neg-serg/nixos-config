@@ -233,6 +233,10 @@ Upstream claims are linked inline; the ones that could not be reproduced locally
   at 0.32 / 0.43 / 0.25 on MAESTRO 1. `robust` is a piano specialist (its checkpoint is
   `high_resolution_MAESTRO_augmentations`, 0 notes on distorted metal); `hft` is the general
   fallback. `stems-all` was confirmed to run `MODELS = {4: htdemucs_ft, 6: htdemucs_6s}` from
-  `music_stems.py`, i.e. exactly what `demucs` runs. Removed both launchers; the venvs (`venv-mt3`,
-  ~3.7 GiB) and `mt3-infer` stay on `/zero` pending a separate decision. Harness and artifacts:
-  `/tmp/amt` (`pick.py`, `score.py`, `score_band.py`, `gen.py`, `salience.py`).
+  `music_stems.py`, i.e. exactly what `demucs` runs. Removed both launchers, then, on explicit
+  approval, the trees they orphaned: `venv-mt3`, `mt3-infer`, `/zero/ai/music/mt3`, `venv-rembg` and
+  the three shim-only venvs (`venv-bp`, `venv-omnizart`, `venv-rave311`). `df /zero` stayed at 156
+  GiB afterwards: the venv payloads are hardlinked between venvs, so a ~4.4 GiB logical `du` drop
+  freed almost nothing; the genuinely private part was the `mt3-infer` checkout and its 176 MiB
+  checkpoint. Harness and artifacts: `/tmp/amt` (`pick.py`, `score.py`, `score_band.py`, `gen.py`,
+  `salience.py`).
