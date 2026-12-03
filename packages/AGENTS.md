@@ -139,6 +139,13 @@ Guidelines
   (`overlays/migrated.nix`, `overlays/fix-sources.nix`). The `hyprscratch` keep-alive exit is
   committed in `github:neg-serg/hyprscratch`; the host overlay only selects that package's default
   output, with no local patch file.
+- The `switch-to-configuration-ng` user-switch skip and the guard that pins it live in
+  `github:neg-serg/nixos-pkgs` under `packages/switch-to-configuration-ng/`, applied by
+  `overlays/migrated.nix`. The program's source ships inside nixpkgs itself
+  (`pkgs/by-name/sw/switch-to-configuration-ng`, no upstream repository), so a nixpkgs bump can move
+  `main.rs` under the patch: rebase it there, keep the patch bytes the guard asserts on, and re-lock
+  here (`just bump-own`). The guard runs from `just check` here and as
+  `checks.<system>.switch-patch-guard` in the owning repository.
 - `telegram-notify` exposes owner-only inline-button actions through
   `PILL_BOT_CALLBACK_DATA/HOOK/REPLY`; the rollout-disable command and reply live in
   `hosts/trantor/services/telegram-units.nix`, not in a local patch.

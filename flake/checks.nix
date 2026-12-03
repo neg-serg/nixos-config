@@ -11,6 +11,7 @@
 #   eval trees) while still using the host's filter.
 # ---------------------------------------------------------------------------
 {
+  inputs,
   nixpkgs,
   self,
   mkSpecialArgs,
@@ -415,16 +416,18 @@ in
   '';
 
   # ── switch patch guard ─────────────────────────────────────────────
-  # The user-switch fingerprint is shell text inside a Rust string, so a rebase
-  # can silently restore shell interpolation, open a user-controlled FIFO/device
-  # as root, or retain a stale stamp across an unhashable/failed switch. The
-  # daemon-reload and sysinit fingerprint optimizations were removed instead:
-  # their stamp lifecycle could not prove that the live state still matched.
-  # This gate pins the focused user-only contract without the nixpkgs source.
+  # The patched switch binary and this guard now ship from
+  # github:neg-serg/nixos-pkgs, the recipe's owning repository (the same move as
+  # rom and camilladsp). The gate stays here because this tree is where the
+  # patched binary is activated, and the fingerprint is shell text inside a Rust
+  # string: a rebase can silently restore shell interpolation, open a
+  # user-controlled FIFO/device as root, or retain a stale stamp across an
+  # unhashable/failed switch. The input's own flake runs the same script as
+  # `checks.<system>.switch-patch-guard`.
 
   "switch-patch-guard" = mkScriptCheck "switch-patch-guard" [ pkgs.gnugrep ] ''
-    bash ${../scripts/dev}/check-switch-patch.sh \
-      ${../packages/overlays/switch-to-configuration-ng-skip-unchanged-user-switch.patch}
+    bash ${inputs.neg-pkgs}/packages/switch-to-configuration-ng/check-patch.sh \
+      ${inputs.neg-pkgs}/packages/switch-to-configuration-ng/switch-to-configuration-ng-skip-unchanged-user-switch.patch
   '';
 
   # ── security regression gates ─────────────────────────────────────
