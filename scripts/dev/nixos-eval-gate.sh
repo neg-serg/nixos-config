@@ -275,11 +275,18 @@ debug() {
 
 canonical_valid() {
   printf '%s\n' "$1" | jq -e '
-    (.label | type) == "string" and
-    (.drvPath | type) == "string" and
-    (.toplevel | type) == "string" and
-    (.name | type) == "string" and
-    (.system | type) == "string"
+    def text:
+      if type == "string" then
+        (length > 0) and (((contains("\n") or contains("\r"))) | not)
+      else false end;
+    def store_path:
+      if type == "string" then text and startswith("/nix/store/")
+      else false end;
+    (.label | text) and
+    (.drvPath | store_path) and
+    (.toplevel | store_path) and
+    (.name | text) and
+    (.system | text)
   ' > /dev/null 2>&1
 }
 

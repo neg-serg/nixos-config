@@ -103,12 +103,30 @@ check [ "$plain_after" = /nix/store/test.drv ]
 assert "$rc" 'a malformed canonical entry is never returned as a path'
 check [ "$(cat "$COUNT")" -eq 2 ]
 assert "$rc" 'a malformed canonical entry re-evaluates once'
+
+semantic_cases=(
+  '{"label":"x","drvPath":"","toplevel":"/nix/store/test-system","name":"x","system":"x86_64-linux"}'
+  '{"label":"x","drvPath":"/nix/store/test.drv\ninjected","toplevel":"/nix/store/test-system","name":"x","system":"x86_64-linux"}'
+  '{"label":"x","drvPath":"/tmp/test.drv","toplevel":"/nix/store/test-system","name":"x","system":"x86_64-linux"}'
+)
+expected_count=3
+for payload in "${semantic_cases[@]}"; do
+  printf '%s\n' "$payload" > "$CACHE/$key_plain"
+  run_gate --drv
+  semantic_output=$GATE_OUTPUT
+  check [ "$semantic_output" = /nix/store/test.drv ]
+  assert "$rc" "semantically malformed canonical entry $expected_count is never returned"
+  check [ "$(cat "$COUNT")" -eq "$expected_count" ]
+  assert "$rc" "semantically malformed canonical entry $expected_count re-evaluates"
+  expected_count=$((expected_count + 1))
+done
+
 printf '# changed\n' >> "$REPO/flake.nix"
 run_gate --drv --json
 json_after=$GATE_OUTPUT
 check [ "$json_after" = "$ANSWER" ]
 assert "$rc" 'a changed tree still returns the full JSON answer'
-check [ "$(cat "$COUNT")" -eq 3 ]
+check [ "$(cat "$COUNT")" -eq 6 ]
 assert "$rc" 'a changed tree invalidates the canonical entry'
 
 echo '4. no-cache mode keeps output semantics'
@@ -120,7 +138,7 @@ run_gate --no-cache --drv --json
 no_cache_json=$GATE_OUTPUT
 check [ "$no_cache_json" = "$ANSWER" ]
 assert "$rc" 'no-cache JSON output is unchanged'
-check [ "$(cat "$COUNT")" -eq 5 ]
+check [ "$(cat "$COUNT")" -eq 8 ]
 assert "$rc" 'no-cache calls always evaluate and never reuse the entry'
 
 summary 'nixos-eval-gate canonical cache'
