@@ -7,27 +7,36 @@
 # `rom build .#nixosConfigurations.<host>.config.system.build.toplevel`.
 set -euo pipefail
 
-repo="${1:?usage: build-toplevel.sh <repo-root> [host]}"
+repo="${1:?usage: build-toplevel.sh <repo-root> [host] [--verbose]}"
 host="${2:-trantor}"
+
+rom_args=(
+  --option substituters "https://cache.nixos.org/"
+  --option connect-timeout 60
+  --option download-attempts 2
+  --option stalled-download-timeout 600
+)
+case "${3:-}" in
+  "") ;;
+  --verbose) rom_args+=(-L -v) ;;
+  *)
+    printf 'usage: build-toplevel.sh <repo-root> [host] [--verbose]\n' >&2
+    exit 2
+    ;;
+esac
 
 if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
   json="$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json)"
   drv="$(jq -r '.drvPath' <<< "$json")"
   toplevel="$(jq -r '.toplevel' <<< "$json")"
   rom build "$drv^*" -- --out-link result \
-    --option substituters "https://cache.nixos.org/" \
-    --option connect-timeout 60 \
-    --option download-attempts 2 \
-    --option stalled-download-timeout 600
+    "${rom_args[@]}"
 
 else
   toplevel=""
   rom build ".#nixosConfigurations.${host}.config.system.build.toplevel" \
     -- --out-link result \
-    --option substituters "https://cache.nixos.org/" \
-    --option connect-timeout 60 \
-    --option download-attempts 2 \
-    --option stalled-download-timeout 600
+    "${rom_args[@]}"
 fi
 
 out="$(readlink -f result)"
