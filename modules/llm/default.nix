@@ -480,7 +480,7 @@ in
         system.activationScripts.ai-model-dirs = lib.stringAfter [ "users" ] ''
           install -d -o ${config.users.main.name} -g ${config.users.main.name} -m 0755 /zero/ai/image
           install -d -o ${config.users.main.name} -g ${config.users.main.name} -m 0755 /zero/ai/embeddings
-          # music AI models (AMT weights, basic-pitch ONNX) — main user manages files
+          # music AI models (mt3/rave weights, stem renders) — main user manages files
           install -d -o ${config.users.main.name} -g ${config.users.main.name} -m 0755 /zero/ai/music
           # image processing models (rembg BiRefNet/u2net, upscalers) — main user manages files
           install -d -o ${config.users.main.name} -g ${config.users.main.name} -m 0755 /zero/ai/imgproc

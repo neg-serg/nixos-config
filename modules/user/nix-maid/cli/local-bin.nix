@@ -40,8 +40,6 @@
           # break these tools the way it broke the venvs' own bin/python
           # symlinks (2026-10-10, see scripts/dev/fix-music-venvs.sh).
           "@MUSIC_AI_PY@" = "${pkgs.python312}/bin/python3.12";
-          # MIDI merge for transcribe-high; keep it independent of the retired Tidal venv.
-          "@MUSIC_AI_MIDI_PY@" = "${pkgs.python312.withPackages (ps: [ ps.mido ])}/bin/python3.12";
           # The packaged midi-transcribe payload; the GPU wrapper runs it with the
           # ROCm torch interpreter and the payload picks the device from torch.
           "@MIDI_TRANSCRIBE_PAYLOAD@" = "${pkgs.music.midi-transcribe-payload}/lib/midi-transcribe";

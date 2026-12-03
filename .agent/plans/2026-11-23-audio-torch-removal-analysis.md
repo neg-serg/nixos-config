@@ -198,3 +198,13 @@ Upstream claims are linked inline; the ones that could not be reproduced locally
   only 0.1 GiB remained reclaimable because the big duplicates lived in the deleted `midi-gen`
   venvs. `df /zero` is unchanged at ~156 GiB while logical `du` dropped, so verifying what still
   holds the blocks (`zpool list`, `zfs list -t snapshot -r zero`) needs root.
+- 2026-12-03 (launchers pruned): removed `basic-pitch`, `song2midi`, `rave`, `rave-vc`,
+  `transcribe-high` and `rembg` from `packages/local-bin/bin`. `venv-bp`, `venv-omnizart` and
+  `venv-rave311` held only the virtualenv shims (no packages, no console scripts); `venv-rembg` kept
+  rembg but lost `click`, so the CLI refused to start; `transcribe-high` needed all three of
+  basic-pitch, a working `noisereduce` and demucs, i.e. it could not run. Verified afterwards:
+  `audio-analysis`, `audio-beats`, `pitch-f0`, `music-embed`, `music-mtg-tags`,
+  `midi-transcribe-gpu`, `mt3`, `demucs`, `stems`, `stems-all`, `triposr`, `whisperx`, `moss-music`,
+  `music-describe`, `music-tags` and `tts-clone` still start. Also dropped the `@MUSIC_AI_MIDI_PY@`
+  substitution, which only `transcribe-high` consumed. The empty venvs were left on `/zero` (a few
+  hundred KiB).

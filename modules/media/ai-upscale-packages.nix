@@ -39,8 +39,10 @@ in
             binary = "ffmpeg";
           })
           # NB: rembg intentionally NOT here — nixpkgs rembg builds onnxruntime from
-          # source (libhwy) and gets OOM-killed on this host. Installed in a pip
-          # venv instead (/zero/ai/music-ai/venv-rembg), see packages/local-bin/bin/rembg.
+          # source (libhwy) and gets OOM-killed on this host. It ran from a pip venv
+          # instead (/zero/ai/music-ai/venv-rembg); that launcher was removed on
+          # 2026-12-03 (the venv had lost `click`), so reviving it means installing
+          # rembg[cpu,cli] into the venv again.
         ];
       })
       (lib.mkIf (!(haveRealesrgan && haveFfmpeg)) {
