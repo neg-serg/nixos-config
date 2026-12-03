@@ -62,6 +62,29 @@ let
         touch $out
       '';
 
+  # Both read-only text guards scan the same immutable snapshot. Keeping real
+  # directories (rather than symlinks that find would skip) preserves scanning
+  # without copying these trees into each check's TMPDIR.
+  textCheckSource =
+    let
+      rootPrefix = (toString ../.) + "/";
+    in
+    builtins.path {
+      name = "neg-text-check-source";
+      path = ../.;
+      filter =
+        path: _type:
+        let
+          relative = lib.removePrefix rootPrefix (toString path);
+        in
+        lib.any (dir: relative == dir || lib.hasPrefix (dir + "/") relative) [
+          "modules"
+          "hosts"
+          "packages"
+          "lib"
+        ];
+    };
+
 in
 {
   # ── Unit checks (pure nix, eval-only) ──────────────────────────────
@@ -619,21 +642,44 @@ in
       throw "stale package guards in lib/package-checks.nix: ${builtins.concatStringsSep ", " missing}";
 
   "relative-paths-guard" = mkScriptCheck "relative-paths" [ pkgs.findutils pkgs.gawk ] ''
-    mkdir -p "$TMPDIR/repo"
-    cp -r ${../modules} "$TMPDIR/repo/modules"
-    cp -r ${../hosts} "$TMPDIR/repo/hosts"
-    cp -r ${../packages} "$TMPDIR/repo/packages"
-    bash ${../scripts/dev}/check-relative-paths.sh "$TMPDIR/repo"
+    test -f ${textCheckSource}/modules/user/nix-maid/hyprland/main.nix
+    test -f ${textCheckSource}/hosts/trantor/default.nix
+    test -f ${textCheckSource}/packages/overlay.nix
+    bash ${../scripts/dev}/check-relative-paths.sh ${textCheckSource}
+
+    # A planted violation must still fail; a silently empty scan cannot pass.
+    fixture="$TMPDIR/relative-negative"
+    mkdir -p "$fixture"/{modules,hosts,packages}
+    printf '{ }\n' > "$fixture/hosts/ok.nix"
+    printf '{ }\n' > "$fixture/packages/ok.nix"
+    printf 'bad = ../../flake.nix;\n' > "$fixture/modules/bad.nix"
+    if bash ${../scripts/dev}/check-relative-paths.sh "$fixture" > "$TMPDIR/relative-negative.log" 2>&1; then
+      echo "relative-paths negative control was not rejected" >&2
+      exit 1
+    fi
+    grep -F "modules/bad.nix" "$TMPDIR/relative-negative.log" > /dev/null
+    echo "relative-paths negative control: rejected"
   '';
 
   # Same class, the other absolute: `$HOME`-relative paths written as
   # /home/<user> instead of config.lib.neg.homeDir (modules, hosts, lib).
   "absolute-home-guard" = mkScriptCheck "absolute-home" [ pkgs.findutils pkgs.gawk ] ''
-    mkdir -p "$TMPDIR/repo"
-    cp -r ${../modules} "$TMPDIR/repo/modules"
-    cp -r ${../hosts} "$TMPDIR/repo/hosts"
-    cp -r ${../lib} "$TMPDIR/repo/lib"
-    bash ${../scripts/dev}/check-absolute-home.sh "$TMPDIR/repo"
+    test -f ${textCheckSource}/modules/user/nix-maid/hyprland/main.nix
+    test -f ${textCheckSource}/hosts/trantor/default.nix
+    test -f ${textCheckSource}/lib/on-demand-app.nix
+    bash ${../scripts/dev}/check-absolute-home.sh ${textCheckSource}
+
+    fixture="$TMPDIR/absolute-home-negative"
+    mkdir -p "$fixture"/{modules,hosts,lib}
+    printf '{ }\n' > "$fixture/hosts/ok.nix"
+    printf '{ }\n' > "$fixture/lib/ok.nix"
+    printf 'home = "/home/alice/file";\n' > "$fixture/modules/bad.nix"
+    if bash ${../scripts/dev}/check-absolute-home.sh "$fixture" > "$TMPDIR/absolute-home-negative.log" 2>&1; then
+      echo "absolute-home negative control was not rejected" >&2
+      exit 1
+    fi
+    grep -F "modules/bad.nix" "$TMPDIR/absolute-home-negative.log" > /dev/null
+    echo "absolute-home negative control: rejected"
   '';
 
   # Neovim must not fall back to ./nvim.log when the state log is inaccessible.
