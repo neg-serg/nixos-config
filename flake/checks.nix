@@ -210,6 +210,10 @@ in
     bash ${../scripts/dev}/nixos-eval-gate.test.sh
   '';
 
+  "build-toplevel-self-test" = mkScriptCheck "build-toplevel-self-test" [ pkgs.jq ] ''
+    bash ${../scripts/dev}/build-toplevel.test.sh
+  '';
+
   # A changed all-maid has one switch trigger. The upstream system unit remains
   # enabled for boot, while the user unit keeps its normal restart triggers.
   "maid-activation-single-trigger" =
