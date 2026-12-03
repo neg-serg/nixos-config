@@ -42,6 +42,9 @@
           "@MUSIC_AI_PY@" = "${pkgs.python312}/bin/python3.12";
           # MIDI merge for transcribe-high; keep it independent of the retired Tidal venv.
           "@MUSIC_AI_MIDI_PY@" = "${pkgs.python312.withPackages (ps: [ ps.mido ])}/bin/python3.12";
+          # The packaged midi-transcribe payload; the GPU wrapper runs it with the
+          # ROCm torch interpreter and the payload picks the device from torch.
+          "@MIDI_TRANSCRIBE_PAYLOAD@" = "${pkgs.music.midi-transcribe}/lib/midi-transcribe";
           "@MUSIC_AI_LIB@" = "${pkgs.neg.music-ai-libs}/lib";
           "@MUSIC_AI_HF_HOME@" = config.features.media.audio.musicTagging.hfHome;
           # Trained MTG tagger (music-mtg-tags): its own venv, because

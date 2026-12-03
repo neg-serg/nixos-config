@@ -127,6 +127,14 @@ Guidelines
   `modules/user/nix-maid/cli/local-bin.nix` renders `@MUSIC_AI_LIB@` from `pkgs.neg.music-ai-libs`.
   `just music-selftest` / `scripts/dev/music-ai-rocm.sh` build the same package. Do not add
   `music_*.py` or `speech_*.py` payloads back under `packages/local-bin/lib/`.
+- `midi-transcribe` is packaged in `github:neg-serg/nixos-music`; its payload selects CUDA when the
+  interpreter provides it and falls back to CPU. `packages/local-bin/bin/midi-transcribe-gpu` runs
+  `${pkgs.music.midi-transcribe}/lib/midi-transcribe` through the host's ROCm `venv-denoise`, wired
+  by `@MIDI_TRANSCRIBE_PAYLOAD@` in `modules/user/nix-maid/cli/local-bin.nix`. Do not copy the
+  payload back under `/zero/ai/music-ai/`.
+- The patched `rom` and `camilladsp` overrides live in
+  `github:neg-serg/nixos-pkgs/overlays/migrated.nix` with their patch files; the host keeps no
+  copies. Both preserve the original `prev` call shape and apply the patch list last.
 - The shared `meta` builder (`lib.mkMeta`, `packages/lib/mkMeta.nix`) moved with the packages:
   `github:neg-serg/nixos-pkgs` carries `lib/mkMeta.nix` and extends its own `lib` with it. The host
   no longer extends `pkgs.lib`, so a local package must build `meta` by hand.

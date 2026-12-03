@@ -1299,11 +1299,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796220056,
-        "narHash": "sha256-Nvjv3zKtKioAQBFyV7tkO4bBNWG3eIrLy9VzCB+8rAE=",
+        "lastModified": 1796305541,
+        "narHash": "sha256-3uxHryMbA4kH1NyIu8fscZuGj8nDmTsaLCqLR4wSEII=",
         "owner": "neg-serg",
         "repo": "nixos-music",
-        "rev": "fc448932c7fb828217ec7c8ee00fb5ded4c70e07",
+        "rev": "46442a22c6a882a370abc853d000416185b78dc3",
         "type": "github"
       },
       "original": {
