@@ -9,8 +9,8 @@
   neg,
 }:
 let
-  # Wired through the overlay (overlays/media.nix); the host
-  # kernel is passed here since a kernel module must match the boot kernel.
+  # Built here rather than in an overlay: the module must be compiled against
+  # the boot kernel, which is only known at the host level.
   # snd-hdspe's installPhase is a bare `install *.ko`, which skips kbuild's
   # `modules_install` and therefore the module certificate nixpkgs concatenates
   # into `modules.cer` — `neg.signKernelModule` produces it (lib/neg-helpers.nix).

@@ -6,7 +6,7 @@
 # contents: photos by what they show, a PDF at the page, a recording at the minute, code at the
 # line, all embedded locally by EmbeddingGemma 2 on llama.cpp (Vulkan). Its window is a pleamar
 # scene (`share`-less: the `.plm`, the Lua and the shaders are compiled into the binary), so it
-# needs pleamar or pleamar-wm on PATH — the package is `packages/sonda`, next to this module.
+# needs pleamar or pleamar-wm on PATH — the package is `pkgs.neg.sonda` from github:neg-serg/nixos-pkgs.
 #
 # ## What this module does, and what it does not
 #

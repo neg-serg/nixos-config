@@ -7,7 +7,7 @@
 # Upstream: https://github.com/storytold/craft-anything (MIT OR Apache-2.0).
 # One workspace, three front ends: the egui desktop app, `craft-anything-cli`
 # (every tool, the MCP server, `doctor`) and a wasm web viewer. The package is
-# `packages/craft-anything`; see its header for what is built.
+# `github:neg-serg/nixos-pkgs` (`packages/craft-anything`); see its header for what is built.
 #
 # The app is a large Rust tree (wgpu, egui, ~800 crates) and nothing on this
 # host starts it on its own: it is a manual tool. Both binaries therefore go

@@ -67,8 +67,9 @@ focus_agent = "prefix+alt+1..9"
 # bottom edge of the workspace, and no tab row at all while there is a single
 # tab (kitty: tab_bar_edge bottom + tab_bar_min_tabs 2).
 #
-# The colours and templates below come from the local patch series
-# (packages/herdr/patches, applied by overlays/tools.nix) and mirror
+# The colours and templates below come from the patched herdr build
+# (github:neg-serg/nixos-pkgs, packages/herdr/patches applied by its
+# overlays/migrated.nix) and mirror
 # kitty's tab.conf: the focused tab is bold-italic with an accent `❯>` marker
 # and no bright bar, the others sit flat in kitty's near-invisible grey; the
 # strip itself keeps the neg panel colour. A parser without the series still

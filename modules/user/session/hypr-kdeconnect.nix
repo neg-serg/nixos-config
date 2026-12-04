@@ -8,7 +8,7 @@
 #   zwp_virtual_keyboard_v1 (including the libei ConnectToEIS path KDE Connect
 #   26.04+ prefers).
 # Key options: features.gui.hyprKdeconnect.enable
-# Dependencies: pkgs.hypr-kdeconnect-fix (packages/hypr-kdeconnect-fix),
+# Dependencies: pkgs.hypr-kdeconnect-fix (github:neg-serg/nixos-pkgs),
 #   xdg.portal config (modules/user/xdg.nix owns the rest of the routing).
 {
   config,

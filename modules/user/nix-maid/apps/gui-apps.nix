@@ -126,7 +126,7 @@ in
         })
 
         # Desktop GIS: maps, raster/vector datasets, geoprocessing and a CLI
-        # (packages/rustgis). On demand because the GUI binary alone is 122 MB.
+        # (github:neg-serg/nixos-pkgs). On demand because the GUI binary alone is 122 MB.
         # Upstream's `application/x-rustgis-project` MIME definition travels
         # inside the on-demand root and therefore never lands on XDG_DATA_DIRS
         # (same caveat as apps/craft-apps.nix), so only standard GeoJSON gets a
