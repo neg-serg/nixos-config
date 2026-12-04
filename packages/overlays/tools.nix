@@ -28,9 +28,6 @@ in
     # recipe is neg-pkgs' now (`neg.omniroute`); do not add it back here.
     # The `rust-pkgs` crates are not listed here either: `packages/overlay.nix`
     # merges `final.rustPkgs` into `neg`, so `pkgs.neg.<crate>` already resolves.
-    # `pretty_printer` keeps its own entry and its underscore name: the host
-    # consumes that name and builds it through `prev` (same crate, other fixpoint).
-    pretty_printer = callPkg (inputs.rust-pkgs + "/pretty-printer/package.nix") { }; # coloured ppinfo + vid-info
     rsmetrx = inputs.rsmetrx.packages.${prev.stdenv.hostPlatform.system}.default;
     # Extracted to github:neg-serg/tint, which owns the build and its tests.
     # Its recipe is not a `rust-pkgs` crate, so `packages/overlay.nix` has no

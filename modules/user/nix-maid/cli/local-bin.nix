@@ -86,7 +86,7 @@
         # Rust port (rust-pkgs/local-bin-tools): no interpreter, no PYTHONPATH.
         ".local/bin/ren".source = lib.getExe' pkgs.neg.local-bin-tools "ren";
         # Rust port (rust-pkgs/pretty-printer): no interpreter, no PYTHONPATH.
-        ".local/bin/vid-info".source = lib.getExe' pkgs.neg.pretty_printer "vid-info";
+        ".local/bin/vid-info".source = lib.getExe' pkgs.neg.pretty-printer "vid-info";
         # Rust ports of two former scripts (rust-pkgs/local-bin-tools).
         ".local/bin/menu-search".source = lib.getExe' pkgs.neg.local-bin-tools "menu-search";
         ".local/bin/paths".source = lib.getExe' pkgs.neg.local-bin-tools "paths";
