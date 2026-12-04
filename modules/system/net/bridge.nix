@@ -30,8 +30,12 @@ in
         dhcpServerConfig = {
           PoolOffset = 50;
           PoolSize = 101;
-          EmitDNS = true;
-          DNS = [ "192.168.122.1" ];
+          # Nothing listens on 192.168.122.1:53 (both Unbound and AdGuardHome
+          # bind 127.0.0.1), so advertising the bridge as the resolver only
+          # handed guests a dead server. systemd-networkd emits DNS by default
+          # and falls back to the interface address, so turning the emission
+          # off has to be explicit rather than just dropping DNS=.
+          EmitDNS = false;
           EmitRouter = true;
           Router = "192.168.122.1";
           DefaultLeaseTimeSec = 12 * 3600;
