@@ -47,8 +47,10 @@ let
   # network ("Operation not supported") and bridged containers never start.
   # What the layout does instead: CouchDB binds loopback only, the board binds
   # the address from cfg.bindAddress (loopback behind Caddy), and both run with
-  # no capabilities and no-new-privileges. Revisit the private-network layout
-  # after CONFIG_VETH = "m" lands in the kernel config.
+  # no capabilities and no-new-privileges. The private-network layout is ready
+  # to return as soon as veth exists: see the commented H24 section in
+  # modules/system/kernel/overlay.config (CONFIG_VETH=m), which needs a kernel
+  # rebuild and a reboot.
   dbHost = "127.0.0.1";
 
   # Same steps as the image's docker/entrypoint.sh for the "web" command: the
