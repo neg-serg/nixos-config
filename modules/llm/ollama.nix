@@ -11,6 +11,11 @@ in
   config = lib.mkIf enabled {
     services.ollama = {
       enable = lib.mkDefault true;
+      # 0.0.0.0 on purpose, not 127.0.0.1: a rootless podman container reaches
+      # host services only through pasta's gateway 169.254.1.2, and a listener
+      # bound to loopback is invisible there (measured 2026-12-05). The LAN is
+      # closed off by the firewall instead: policy.nix keeps 11434 out of the
+      # net1 list, and container traffic to 192.168.0.10 is dropped.
       host = lib.mkDefault "0.0.0.0";
       port = lib.mkDefault 11434;
       # RX 9070 XT (Navi 48, gfx1201) — the pinned nixpkgs' ROCm ships
@@ -64,6 +69,8 @@ in
     # `ollama rm`, or prune as the ollama user — never from a plain shell scan.
     systemd.services.ollama.serviceConfig.LogLevelMax = "warning";
 
-    networking.firewall.allowedTCPPorts = lib.mkIf cfg.enable (lib.mkAfter [ 11434 ]);
+    # No firewall entry here: ollama answers the LAN never and the local
+    # containers through pasta's gateway, so opening 11434 on net1 would only
+    # expose an unauthenticated API. policy.nix clears this list anyway.
   };
 }
