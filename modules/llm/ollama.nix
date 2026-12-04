@@ -11,12 +11,11 @@ in
   config = lib.mkIf enabled {
     services.ollama = {
       enable = lib.mkDefault true;
-      # 0.0.0.0 on purpose, not 127.0.0.1: a rootless podman container reaches
-      # host services only through pasta's gateway 169.254.1.2, and a listener
-      # bound to loopback is invisible there (measured 2026-12-05). The LAN is
-      # closed off by the firewall instead: policy.nix keeps 11434 out of the
-      # net1 list, and container traffic to 192.168.0.10 is dropped.
-      host = lib.mkDefault "0.0.0.0";
+      # Loopback only. Containers do not reach this through a host interface:
+      # vane's podman command maps a pasta address onto the host loopback
+      # (`--map-host-loopback`, see modules/llm/vane.nix), so the API is not
+      # bound to any interface a network could reach.
+      host = lib.mkDefault "127.0.0.1";
       port = lib.mkDefault 11434;
       # RX 9070 XT (Navi 48, gfx1201) — the pinned nixpkgs' ROCm ships
       # gfx1201 code objects, so no HSA_OVERRIDE_GFX_VERSION is needed.
