@@ -90,6 +90,15 @@ in
     "rfcomm" # Bluetooth SPP (RFCOMM) — GalaxyBudsClient talks to the Buds over SPP; pre-loaded before lockKernelModules
     "uvcvideo" # USB webcams (UVC) — module pre-loaded before lockKernelModules; media core is modular so this cannot be built-in
     "usbmon" # USB traffic monitor (CONFIG_USB_MON, overlay.config H23) — pre-loaded before lockKernelModules for the GLM/GNet protocol captures
+    # Random-key swap (CONFIG_DM_CRYPT, overlay.config H25). These are
+    # cryptsetup's dependencies, not extras: dm_crypt itself, the xts(aes)
+    # template, and the AES-NI implementation it then prefers. Miss one and the
+    # mapping never appears, because modules_disabled=1 turns the autoload into
+    # a silent EPERM. The XTS module is named after the template (xts), not
+    # after the CONFIG_CRYPTO_XTS symbol.
+    "dm_crypt"
+    "xts"
+    "aesni_intel"
     # snd-usb-audio is NOT pre-loaded: with features.security.lockKernelModules
     # off, modalias autoload brings it in for real gear (the Osmose), while a
     # preload makes systemd-modules-load wait for the onboard ASUS "USB Audio"
