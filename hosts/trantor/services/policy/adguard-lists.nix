@@ -31,6 +31,25 @@ in
       domain = "trantor.local";
       answer = "10.0.2.140";
     }
+    # Instagram is blocked at IP level on this network: a raw TCP SYN to the
+    # address its DNS returns times out before any TLS, so the TLS/QUIC desync
+    # in zapret2 has nothing to rewrite. The service itself is up — another
+    # edge address (verified below) serves the name with a valid certificate —
+    # so pin the two names that resolve to the blackholed address. The API and
+    # the CDNs already resolve to reachable addresses and are left alone.
+    # This rots when Facebook rotates the edge or the blocked list catches up;
+    # re-check with:
+    #   for ip in $(dig +short www.instagram.com A); do
+    #     timeout 3 bash -c "exec 3<>/dev/tcp/$ip/443" && echo "$ip open"; done
+    # and swap the answer for an address that opens.
+    {
+      domain = "instagram.com";
+      answer = "157.240.241.174";
+    }
+    {
+      domain = "www.instagram.com";
+      answer = "157.240.241.174";
+    }
   ];
   filterLists = [
     # Core/general
