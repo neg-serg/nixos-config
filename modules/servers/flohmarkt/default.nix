@@ -42,21 +42,30 @@ let
 
   envFile = "${cfg.dataDir}/env";
 
+  # Private podman network for the two containers: CouchDB is reachable by the
+  # name below from the web container only, and nothing is published except the
+  # board port. The network is created idempotently before either container
+  # starts, because oci-containers does not manage podman networks.
+  networkName = "flohmarkt";
+  dbHost = "flohmarkt-couchdb";
+  ensureNetwork = "podman network create --ignore ${networkName}";
+
   # Same steps as the image's docker/entrypoint.sh for the "web" command: the
   # generator it calls lives next to it under $FLOHDRVPATH (the nix-built image
   # bakes the source tree in and exports that variable), and the entrypoint's
   # hardcoded 0.0.0.0:8000 gives way to bindAddress/port.
   #
-  # No `--proxy-headers --forwarded-allow-ips='*'`: uvicorn listens directly on
-  # the LAN, there is no reverse proxy in front of it, so the only source of
-  # X-Forwarded-For / X-Forwarded-Proto would be the clients themselves - a
-  # board member could rewrite their own address and the scheme in the logs and
-  # in generated links. Add the flags back only together with a real proxy.
+  # uvicorn binds inside the container's network namespace now; the host port
+  # and address are decided by the publish mapping below. `--proxy-headers` is
+  # correct here: Caddy is the only thing that can reach this port (it is
+  # unpublished except on ${cfg.bindAddress}), so X-Forwarded-For can only come
+  # from the proxy, and it is what gives the board the real client address.
   webCommand = ''
     mkdir -p /etc/flohmarkt
     python3 "''${FLOHDRVPATH:-/}/docker/config_generator.py" > /etc/flohmarkt/flohmarkt.conf
     exec uvicorn \
-      --host ${cfg.bindAddress} --port ${toString cfg.port} flohmarkt.web:start --factory
+      --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' \
+      flohmarkt.web:start --factory
   '';
 
   # The one-time setup code has to be readable by the human who creates the
@@ -96,13 +105,19 @@ in
         cmd = [
           "-c"
           ''
-            printf '%s\n' '[chttpd]' 'bind_address = 127.0.0.1' \
-              '[log]' 'level = warning' \
-              > /opt/couchdb/etc/local.d/90-flohmarkt-bind.ini
+            printf '%s\n' '[log]' 'level = warning' \
+              > /opt/couchdb/etc/local.d/90-flohmarkt-log.ini
             exec /docker-entrypoint.sh couchdb
           ''
         ];
-        extraOptions = [ "--network=host" ];
+        # No host networking and no published port: CouchDB answers on the
+        # private network only, where the board reaches it as ${dbHost}.
+        extraOptions = [
+          "--network"
+          networkName
+          "--cap-drop=ALL" # no capabilities are needed by CouchDB
+          "--security-opt=no-new-privileges:true" # no setuid escalation from inside
+        ];
         pull = "missing";
       };
 
@@ -115,7 +130,16 @@ in
         ];
         environmentFiles = [ envFile ];
         volumes = [ "${cfg.dataDir}:/var/lib/flohmarkt" ];
-        extraOptions = [ "--network=host" ];
+        extraOptions = [
+          "--network"
+          networkName
+          # The only published port: on the configured address (loopback when
+          # the board sits behind Caddy).
+          "--publish"
+          "${cfg.bindAddress}:${toString cfg.port}:8000"
+          "--cap-drop=ALL" # no capabilities are needed by the board
+          "--security-opt=no-new-privileges:true" # no setuid escalation from inside
+        ];
         pull = "missing";
         dependsOn = [ "flohmarkt-couchdb" ];
       };
@@ -135,19 +159,20 @@ in
       path = [
         pkgs.coreutils # seq and sleep in the readiness loop
         pkgs.curl # the readiness probe's curl, run inside the CouchDB container
-        config.virtualisation.podman.package # podman exec/run: probe and initdb stay in the host network
+        config.virtualisation.podman.package # podman exec/run: readiness probe and initdb
       ];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
       };
+      preStart = ensureNetwork;
       script = ''
         set -eu
         for _ in $(seq 1 90); do
           podman exec flohmarkt-couchdb curl -fsS http://127.0.0.1:5984/ >/dev/null 2>&1 && break
           sleep 2
         done
-        podman run --rm --network host --env-file ${envFile} \
+        podman run --rm --network ${networkName} --env-file ${envFile} \
           -v ${cfg.dataDir}:/var/lib/flohmarkt ${cfg.image} initdb
       '';
     };
@@ -173,6 +198,11 @@ in
     systemd.services = {
       "podman-flohmarkt-couchdb".wantedBy = lib.mkForce [ "post-boot.target" ];
       podman-flohmarkt.wantedBy = lib.mkForce [ "post-boot.target" ];
+      # oci-containers does not manage podman networks; both container units
+      # create it idempotently, so whichever starts first wins and the other is
+      # a no-op.
+      "podman-flohmarkt-couchdb".preStart = ensureNetwork;
+      podman-flohmarkt.preStart = ensureNetwork;
     };
 
     # Secrets stay host-local by design: only the two generated values ever
@@ -211,7 +241,7 @@ in
           'FLOHMARKT_EXTERNAL_URL=${cfg.externalUrl}' \
           'FLOHMARKT_DATA_PATH=/var/lib/flohmarkt' \
           'FLOHMARKT_DB_HTTPS=0' \
-          'FLOHMARKT_DB_HOST=127.0.0.1' \
+          'FLOHMARKT_DB_HOST=${dbHost}' \
           'FLOHMARKT_DB_PORT=5984' \
           'FLOHMARKT_DB_NAME=flohmarkt' \
           'FLOHMARKT_DB_USER=admin' \
