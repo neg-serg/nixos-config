@@ -66,10 +66,14 @@ in
       enable = true;
     };
     pam = {
-      # Let sudo accept a signature from an already-loaded SSH agent before
-      # falling back to the password. The default key file is the root-owned
-      # /etc/ssh/authorized_keys.d/%u; the sudo service opts in via nixpkgs.
-      sshAgentAuth.enable = true;
+      # Off on purpose: with it on, `auth sufficient` accepted a key from the
+      # ssh-agent, and the login key had no passphrase and was autoloaded at
+      # login into a socket every process of this uid can use — so sudo (and
+      # `sudo -n`, no TTY needed) authenticated without a password, while
+      # nixpkgs keeps SSH_AUTH_SOCK in sudo's environment. The password prompt
+      # is the point; hosts/trantor still installs the authorized-keys file,
+      # which is inert while this flag is false.
+      sshAgentAuth.enable = false;
       loginLimits = [
         (loginLimit "*" "nofile" "soft" "65536")
         (loginLimit "*" "nofile" "hard" "1048576")
@@ -105,7 +109,9 @@ in
       enable = true;
       package = pkgs.sudo;
       extraConfig = ''
-        Defaults timestamp_timeout = 15 # makes sudo ask for password less often
+        # Five minutes, not fifteen: the timestamp is keyed to the tty, but an
+        # unattended session stays usable for the whole window.
+        Defaults timestamp_timeout = 5
         Defaults passprompt="🔐 "
         # Run the command in a new pty: without it the command inherits the
         # caller's terminal and can push input back into it (TIOCSTI) to fake

@@ -20,22 +20,4 @@
     };
   };
 
-  # `programs.ssh.startAgent` brings the agent up empty, so `ssh-add -l` listed
-  # no identities and every client that relies on the agent instead of an
-  # explicit IdentityFile started from zero. The login key carries no
-  # passphrase, so loading it needs no askpass helper: a login oneshot adds it
-  # to the socket startAgent creates at %t/ssh-agent. greeter has no key, hence
-  # the path condition instead of a unit that fails on its sessions.
-  systemd.user.services.ssh-add-login-key = config.lib.neg.systemdUser.mkUserService {
-    description = "Load the login SSH key into ssh-agent";
-    presets = [
-      "defaultWanted"
-      "oneshot"
-    ];
-    unitConfig.ConditionPathExists = "%h/.ssh/id_ed25519";
-    after = [ "ssh-agent.service" ];
-    requires = [ "ssh-agent.service" ];
-    environment.SSH_AUTH_SOCK = "%t/ssh-agent";
-    serviceConfig.ExecStart = "${pkgs.openssh}/bin/ssh-add %h/.ssh/id_ed25519";
-  };
 }
