@@ -13,6 +13,9 @@ DNS_PROBE_PORT="@dnsProbePort@"
 
 STATE=/var/lib/net-health/state
 RESULTS=/var/lib/net-health/results.$$
+# Epoch of the last self-heal restart of zapret2 (rate limit for the
+# both-probes-failed branch; an external block looks the same from here).
+RESTART_STAMP=/var/lib/net-health/zapret2-restart
 NTFY_URL="http://127.0.0.1:2586/net-health"
 
 # Feature gates substituted at build time from the Nix config.
@@ -87,6 +90,18 @@ if [ "$ADGUARD" = "true" ]; then
   if $SYSTEMCTL is-active --quiet adguardhome; then rec dns-adguardhome PASS; else rec dns-adguardhome FAIL; fi
 fi
 if getent ahostsv4 example.com | grep -q .; then rec dns-resolve PASS; else rec dns-resolve FAIL; fi
+# resolv.conf must still be the resolved stub. /etc/resolv.conf is a symlink
+# into /run, and a hand edit aimed at "fixing DNS" writes through it into
+# resolved's generated stub-resolv.conf, silently sending every client straight
+# to the upstream in the edit and past AdGuardHome/Unbound. It stays broken
+# until resolved is restarted, so it is worth a check of its own.
+if $SYSTEMCTL is-active --quiet systemd-resolved; then
+  if grep -q '^nameserver 127\.0\.0\.53$' /etc/resolv.conf; then
+    rec dns-resolvconf PASS
+  else
+    rec dns-resolvconf FAIL
+  fi
+fi
 # DNSSEC. Through the stub the only observable is that a knowingly broken
 # signature fails, which is what the second branch tests — but on a host with
 # AdGuardHome in front of Unbound the better evidence is the AD bit on a signed
@@ -120,6 +135,32 @@ if [ "$ZAPRET2" = "true" ] && grep -q 'zapret2-active FAIL\|zapret2-nft FAIL' "$
   grep -v '^zapret2-' "$RESULTS" > "$RESULTS.tmp"
   mv "$RESULTS.tmp" "$RESULTS"
   zapret2_checks
+elif
+  [ "$ZAPRET2" = "true" ] \
+    && grep -qx 'zapret2-tcp FAIL' "$RESULTS" \
+    && grep -qx 'zapret2-quic FAIL' "$RESULTS" \
+    && grep -qx 'zapret2-tcp' "$STATE" 2> /dev/null \
+    && grep -qx 'zapret2-quic' "$STATE" 2> /dev/null
+then
+  # Both probes have failed on two consecutive runs while the service and its
+  # nft table look healthy. That is the stale-nfqueue shape: the unit rebuilds
+  # the table from scratch on start (delete + nft -f), so a table recreated
+  # behind nfqws's back leaves every rule with `bypass` and no listener, and
+  # traffic passes without desync while all the existing checks stay green.
+  # A restart re-binds the queue. An external block looks identical from here,
+  # hence the hourly cap on restarts.
+  now=$(date +%s)
+  last=0
+  [ -f "$RESTART_STAMP" ] && last=$(cat "$RESTART_STAMP" 2> /dev/null || echo 0)
+  if [ $((now - last)) -ge 3600 ]; then
+    echo "[net-health] self-heal: restarting zapret2 (both probes failed twice)"
+    echo "$now" > "$RESTART_STAMP"
+    $SYSTEMCTL restart zapret2
+    sleep 2
+    grep -v '^zapret2-' "$RESULTS" > "$RESULTS.tmp"
+    mv "$RESULTS.tmp" "$RESULTS"
+    zapret2_checks
+  fi
 fi
 
 # rkn hostlist missing/empty -> refetch (applied to zapret2 on its restart)
