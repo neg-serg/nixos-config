@@ -268,6 +268,12 @@ in
               "QT_QPA_PLATFORM=wayland"
               "WAYLAND_DISPLAY=wayland-1"
               "PATH=/run/current-system/sw/bin"
+              # The aura extension hardcodes its default recorder path as
+              # ~/src/emotion-diary, where the diary used to live; it now lives
+              # under src/@main/@projects and the extension reads AURA_RECORD.
+              # The recorder appends to the checkout's build/pending.js, the
+              # queue the aura-diary unit links into its served tree.
+              "AURA_RECORD=${config.lib.neg.homeDir}/src/@main/@projects/emotion-diary/scripts/aura-record.mjs"
             ];
           };
         };
