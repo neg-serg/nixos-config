@@ -66,6 +66,12 @@ in
           # is only a fallback for hostname-based upstreams. Single privacy-first
           # resolver is sufficient; Google 8.8.8.8 removed for privacy.
           bootstrap_dns = [ "1.1.1.1" ];
+          # Private reverse zones are Unbound's business as well. Without a
+          # local PTR upstream AdGuardHome answers SERVFAIL for 10/8, 172.16/12
+          # and 192.168/16, and systemd-resolved then keeps retrying instead of
+          # answering (measured: no reply after 15 s), which stalls every
+          # reverse lookup of a LAN address.
+          local_ptr_upstreams = [ "127.0.0.1:5353" ];
           inherit (cfg) rewrites;
         };
       };
