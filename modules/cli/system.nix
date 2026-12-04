@@ -24,7 +24,7 @@ in
     })
 
     # Containers
-    pkgs.oxker # TUI to view and control containers (Docker API; /var/run/docker.sock points at the podman socket)
+    pkgs.oxker # TUI to view and control containers (Docker API; point DOCKER_HOST at /run/user/$UID/podman/podman.sock — no rootful socket on this host)
 
     # Shell enhancements
     pkgs.expect # tool for automating interactive applications

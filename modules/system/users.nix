@@ -88,7 +88,9 @@ with rec {
         extraGroups = groupsIfExist [
           "audio"
           "dialout"
-          "docker"
+          # No "docker": the rootful podman socket is gone (virt.nix), and
+          # membership in that group is root by construction. The rootless
+          # user socket needs no group.
           "greeter"
           "i2c"
           "input"
