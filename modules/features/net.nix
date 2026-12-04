@@ -13,5 +13,8 @@
     ntfy.enable = mkBool "enable the self-hosted ntfy push-notification server (LAN :2586)" false;
     ceno.enable = mkBool "enable Ceno/Ouinet P2P client (censorship-circumvention node, podman container)" false;
     bbrv3.enable = mkBool "enable TCP BBRv3 congestion control (kernel >= 6.18)" true;
+    # HTTPS entry point for the web services that are bound to loopback: Caddy
+    # terminates TLS with its own local CA (modules/system/net/caddy.nix).
+    caddy.enable = mkBool "enable Caddy as the HTTPS entry point for loopback web services" false;
   };
 }
