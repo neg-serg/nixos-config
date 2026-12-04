@@ -78,6 +78,38 @@ lib.mkMerge [
       avahi.enable = true;
     };
 
+    # AdGuardHome's rendered config cannot carry a user: a password hash must
+    # not live in the Nix store, and the AdGuardHome module force-copies the
+    # rendered YAML over the state one at every start. The hash comes from SOPS
+    # and is appended to that copy before the daemon reads it. A broken patch
+    # would take the whole DNS chain down, so the result is validated with
+    # AdGuardHome's own --check-config and the unpatched file is kept when
+    # validation fails (the UI then stays open, which beats losing DNS).
+    sops.secrets."adguard_admin_password_hash" = {
+      sopsFile = r.path "secrets/adguard-admin.sops.yaml";
+      owner = "adguardhome";
+      mode = "0400";
+    };
+
+    systemd.services.adguardhome.preStart = lib.mkAfter ''
+      cfg="$STATE_DIRECTORY/AdGuardHome.yaml"
+      hash_file="${config.sops.secrets."adguard_admin_password_hash".path}"
+      if [ -r "$hash_file" ] && [ -s "$hash_file" ]; then
+        tmp="$cfg.patched"
+        ${pkgs.gawk}/bin/awk '/^users:/ { skip = 1; next } skip && /^[^[:space:]-]/ { skip = 0 } !skip' "$cfg" > "$tmp"
+        printf 'users:\n  - name: admin\n    password: "%s"\n' "$(${pkgs.coreutils}/bin/head -n1 "$hash_file")" >> "$tmp"
+        if ${lib.getExe pkgs.adguardhome} --check-config --config "$tmp" --no-permcheck > /dev/null 2>&1; then
+          ${pkgs.coreutils}/bin/mv "$tmp" "$cfg"
+          ${pkgs.coreutils}/bin/chmod 600 "$cfg"
+        else
+          echo "adguardhome: patched config failed check-config; keeping the rendered one" >&2
+          ${pkgs.coreutils}/bin/rm -f "$tmp"
+        fi
+      else
+        echo "adguardhome: $hash_file missing or empty; admin UI stays unauthenticated" >&2
+      fi
+    '';
+
     # Samba published `/zero/ai/llama/gyro-coder` read-only to the 7900 XTX box
     # (192.168.0.144, "debian-I") under the `gyro-coder` name. Removed on
     # 2026-11-25 along with the Swift MXFP4 tier that was one of its two
