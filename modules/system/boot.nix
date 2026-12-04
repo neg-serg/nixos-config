@@ -27,6 +27,14 @@
         # 4K on this board); systemd-boot 262 has no HiDPI scaling, so the menu
         # font stays small — "keep" restores the old firmware-chosen mode.
         consoleMode = "max";
+        # No editor at the boot menu: with it, anyone at the machine can press
+        # "e" and append `init=/bin/sh` (or `rd.break`, or any other parameter)
+        # to get a root shell that bypasses every login. Its only real use was
+        # rescuing a broken generation, and that stays possible through the
+        # firmware boot menu and the recovery UKI (modules/system/boot/recovery.nix),
+        # which are a physical-access path either way. systemd-boot rewrites
+        # loader.conf on the next switch; no reboot is needed for this.
+        editor = false;
       };
       # 0 = systemd-boot's TIMEOUT_MENU_HIDDEN: no menu, immediate default boot.
       # The menu is not gone — systemd-boot polls the console for ~100 ms at
@@ -36,6 +44,7 @@
       # hand-off window is easy to hit; recovery stays reachable from the
       # firmware menu without systemd-boot at all.
       timeout = lib.mkDefault 0; # 0 hides the menu; a keypress at launch shows it
+
     };
     # Boot-specific options only; no activation scripts touching /boot
     initrd = lib.mkMerge [
