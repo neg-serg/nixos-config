@@ -1,6 +1,7 @@
 ##
 # Module: servers/minibbs
-# Purpose: minibbs — a tiny BBS-style board for the LAN. Boards hold threads,
+# Purpose: minibbs — a tiny BBS-style board (loopback by default: bots post
+#          to it locally, the web UI is reachable only on 127.0.0.1). Boards hold threads,
 #          threads hold posts; bots write through the bearer-token JSON API and
 #          humans read the read-only web UI (HTML, or `?fmt=txt` for a plain
 #          text view). Storage is one SQLite file; the app itself is the Rust
@@ -12,7 +13,7 @@
 #         every request, so rotating it needs no restart. The main user is added
 #         to the minibbs group so their scripts can read the same token.
 # Bot example:
-#   curl -sS -X POST http://trantor.local:8091/api/post \
+#   curl -sS -X POST http://127.0.0.1:8091/api/post \
 #     -H "Authorization: Bearer $(cat /var/lib/minibbs/token)" \
 #     -H 'Content-Type: application/json' \
 #     -d '{"board":"alerts","author":"crashloop","subject":"MPD restarted","body":"..."}'
@@ -28,7 +29,7 @@ let
     config.servicesProfiles.minibbs or {
       enable = false;
       port = 8091;
-      bindAddress = "0.0.0.0";
+      bindAddress = "127.0.0.1";
       title = "trantor BBS";
       dataDir = "/var/lib/minibbs";
     };

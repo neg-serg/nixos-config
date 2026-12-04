@@ -48,8 +48,9 @@ lib.mkMerge [
         externalUrl = "http://trantor.local:8090";
       };
       # minibbs — BBS-style board the host's own bots post to
-      # (http://trantor.local:8091); the bearer token lives in
-      # /var/lib/minibbs/token and the web UI is read-only.
+      # (http://127.0.0.1:8091 by default; the profile keeps it on loopback);
+      # the bearer token lives in /var/lib/minibbs/token and the web UI is
+      # read-only.
       minibbs = {
         enable = true;
         title = "trantor BBS";
@@ -151,7 +152,7 @@ lib.mkMerge [
     # Security: ports that only ever need the LAN are pinned to the trusted
     # interfaces. Several modules in this flake and in the neg-pkgs / upstream
     # inputs still declare them for *every* interface (ollama 11434, mpd 6600,
-    # pipewire-pulse 4713, vane 3005, plus Steam Remote
+    # vane 3005, plus Steam Remote
     # Play and mosh ranges pulled in by the games modules), so those globals are
     # cleared here and re-added on net1 (home uplink, 192.168.0.0/24) only.
     # net0 / wlan0 — the interfaces used on untrusted networks — keep nothing
@@ -172,11 +173,9 @@ lib.mkMerge [
       interfaces.net1 = {
         allowedTCPPorts = lib.mkAfter [
           3005 # vane web UI
-          4713 # pipewire-pulse TCP (LAN audio)
           5000 # shairport-sync (AirPlay RAOP)
           6600 # mpd
           8090 # flohmarkt small-ads board (servicesProfiles.flohmarkt above)
-          8091 # minibbs board (servicesProfiles.minibbs above)
           11434 # ollama (no auth — LAN only)
           27015 # Steam
           27036 # Steam Remote Play
