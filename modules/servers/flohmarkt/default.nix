@@ -42,13 +42,14 @@ let
 
   envFile = "${cfg.dataDir}/env";
 
-  # Private podman network for the two containers: CouchDB is reachable by the
-  # name below from the web container only, and nothing is published except the
-  # board port. The network is created idempotently before either container
-  # starts, because oci-containers does not manage podman networks.
-  networkName = "flohmarkt";
-  dbHost = "flohmarkt-couchdb";
-  ensureNetwork = "podman network create --ignore ${networkName}";
+  # Host networking is forced, not chosen: this kernel is built without
+  # CONFIG_VETH, so netavark cannot create a veth pair for a podman bridge
+  # network ("Operation not supported") and bridged containers never start.
+  # What the layout does instead: CouchDB binds loopback only, the board binds
+  # the address from cfg.bindAddress (loopback behind Caddy), and both run with
+  # no capabilities and no-new-privileges. Revisit the private-network layout
+  # after CONFIG_VETH = "m" lands in the kernel config.
+  dbHost = "127.0.0.1";
 
   # Same steps as the image's docker/entrypoint.sh for the "web" command: the
   # generator it calls lives next to it under $FLOHDRVPATH (the nix-built image
@@ -64,7 +65,8 @@ let
     mkdir -p /etc/flohmarkt
     python3 "''${FLOHDRVPATH:-/}/docker/config_generator.py" > /etc/flohmarkt/flohmarkt.conf
     exec uvicorn \
-      --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' \
+      --host ${cfg.bindAddress} --port ${toString cfg.port} \
+      --proxy-headers --forwarded-allow-ips='*' \
       flohmarkt.web:start --factory
   '';
 
@@ -105,16 +107,16 @@ in
         cmd = [
           "-c"
           ''
-            printf '%s\n' '[log]' 'level = warning' \
-              > /opt/couchdb/etc/local.d/90-flohmarkt-log.ini
+            printf '%s\n' '[chttpd]' 'bind_address = 127.0.0.1' \
+              '[log]' 'level = warning' \
+              > /opt/couchdb/etc/local.d/90-flohmarkt-bind.ini
             exec /docker-entrypoint.sh couchdb
           ''
         ];
-        # No host networking and no published port: CouchDB answers on the
-        # private network only, where the board reaches it as ${dbHost}.
+        # Host network plus the loopback bind in the drop-in above: CouchDB is
+        # reachable from the board (and nothing else on the LAN).
         extraOptions = [
-          "--network"
-          networkName
+          "--network=host"
           "--cap-drop=ALL" # no capabilities are needed by CouchDB
           "--security-opt=no-new-privileges:true" # no setuid escalation from inside
         ];
@@ -131,12 +133,7 @@ in
         environmentFiles = [ envFile ];
         volumes = [ "${cfg.dataDir}:/var/lib/flohmarkt" ];
         extraOptions = [
-          "--network"
-          networkName
-          # The only published port: on the configured address (loopback when
-          # the board sits behind Caddy).
-          "--publish"
-          "${cfg.bindAddress}:${toString cfg.port}:8000"
+          "--network=host" # uvicorn binds ${cfg.bindAddress}:${toString cfg.port} itself
           "--cap-drop=ALL" # no capabilities are needed by the board
           "--security-opt=no-new-privileges:true" # no setuid escalation from inside
         ];
@@ -165,14 +162,13 @@ in
         Type = "oneshot";
         RemainAfterExit = true;
       };
-      preStart = ensureNetwork;
       script = ''
         set -eu
         for _ in $(seq 1 90); do
           podman exec flohmarkt-couchdb curl -fsS http://127.0.0.1:5984/ >/dev/null 2>&1 && break
           sleep 2
         done
-        podman run --rm --network ${networkName} --env-file ${envFile} \
+        podman run --rm --network host --env-file ${envFile} \
           -v ${cfg.dataDir}:/var/lib/flohmarkt ${cfg.image} initdb
       '';
     };
@@ -198,11 +194,6 @@ in
     systemd.services = {
       "podman-flohmarkt-couchdb".wantedBy = lib.mkForce [ "post-boot.target" ];
       podman-flohmarkt.wantedBy = lib.mkForce [ "post-boot.target" ];
-      # oci-containers does not manage podman networks; both container units
-      # create it idempotently, so whichever starts first wins and the other is
-      # a no-op.
-      "podman-flohmarkt-couchdb".preStart = ensureNetwork;
-      podman-flohmarkt.preStart = ensureNetwork;
     };
 
     # Secrets stay host-local by design: only the two generated values ever
