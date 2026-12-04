@@ -34,7 +34,19 @@ in
         "do-tcp" = true;
         "do-udp" = true;
         "so-reuseport" = true;
+        # Two threads: DNSSEC validation of forwarded answers is CPU work and
+        # the host serves a whole desktop session. so-reuseport above is what
+        # lets the threads share the listening socket.
+        "num-threads" = 2;
         "edns-buffer-size" = 1232;
+        # Unbound's 4 MB default is too small here: this is a forwarder, so
+        # every miss costs a DoT round-trip to a public resolver, and both
+        # prefetch and aggressive NSEC reuse work off these caches. Unbound
+        # expects the message cache to stay the smaller of the two.
+        "rrset-cache-size" = "32m";
+        "msg-cache-size" = "8m";
+        # The kernel grants 4 MiB for a receive buffer (net.core.rmem_max).
+        "so-rcvbuf" = "4m";
         # Enable detailed runtime statistics for exporters (histograms, counters)
         "extended-statistics" = true;
         "statistics-interval" = 0; # disable periodic logging; exporter pulls on demand
@@ -43,8 +55,13 @@ in
         "prefetch" = cfg.tuning.prefetch;
         "prefetch-key" = cfg.tuning.prefetchKey;
         "aggressive-nsec" = cfg.tuning.aggressiveNsec;
-        "qname-minimisation" = true;
+        # Applies to forwarded answers as well: a reply whose DNSSEC proof was
+        # stripped on the way is refused.
         "harden-dnssec-stripped" = true;
+        # Inert while mode = "dot" or "doh": these harden iterative resolution,
+        # and Unbound never walks the delegation chain when a forward-zone is
+        # set. Kept so mode = "recursive" still gets them.
+        "qname-minimisation" = true;
         "harden-glue" = true;
         "harden-below-nxdomain" = true;
         inherit (cfg.tuning) verbosity;
