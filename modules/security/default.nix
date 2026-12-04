@@ -92,7 +92,10 @@ in
         (loginLimit "@pipewire" "memlock" "-" "4194304")
       ];
       services = {
-        # hyprlock PAM service removed with hyprlock (temporarily disabled, 2026-08-31)
+        # hyprlock's own PAM service: the lock screen authenticates the user
+        # through it. u2fAuth is off because no FIDO2 key is configured, which
+        # is exactly what the removed service carried before 2026-08-31.
+        hyprlock.u2fAuth = false;
         # AppArmor-aware PAM for common services: disabled. Processes are
         # unconfined, so change_hat fails on every sudo/login ("unconfined can
         # not change_hat") and only spams the journal + audit. Re-enable when

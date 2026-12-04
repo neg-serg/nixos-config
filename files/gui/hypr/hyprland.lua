@@ -800,7 +800,7 @@ hl.bind(M1 .. "+e", hl.dsp.submap("special"))
 hl.define_submap("special", "reset", function()
   submap_resets()
   binde_reset("d", hl.dsp.exec_cmd('raise --match "class:regex=^org\\.nicotine_plus\\.Nicotine$" --launch "nicotine"'))
-  binde_reset(SH .. "+l", hl.dsp.exec_cmd("hyprctl switchxkblayout all 0")) -- hyprlock temporarily disabled (2026-08-31)
+  binde_reset(SH .. "+l", hl.dsp.exec_cmd("hyprctl switchxkblayout all 0 && hyprlock"))
   -- Detach/float is the hy3 patch's dispatcher: under hy3 the core float
   -- toggle no longer moves anything, so Alt+E -> e is where the old
   -- "float this window" habit goes now (ion3's META+K -> D → E here).

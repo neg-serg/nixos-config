@@ -43,8 +43,8 @@ in
   };
 
   packages = [
-    pkgs.hypridle # idle daemon (locks to a fading black screen)
-    # pkgs.hyprlock — temporarily removed (2026-08-31); re-add to restore the lock screen
+    pkgs.hypridle # idle daemon (runs the lock command below on idle)
+    pkgs.hyprlock # session lock screen: black fade, password field (config: hyprlock.conf)
     pkgs.hyprpolkitagent # Polkit authentication agent for Hyprland
     kittyGlassFrost # fallback pane frost (baked wallpaper slice; unused by the launcher)
     pkgs.wayvnc # VNC server for wlroots-based Wayland compositors

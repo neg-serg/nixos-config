@@ -27,6 +27,11 @@ in
 
         ".config/hypr/hyprland.lua".text = hyprlandLuaText;
 
+        # The lock screen config is self-contained (hyprlock's source/glob
+        # directives do not follow Nix-store symlinks reliably), so it is a
+        # single file rather than a directory of fragments.
+        ".config/hypr/hyprlock.conf".text = config.lib.neg.readFile "files/gui/hypr/hyprlock.conf";
+
         # HyprWindowShade rules (per-window / per-layer fragment shaders). Pushed
         # into the running session by hyprwindowshade-setup, same load-then-push
         # pattern as hyprland.lua.
@@ -49,10 +54,22 @@ in
 
         ".config/hypr/hypridle.conf".text = ''
           # Hypridle — idle configuration
-          # Idle locking temporarily disabled (2026-08-31): hyprlock removed.
-          # No DPMS off: the monitor stays powered (avoids the DPMS wake-up bug).
-          # Restore the auto-lock by re-adding the lock_cmd + 120 s listener from
-          # git history together with the hyprlock package.
+          # 2 min idle → lock with the black fade-out screen (hyprlock.conf).
+          # No DPMS off: the monitor stays powered and the lock screen itself is
+          # the blackout, which avoids the DPMS wake-up bug.
+          #
+          # Absolute paths are required: the hypridle user service runs with a
+          # minimal PATH (coreutils only), so bare pidof/hyprlock resolve to
+          # "command not found" and the screen never locks.
+
+          general {
+              lock_cmd = /run/current-system/sw/bin/pidof hyprlock || /run/current-system/sw/bin/hyprlock
+          }
+
+          listener {
+              timeout = 120
+              on-timeout = /run/current-system/sw/bin/pidof hyprlock || /run/current-system/sw/bin/hyprlock
+          }
         '';
 
         # Hyprscratch config: Telegram scratchpad (name without dots — togglespecialworkspace breaks on '.')
