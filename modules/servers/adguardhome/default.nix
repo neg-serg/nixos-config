@@ -62,6 +62,13 @@ in
           safe_search = {
             enabled = false;
           };
+          # AdGuardHome 0.107 keeps DNS rewrites in the filtering config
+          # (filtering.rewrites, gated by filtering.rewrites_enabled). The
+          # dns.rewrites key this module used to write is not part of the
+          # schema: the daemon ignores it silently, so no rewrite was ever
+          # applied and only /etc/hosts names resolved.
+          rewrites_enabled = true;
+          rewrites = map (r: { inherit (r) domain answer enabled; }) cfg.rewrites;
         };
         # Subscribe to upstream lists (if provided)
         filters = map (f: {
@@ -89,7 +96,6 @@ in
           # answering (measured: no reply after 15 s), which stalls every
           # reverse lookup of a LAN address.
           local_ptr_upstreams = [ "127.0.0.1:5353" ];
-          inherit (cfg) rewrites;
         };
       };
     };
