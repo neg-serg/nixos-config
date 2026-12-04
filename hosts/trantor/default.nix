@@ -133,7 +133,10 @@
   # features.net.ntfy is on). Changes under rolloutWatch.riskyPaths only produce
   # a "switch by hand" report instead of being applied.
   features.system.rolloutWatch = {
-    enable = true;
+    # Off together with features.security.agentSwitch: the watcher's only consumer
+    # is that root unit, so without it every tick would start nothing and report a
+    # failure. Re-enable the pair together.
+    enable = false;
     # Host glue and policy control rollout, firewall and SSH; VPN/networking can
     # cut the host off. A bad edit there must require a manual switch instead of
     # deploying in 2 min.
@@ -253,6 +256,10 @@
   features.input.ruHotkeys.enable = true; # us layout in kitty/mpv on focus (RU hotkey fix)
   features.input.neru.enable = true; # Ctrl+Alt+… hints/grids/vim-keys navigation (neru daemon)
   # features.security.tpmSudo.enable = true; # TPM-backed passwordless sudo — flip AFTER enabling fTPM in UEFI/BIOS
+  # Agent-triggered root switch: whoever can write /etc/nixos can get root without
+  # a password through nixos-agent-rollout. Off for now; switches go through
+  # `just switch-sudo` (which prompts on purpose).
+  features.security.agentSwitch.enable = false;
   # AppArmor confinement for the network-facing daemons: the system ones
   # (sshd, unbound, AdGuard Home, ntfy, avahi) and the session ones that parse
   # network data as user neg (sing-box, transmission, aria2). sshd and unbound
