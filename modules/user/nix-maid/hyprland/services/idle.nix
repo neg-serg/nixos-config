@@ -24,7 +24,22 @@
       };
     };
 
-    # hyprlock-sleep service temporarily disabled (2026-08-31): no lock before sleep.
-    # Restore together with the hyprlock package: oneshot ExecStart hyprlock --immediate on sleep.target.
+    # Lock the session before the machine suspends: waking from sleep must
+    # always land on the lock screen, not on the desktop. --immediate skips
+    # hyprlock's screenshot step, which has nothing to show while sleeping.
+    hyprlock-sleep = systemdUser.mkUserService {
+      description = "Lock the Hyprland session before sleep";
+      presets = [ "oneshot" ];
+      wantedBy = [ "sleep.target" ];
+      unitConfig = {
+        # Ordering, not scheduling: mkUserService exposes after/wants/partOf/
+        # wantedBy, so the "before" side of the sleep transaction belongs in the
+        # unit section.
+        Before = [ "sleep.target" ];
+        # Same login-phase guard as hypridle: nothing to lock on the login screen.
+        ConditionPathExists = "!%t/pleamar-login/login-phase";
+      };
+      serviceConfig.ExecStart = "${lib.getExe' pkgs.hyprlock "hyprlock"} --immediate";
+    };
   };
 }
