@@ -11,7 +11,7 @@ inputs: _final: prev: {
   # `pkgs.nixDependencies` and the modular nix components, and moving the
   # fixpoint changed every component derivation even though the output tree is
   # the same (a 12-minute PGO rebuild). Keep the call shape the packages had
-  # when they lived in packages/.
+  # when they lived in this tree.
   # Candidate Nix build: nixpkgs' Nix + upstream #16244 + the evaluation-speedup
   # patch stack. Owned by github:neg-serg/nix-optimized (live checkout
   # ~/src/nix/nix-optimized); this overlay keeps the top-level

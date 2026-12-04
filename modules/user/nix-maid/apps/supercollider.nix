@@ -14,8 +14,8 @@ let
   # scsynth's out ports whenever they appear, surviving engine restarts.
   jackApp = config.lib.neg.jackApp;
 
-  # SuperDirt and Vowel now come from nix packages (packages/superdirt,
-  # packages/vowel) symlinked into SC's default extension dir below — the
+  # SuperDirt and Vowel now come from nixpkgs (superdirt, vowel) symlinked
+  # into SC's default extension dir below — the
   # manual `install-superdirt-quark` step is gone.
   # The startup script itself (superdirt_startup.scd) is NOT deployed here:
   # it lives in the private ~/notes/music/supercollider and is symlinked to

@@ -173,8 +173,8 @@ slimChunks
   # those owners carry the LTO/untangle and the /sbin/ldconfig fixes now.
 
   # Ollama: the ROCm build is nixpkgs' own `ollama-rocm` again (0.40.16 at the
-  # 2026-11-21 pin, substitutable from cache.nixos.org). The local copy under
-  # packages/ollama-qwen38 existed because 0.32.x lacked the qwen3.8 renderer
+  # 2026-11-21 pin, substitutable from cache.nixos.org). The former in-tree copy
+  # existed because 0.32.x lacked the qwen3.8 renderer
   # and its per-arch ROCm build was not cached; both reasons are gone.
 
 }

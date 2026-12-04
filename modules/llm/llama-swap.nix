@@ -27,7 +27,7 @@ let
   llamaVulkan = lib.getExe' pkgs.llama-cpp-vulkan "llama-server";
   # Inkling-2-Mini is the only model here that needs a llama.cpp newer than
   # nixpkgs' 0.7.0: its `inkling2_loop` graph (#32694) and the looped-layer
-  # scale fix (#32704, still open) live in packages/llama-cpp-inkling, kept as
+  # scale fix (#32704, still open) live in github:neg-serg/nixos-pkgs (packages/llama-cpp-inkling), kept as
   # a second binary so the rest of the stack stays on the stable build.
   llamaInkling = lib.getExe' pkgs.llama-cpp-inkling "llama-server";
 

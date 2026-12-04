@@ -69,6 +69,6 @@ in
   ++ lib.optional (config.lib.neg.enabled "cli.uutils") pkgs.uutils-coreutils-noprefix
   # `sort` is the exception: stock uu_sort computes ICU collation keys serially
   # and loses to GNU on UTF-8 input, so the patched uu_sort takes the name via
-  # hiPrio (priority -10) — see packages/uutils-sort.
+  # hiPrio (priority -10) — see github:neg-serg/nixos-pkgs (packages/uutils-sort).
   ++ lib.optional (config.lib.neg.enabled "cli.uutils") (lib.hiPrio pkgs.neg.uutils-sort);
 }

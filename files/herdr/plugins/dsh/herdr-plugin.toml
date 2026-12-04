@@ -1,13 +1,13 @@
 # Herdr plugin: dsh actions in the Herdr UI.
 #
-# linked with `herdr plugin link /etc/nixos/files/herdr/plugins/dsh` (see
-# docs/howto/herdr.md); the registry lives in ~/.config/herdr/plugins.json, so
+# linked with `herdr plugin link /etc/nixos/files/herdr/plugins/dsh`; the
+# registry lives in ~/.config/herdr/plugins.json, so
 # the link survives restarts and is re-pointed only when the path changes.
 #
 # The panes are the interactive half: a plugin action has no terminal of its
 # own, so each action opens its popup entrypoint through `herdr plugin pane
-# open`. Both panes are thin wrappers over the dsh-worktree helper
-# (modules/user/nix-maid/cli/local-bin/bin/dsh-worktree), which owns every policy decision.
+# open`. Both panes are thin wrappers over the packaged `dsh-worktree` helper
+# (rust-pkgs/local-bin-tools), which owns every policy decision.
 id = "dsh"
 name = "dsh"
 version = "1"

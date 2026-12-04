@@ -73,7 +73,7 @@ let
   homeDir = config.lib.neg.homeDir;
 
   # Kept in one place: the patched camillagui config above bakes in the same
-  # layout (packages/camillagui/default.nix).
+  # layout (github:neg-serg/nixos-pkgs, packages/camillagui).
   dspHome = "${homeDir}/.config/camilladsp";
   dspState = "${homeDir}/.local/state/camilladsp";
   dspConfig = "${dspHome}/default.yml";
@@ -169,7 +169,7 @@ in
       description = ''
         Port for the CamillaDSP websocket server (1234 is the upstream default).
         camillagui's backend config is baked into its package
-        (packages/camillagui/default.nix, `camilla_port: 1234`) and cannot read
+        (github:neg-serg/nixos-pkgs, packages/camillagui, `camilla_port: 1234`) and cannot read
         this option: moving the port here also needs that patch, or the GUI
         silently talks to nothing.
       '';

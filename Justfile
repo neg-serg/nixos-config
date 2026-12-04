@@ -340,7 +340,7 @@ check-fast:
 # they start already evaluates the toplevel and fails at the same stage, and a
 # second full evaluation costs ~3 s on a dirty tree (the normal case) for
 # attributes the activation never reads. Call it by hand after touching checks/,
-# packages/ or a devShell (or a module only those import); `just check` builds
+# overlays/ or a devShell (or a module only those import); `just check` builds
 # the same set and is the verdict of record.
 check-eval:
     nix flake check --no-build

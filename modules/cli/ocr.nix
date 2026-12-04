@@ -4,7 +4,7 @@
 # front end): on a scan benchmark with Russian text, a table and a formula it
 # lost 7 of 14 key fields (Н·м, −12,5, ±, superscripts) and produced garbage
 # for the math, while the local Qwen3-VL-8B read 14/14 at 0.65% CER and
-# PaddleOCR-VL 12/14 in 2 s. `pic-ocr` is neural-only now (packages/
+# PaddleOCR-VL 12/14 in 2 s. `pic-ocr` is neural-only now (rust-pkgs/
 # local-bin-desktop); this module keeps the docling launcher and `ocr`.
 #
 # Docling (PDF/DOCX → Markdown, layout + table models) stays out of the system
