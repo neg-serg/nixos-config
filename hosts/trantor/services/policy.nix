@@ -149,6 +149,31 @@ lib.mkMerge [
       80
       443
     ];
+    # TLS entry point for the web services that belong on loopback
+    # (modules/system/net/caddy.nix): Caddy terminates HTTPS with its own local
+    # CA, one port per service so no DNS alias is needed. The CA certificate is
+    # published at /etc/caddy/root.crt for a client to import once. Upstreams
+    # still listen on net1 for now; each service moves to loopback in its own
+    # change, after the TLS path has been smoke-tested from the phone.
+    features.net.caddy = {
+      enable = true;
+      address = "192.168.0.10";
+      vhosts = {
+        vane = {
+          listen = 8443;
+          upstream = "127.0.0.1:3005";
+        };
+        board = {
+          listen = 8444;
+          upstream = "127.0.0.1:8090";
+        };
+        pocket = {
+          listen = 8445;
+          upstream = "127.0.0.1:3081";
+        };
+      };
+    };
+
     # Security: ports that only ever need the LAN are pinned to the trusted
     # interfaces. Several modules in this flake and in the neg-pkgs / upstream
     # inputs still declare them for *every* interface (ollama 11434, mpd 6600,
