@@ -81,21 +81,29 @@ in
       NoNewPrivileges = true;
     };
 
-    # Make systemd-resolved forward directly to Unbound (127.0.0.1#5353) instead of
-    # AdGuardHome (127.0.0.1:53). This avoids the degraded-feature-set cycle caused by
-    # DNSSEC trust-anchor probes ('. DNSKEY') whose large responses trigger TC-bit
-    # truncation through the proxy hop — 6000+ warnings/day in resolved logs.
-    # AdGuardHome on :53 stays available for any app that connects explicitly.
+    # systemd-resolved forwards to AdGuardHome (127.0.0.1:53), which applies the
+    # filter lists and rewrites before asking Unbound (127.0.0.1:5353) for the
+    # answer. That is the chain users get; resolved cannot address a non-default
+    # port, because in DNS= the '#' introduces a TLS server name (SNI), not a
+    # port, and resolved always queries port 53.
+    # An earlier revision wrote "127.0.0.1#5353" here to skip AdGuardHome. It
+    # never did: resolved parsed "5353" as an SNI hostname (visible in the
+    # DNSEx property, port 0) and kept querying :53, so the documented bypass
+    # did not exist and the degraded-feature-set warnings it was meant to
+    # silence stayed in the journal. The plain address below is the whole
+    # local chain, and it is also what the runtime has always used.
     services.resolved = {
       enable = lib.mkDefault true;
       settings.Resolve = {
         Domains = [ "~." ];
-        DNS = [ "127.0.0.1#5353" ];
+        DNS = [ "127.0.0.1" ];
         LLMNR = "no";
         MulticastDNS = "no";
       };
     };
-    # Keep resolv.conf compatibility for tools that read networking.nameservers directly
-    networking.nameservers = [ "127.0.0.1#5353" ];
+    # Only takes effect when systemd-resolved is disabled and /etc/resolv.conf is
+    # a plain file: a plain file cannot express SNI either, so the address must
+    # stay bare here as well.
+    networking.nameservers = [ "127.0.0.1" ];
   };
 }
