@@ -55,7 +55,7 @@ done
 # user <bcrypt-hash> is the Caddy credential; only the user name is needed here,
 # the password comes from the encrypted file.
 user=$(awk '{ print $1 }' "$repo_root/files/net/caddy-basic-auth")
-password=$(sops -d "$secret" | awk -F'"' '/^password:/ { print $2 }')
+password=$(sops -d "$secret" | sed -n 's/^password:[[:space:]]*//p' | tr -d '"' | tr -d '\r')
 [ -n "$password" ] || {
   printf 'FAIL: %s has no password field\n' "$secret" >&2
   exit 1

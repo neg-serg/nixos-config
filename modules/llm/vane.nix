@@ -53,7 +53,13 @@ in
       #     | jq -r .digest
       # then `podman rm -f vane` and restart the unit — the existing container
       # keeps the old image otherwise.
-      default = "docker.io/itzcrazykns1337/vane:latest@sha256:a8555014a50eb23712ff3e49653872deb7517b44a72801440f136481eb436951";
+      #
+      # The digest is the one of the image already in the local store
+      # (`podman image inspect --format '{{.RepoDigests}}'`). A digest podman
+      # does not know locally forces a full manifest fetch before the container
+      # starts; on 2026-12-05 that turned a routine restart into an 8.8 GB pull
+      # that blocked the unit for minutes. Keep this in step with the store.
+      default = "docker.io/itzcrazykns1337/vane:latest@sha256:0b61bf0d4470e9f2a9c71f794b72fab6e5a612177172770684c158a461f6896e";
       description = "OCI image (single container: UI + API + private SearXNG).";
     };
     port = lib.mkOption {
