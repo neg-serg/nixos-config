@@ -938,11 +938,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795967217,
-        "narHash": "sha256-0QWi1J5RIGwSTfgK+Ude/5bNEa3a/yOJyWw6kdIAtK0=",
+        "lastModified": 1796408690,
+        "narHash": "sha256-jBt1j+treW+Fg+h3ECLpeF6KAsisNs0tTmkroR4KUU0=",
         "owner": "neg-serg",
         "repo": "lusty",
-        "rev": "7e3c736cb8f3d4512dc4a69cdab97940b6eb3f65",
+        "rev": "ad5e0f7c6cb36529943b59328b8d871879925e6b",
         "type": "github"
       },
       "original": {
