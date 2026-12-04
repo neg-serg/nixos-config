@@ -54,7 +54,14 @@ in
           };
         };
         # Subscribe to upstream lists (if provided)
-        filters = map (f: { inherit (f) name url enabled; }) cfg.filterLists;
+        filters = map (f: {
+          inherit (f)
+            id
+            name
+            url
+            enabled
+            ;
+        }) cfg.filterLists;
         dns = {
           # Bind locally and serve on default DNS port.
           bind_host = "127.0.0.1";

@@ -29,6 +29,15 @@ in
                     default = true;
                     description = "Enable this list";
                   };
+                  # Required on purpose: AdGuardHome keys its on-disk filter
+                  # cache by this number. A generated id changes on every
+                  # start, which discards the cache, re-downloads every list
+                  # and leaves the filter engine empty whenever one list is
+                  # unreachable at that moment.
+                  id = lib.mkOption {
+                    type = types.ints.positive;
+                    description = "Stable AdGuardHome filter id, unique per host.";
+                  };
                 };
               }
             ];
