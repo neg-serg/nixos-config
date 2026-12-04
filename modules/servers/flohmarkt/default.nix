@@ -146,7 +146,19 @@ in
         volumes = [ "${cfg.dataDir}:/var/lib/flohmarkt" ];
         extraOptions = [
           "--network=host" # uvicorn binds ${cfg.bindAddress}:${toString cfg.port} itself
-          "--cap-drop=ALL" # no capabilities are needed by the board
+          # Not a bare --cap-drop=ALL: measured 2026-12-05, with every
+          # capability dropped the config generator leaves no usable
+          # /etc/flohmarkt/flohmarkt.conf and the app dies with
+          # "FileNotFoundError: Could not load config!" (exit 1). With exactly
+          # these five it reaches its database migrations like an unrestricted
+          # run does — the entrypoint still chowns its tree and drops to the
+          # app user.
+          "--cap-drop=ALL"
+          "--cap-add=CHOWN"
+          "--cap-add=DAC_OVERRIDE"
+          "--cap-add=FOWNER"
+          "--cap-add=SETUID"
+          "--cap-add=SETGID"
           "--security-opt=no-new-privileges:true" # no setuid escalation from inside
         ];
         pull = "missing";
