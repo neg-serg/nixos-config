@@ -39,13 +39,20 @@ lib.mkMerge [
       # Koito scrobbler on 127.0.0.1:4110 — local ListenBrainz-compatible hub for
       # listenbrainz-mpd; the first account is created in the web UI.
       koito.enable = true;
-      # Flohmarkt small-ads board for the LAN (http://trantor.local:8090). The
-      # first admin account comes from the one-time /setup/<code> page; the code
-      # is generated at activation into /var/lib/flohmarkt/setup-code.
+      # Flohmarkt small-ads board, served over Caddy as
+      # https://192.168.0.10:8444 (the containers listen on loopback / a private
+      # podman network only). The first admin account comes from the one-time
+      # /setup/<code> page; the code is generated at activation into
+      # /var/lib/flohmarkt/setup-code.
       flohmarkt = {
         enable = true;
         instanceName = "trantor";
-        externalUrl = "http://trantor.local:8090";
+        # Public base URL used in generated links and ActivityPub; it is the
+        # Caddy site, not the plain loopback port.
+        externalUrl = "https://192.168.0.10:8444";
+        # Behind Caddy only: the board is published on loopback and served as
+        # https://192.168.0.10:8444 (features.net.caddy below).
+        bindAddress = "127.0.0.1";
       };
       # minibbs — BBS-style board the host's own bots post to
       # (http://127.0.0.1:8091 by default; the profile keeps it on loopback);
@@ -204,7 +211,6 @@ lib.mkMerge [
           3005 # vane web UI
           5000 # shairport-sync (AirPlay RAOP)
           6600 # mpd
-          8090 # flohmarkt small-ads board (servicesProfiles.flohmarkt above)
           11434 # ollama (no auth — LAN only)
           27015 # Steam
           27036 # Steam Remote Play

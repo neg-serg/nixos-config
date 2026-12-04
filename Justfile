@@ -349,6 +349,12 @@ check-eval:
 stats:
     bash "{{repo_root}}/scripts/dev/repo-stats.sh" "{{repo_root}}"
 
+# Probe the Caddy HTTPS entry point and the services behind it (TLS, Basic
+# auth, upstream reachability). Run it after a switch that changes
+# features.net.caddy or a service's bind address.
+check-lan-https *args:
+    bash "{{repo_root}}/scripts/dev/check-lan-https.sh" {{args}}
+
 # Fail when the README numbers no longer match the tree (also runs in `lint`).
 stats-check:
     bash "{{repo_root}}/scripts/dev/repo-stats.sh" --check "{{repo_root}}"
