@@ -413,7 +413,12 @@ hl.bind(M4 .. "+r", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "to
 -- window (bar stays on top) — the same state swayimg gets from the
 -- "pic-pseudo-fullscreen" rule, and the only fullscreen-ish toggle for it.
 hl.bind(M4 .. "+" .. SH .. "+f", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
-hl.bind(M4 .. "+Return", hl.dsp.exec_cmd("kitty"), { locked = true })
+-- The main console. `--single-instance` talks to the kitty daemon the session
+-- starts (`hl.session_start`, `kitty --single-instance --class term`): the window
+-- is a new OS window in a warm process, 16 ms measured 2026-12-04, instead of a
+-- fresh process that rebuilds its font atlas, shaders and GPU context (~100 ms
+-- cold, more under load). If the daemon is gone, this invocation starts it again.
+hl.bind(M4 .. "+Return", hl.dsp.exec_cmd("kitty --single-instance"), { locked = true })
 -- pass-2col: pick a password/OTP entry from the pass store via vicinae dmenu
 hl.bind(M4 .. "+p", hl.dsp.exec_cmd("pass-2col"), { locked = true })
 hl.bind(M4 .. "+mouse_down", hl.dsp.focus({ workspace = "e+1" }))
