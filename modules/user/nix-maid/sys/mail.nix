@@ -8,7 +8,10 @@
 let
   inherit (config.users.users.neg) home;
   cfg = config.features.mail;
-  passPkg = pkgs.pass.withExtensions (exts: [ exts.pass-otp ]); # Stores, retrieves, generates, and synchronizes passwords ...
+  # One shared derivation through lib/pass.nix, not a local OTP-only env: the two
+  # used to collide in environment.systemPackages and the winner dropped the
+  # other's extensions.
+  passPkg = import (config.lib.neg.path "lib/pass.nix") { inherit pkgs; };
 
   # Helper to generate mbsync config
   # ... (rest of mkMbsyncConfig remains unchanged)
