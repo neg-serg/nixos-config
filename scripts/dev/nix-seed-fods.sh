@@ -419,6 +419,12 @@ if [ "${#leftovers[@]}" -gt 0 ]; then
       else
         warn "$drv: unsandboxed fetch failed"
         warn "  $(tail -n 2 "$tmp/err" | tr '\n' ' ')"
+        if rg -q "restricted setting .sandbox|not a trusted user" "$tmp/err"; then
+          warn "  nix-daemon ignored sandbox = false: $(id -un) is not in trusted-users"
+          warn "  (modules/nix/settings.nix keeps that list at root only). Seed this one as root:"
+          warn "    sudo env http_proxy=$PROXY https_proxy=$PROXY all_proxy=$PROXY \\"
+          warn "      nix build --no-link --option sandbox false --option substitute false $drv"
+        fi
         if rg -q 'Could not resolve host|Failed to connect|Connection (refused|timed out)|curl: \(6\)|curl: \(7\)|curl: \(28\)' "$tmp/err"; then
           warn "  network error: check that the daemon proxy is live —"
           warn "    systemctl show nix-daemon -p Environment | rg -o 'https?_proxy=\S+'"
