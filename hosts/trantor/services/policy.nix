@@ -62,10 +62,14 @@ lib.mkMerge [
       # only via PermitOpen below, so the hardened profile stays intact.
       openssh.enable = true;
       openssh.allowTcpForwarding = true;
-      # PTR queries for LAN clients never return here: resolved forwards them
-      # to sing-box, which leaves them unanswered, so sshd held every LAN
-      # connection until LoginGraceTime and the per-source penalty turned that
-      # into a permanent refusal. The lookup is for logging only.
+      # PTR lookups for LAN clients never come back: only AdGuardHome's
+      # rewrite addresses have a reverse answer, and nothing else serves the
+      # private reverse zones locally. Unbound returns NXDOMAIN at once,
+      # AdGuardHome turns that into SERVFAIL and systemd-resolved keeps
+      # retrying, so no reply arrives (measured: 15 s and counting). sshd
+      # held every LAN connection until LoginGraceTime and the per-source
+      # penalty turned that into a permanent refusal, so the lookup is
+      # disabled outright; it is only used for logging.
       openssh.useDns = false;
       # Local DNS rewrites for LAN names
       adguardhome.rewrites = adguardLists.rewrites;
