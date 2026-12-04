@@ -98,9 +98,9 @@ in
     # the system closure for no runtime benefit.
     nixPath = [ "nixpkgs=flake:nixpkgs" ];
     settings = {
-      # Off on purpose: with `trusted-users = [ "root" <main> ]` any flake the
-      # user evaluates could otherwise plant extra substituters, trusted keys or
-      # a post-build-hook in nix-daemon's privileged settings without a prompt.
+      # Off on purpose: a flake's nixConfig could otherwise plant extra
+      # substituters, trusted keys or a post-build-hook in nix-daemon's
+      # privileged settings without a prompt.
       # Flakes that need a setting still ask (interactive) or warn (non-tty);
       # this tree's own `pipe-operators` is already in experimental-features.
       accept-flake-config = false;
@@ -141,10 +141,13 @@ in
       eval-cache = true;
       eval-system = "x86_64-linux"; # only evaluate for host platform, skip aarch64
       allow-import-from-derivation = true;
-      trusted-users = [
-        "root"
-        (config.users.main.name or "neg")
-      ];
+      # root only. A trusted user may override nix-daemon's privileged settings
+      # (post-build-hook runs as root, substituters, trusted-public-keys,
+      # sandbox paths), i.e. the main user could turn a build into root. The
+      # cost: the client's `--option substituters` and `--option sandbox false`
+      # are now ignored with a warning, so flows that need them go through
+      # `sudo nix` (root runs the local store, not the daemon).
+      trusted-users = [ "root" ];
       connect-timeout = 15;
       stalled-download-timeout = 120;
       http-connections = 12;
@@ -168,19 +171,11 @@ in
       # Deduplication via weekly nix.optimise timer instead of per-write
       auto-optimise-store = false;
       preallocate-contents = true; # Reduce ZFS CoW fragmentation by pre-allocating store paths
-      # Compiler caches for sandboxed builds live on tank/cache
-      # (modules/system/filesystems.nix). A sandbox mounts nothing it is not
-      # told about, so without this a build's ccache writes into
-      # /homeless-shelter and silently caches nothing. Only the build-owned
-      # subdirectory is exposed: /cache/user and /cache/sccache belong to the
-      # user's own builds, and sccache cannot work here at all — it talks to a
-      # daemon over a socket the sandbox does not have.
-      # Tradeoff: the exposed tree is shared and writable by every sandboxed
-      # build, so a derivation can plant a ccache entry for another
+      # No extra-sandbox-paths: exposing a shared compiler cache to every
+      # sandboxed build let one derivation plant a ccache entry for another
       # derivation's key (compiler, flags and sources are public, so the key is
-      # computable). That breaks build-to-build isolation, not the secret
-      # boundary; drop this line if a rebuild is cheaper than that isolation.
-      extra-sandbox-paths = [ "/cache/nix" ];
+      # computable). Builds now cache nothing in sandbox; user-level builds keep
+      # their own /cache/user and /cache/sccache (filesystems.nix).
       # lazy-locks removed — not supported by current Determinate Nix
     }
     // caches;
@@ -250,9 +245,10 @@ in
     # `substituters` assignment there replaces the accumulated list. Changing
     # this environment also changes the unit, so switch-to-configuration
     # restarts nix-daemon on the switch that installs it and the running daemon
-    # stops querying the dead cache immediately. Clients that pass
-    # `--option substituters ...` still win: overridden settings are sent to the
-    # daemon, and trusted users may replace the list.
+    # stops querying the dead cache immediately. A client that passes
+    # `--option substituters ...` no longer changes anything: only root is a
+    # trusted user, so the daemon ignores the client setting (warning included)
+    # and keeps its own list, which is the same cache.nixos.org.
     {
       NIX_CONFIG = "substituters = ${lib.concatStringsSep " " binaryCaches}";
     }
