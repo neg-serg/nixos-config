@@ -158,6 +158,10 @@ lib.mkMerge [
     features.net.caddy = {
       enable = true;
       address = "192.168.0.10";
+      # HTTP Basic credentials for every site; the password itself is
+      # `sops -d secrets/caddy-basic-auth.sops.yaml`, the file here holds only
+      # its bcrypt hash (world-readable on purpose, see the module).
+      basicAuth = lib.trim (config.lib.neg.readFile "files/net/caddy-basic-auth");
       vhosts = {
         vane = {
           listen = 8443;
