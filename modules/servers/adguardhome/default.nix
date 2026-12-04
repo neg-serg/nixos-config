@@ -26,18 +26,28 @@ in
       old=/var/lib/private/AdGuardHome
       new=/var/lib/AdGuardHome
       if [ -d "$old" ] && [ ! -e "$new" ]; then
-        mkdir -p "$new"
+        install -d -m 0700 "$new"
         cp -a "$old"/. "$new"/
       fi
       if [ -d "$new" ]; then
         chown -R adguardhome:adguardhome "$new"
+        # AdGuardHome runs permcheck on every start and warns loudly when the
+        # state dir is not 0700. The migration used to leave 0755 behind, and
+        # any other path that recreates the directory inherits the same
+        # problem, so the mode is enforced here rather than only on creation.
+        chmod 0700 "$new"
       fi
     '';
 
     services.adguardhome = {
       enable = true;
       openFirewall = true;
-      # Make sure our Nix settings are honored strictly to avoid stale state conflicts
+      # Make sure our Nix settings are honored strictly to avoid stale state
+      # conflicts: the pre-start script force-copies the rendered YAML over the
+      # state file, so nothing changed in the web UI survives a restart. The
+      # rendered config has no `users`, hence the "authentication is disabled"
+      # note at every start — the admin UI and API are loopback-only, which is
+      # what keeps that acceptable.
       mutableSettings = false;
       settings = {
         # Bind the admin web UI away from :80 so Caddy can use it. Written as
