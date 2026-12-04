@@ -110,8 +110,12 @@ in
             }
           );
         extraBwrapArgs = [
-          "--bind"
-          "/zero"
+          # buildFHSEnv already bind-mounts every top-level directory of the
+          # host (/zero included), so an explicit bind bought nothing. /zero
+          # holds models, backups and staging, no game data (Steam's libraries
+          # live under /gamez/main, see system/filesystems.nix), so hide it
+          # instead: a --tmpfs lands on top of the automatic bind.
+          "--tmpfs"
           "/zero"
           # CEF/Steam break through SOCKS5 (CM WebSocket ports reset, RSA-key
           # fetch fails): strip session proxy env vars so Steam always goes
@@ -128,6 +132,34 @@ in
           "HTTPS_PROXY"
           "--unsetenv"
           "all_proxy"
+          # $HOME is bind-mounted wholesale by buildFHSEnv, so the sandbox sees
+          # ~/.ssh, the SOPS age key, keyrings and browser profiles. A --tmpfs
+          # on each path hides the host copy without touching Steam's own
+          # state: ~/.steam, ~/.local/share/Steam, ~/.cache and
+          # ~/.config/pulse must stay visible. $HOME is expanded by the
+          # generated wrapper at run time, like $UID below.
+          "--tmpfs"
+          "$HOME/.ssh"
+          "--tmpfs"
+          "$HOME/.gnupg"
+          "--tmpfs"
+          "$HOME/.config/sops"
+          "--tmpfs"
+          "$HOME/.local/share/keyrings"
+          "--tmpfs"
+          "$HOME/.config/dsh"
+          "--tmpfs"
+          "$HOME/.config/vivaldi"
+          "--tmpfs"
+          "$HOME/.config/gh"
+          "--tmpfs"
+          "$HOME/.config/containers"
+          # Only the env hint goes away: the agent socket is /run/user/$UID/
+          # ssh-agent and /run is bound too, so the socket stays reachable.
+          # Un-binding it would need a narrower /run bind, which extraBwrapArgs
+          # cannot express.
+          "--unsetenv"
+          "SSH_AUTH_SOCK"
           # Route ALL Steam traffic (incl. native CM WebSocket on 27018-27036)
           # through the local SOCKS5 proxy via proxychains LD_PRELOAD — only
           # when features.games.steamProxy is enabled (re-injects the proxy
