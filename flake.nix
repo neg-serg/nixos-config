@@ -239,10 +239,12 @@
     };
     # emotion-diary — the Aura diary application itself: the Elm sources, the
     # offline build (`nix build .#site`) and its test suite. The repository is
-    # local-only (it carries recovered personal entries), so it arrives as a
-    # git+file input that the host re-locks on purpose: the lock names the
-    # revision whose built site is live. The module above serves that artifact
-    # and keeps the checkout's write-in queue (`build/pending.js`) writable.
+    # private (it carries recovered personal entries); the host consumes the
+    # local checkout through a git+file input, so a root build needs no ssh key,
+    # and the lock names the revision whose built site is live. The module above
+    # serves that artifact and keeps the checkout's write-in queue
+    # (`build/pending.js`) writable. `just bump-own` leaves it alone on purpose:
+    # moving the served page is a decision, not a dependency bump.
     emotion-diary = {
       url = "git+file:///home/neg/src/@main/@projects/emotion-diary";
       inputs.nixpkgs.follows = "nixpkgs";
