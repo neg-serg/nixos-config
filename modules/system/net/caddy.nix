@@ -16,8 +16,23 @@
 # generate absolute asset URLs. One HTTPS port per service keeps every app at
 # its own origin with no DNS change; `vhosts.<name>.listen` picks the port.
 #
-# Key options: features.net.caddy.{enable,address,vhosts}
+# Key options: features.net.caddy.{enable,address,basicAuth,vhosts}
 # Dependencies: pkgs.caddy. Reverse-proxy targets are expected to bind loopback.
+#
+# Operating it:
+#   - credentials: `basicAuth` is one `user <bcrypt-hash>` line, taken from
+#     files/net/caddy-basic-auth. The hash is world-readable on purpose (it is
+#     bcrypt of a random 24-character password); the password itself lives in
+#     secrets/caddy-basic-auth.sops.yaml — read it with `sops -d`, never put it
+#     in the repo or in a shell history.
+#   - client trust: import /etc/caddy/root.crt once on the phone or laptop,
+#     otherwise the browser shows the self-signed warning (the link still works).
+#   - adding a site: declare `vhosts.<name> = { listen; upstream; }` in
+#     hosts/trantor/services/policy.nix, keep the upstream on 127.0.0.1, and drop
+#     that service's own firewall port so Caddy is the only path.
+#   - verification: `just check-lan-https` (anonymous request must be 401,
+#     authenticated one 200; 502 means the upstream is down), and
+#     `journalctl -u caddy` for TLS or config errors.
 {
   config,
   lib,
