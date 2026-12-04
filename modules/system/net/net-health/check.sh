@@ -6,6 +6,10 @@ NFT="@nft@"
 CURL="@curl@"
 SYSTEMCTL="@systemctl@"
 RESOLVECTL="@resolvectl@"
+DIG="@dig@"
+# Local hop the DNSSEC check asks for an AD bit (systemd-resolved drops it).
+DNS_PROBE_HOST="@dnsProbeHost@"
+DNS_PROBE_PORT="@dnsProbePort@"
 
 STATE=/var/lib/net-health/state
 RESULTS=/var/lib/net-health/results.$$
@@ -83,7 +87,23 @@ if [ "$ADGUARD" = "true" ]; then
   if $SYSTEMCTL is-active --quiet adguardhome; then rec dns-adguardhome PASS; else rec dns-adguardhome FAIL; fi
 fi
 if getent ahostsv4 example.com | grep -q .; then rec dns-resolve PASS; else rec dns-resolve FAIL; fi
-if $RESOLVECTL query cloudflare.com > /dev/null 2>&1 && ! $RESOLVECTL query dnssec-failed.org > /dev/null 2>&1; then rec dns-dnssec PASS; else rec dns-dnssec FAIL; fi
+# DNSSEC. Through the stub the only observable is that a knowingly broken
+# signature fails, which is what the second branch tests — but on a host with
+# AdGuardHome in front of Unbound the better evidence is the AD bit on a signed
+# answer from that hop: systemd-resolved runs with DNSSEC=no and strips the
+# bit, so the stub can never show it. Asking the hop directly also keeps the
+# five-minute timer off an external knowingly-broken domain.
+if [ "$ADGUARD" = "true" ]; then
+  if $DIG "@$DNS_PROBE_HOST" -p "$DNS_PROBE_PORT" +dnssec +time=3 +tries=1 cloudflare.com A 2> /dev/null | grep -q 'flags:.* ad'; then
+    rec dns-dnssec PASS
+  else
+    rec dns-dnssec FAIL
+  fi
+elif $RESOLVECTL query cloudflare.com > /dev/null 2>&1 && ! $RESOLVECTL query dnssec-failed.org > /dev/null 2>&1; then
+  rec dns-dnssec PASS
+else
+  rec dns-dnssec FAIL
+fi
 if [ "$ZAPRET2" = "true" ]; then
   zapret2_checks
 fi
