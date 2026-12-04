@@ -33,7 +33,13 @@ lib.mkIf cfg.enable {
     };
     serviceConfig = {
       Type = "simple";
-      ExecStart = "${lib.getExe pkgs.kanata} --cfg %h/.config/kanata/kanata.kbd";
+      # The TCP server is how the pleamar keyboard capsule reads the active
+      # layer and toggles the q+w chord layer (`RequestCurrentLayerName`,
+      # `ChangeLayer`, plus a `LayerChange` push on connect and on change).
+      # Loopback only: any local process in the session can switch layers,
+      # which is no more than the keyboard it already owns. The protocol is
+      # newline-delimited JSON (`tcp_protocol` in the kanata sources).
+      ExecStart = "${lib.getExe pkgs.kanata} --cfg %h/.config/kanata/kanata.kbd --port 127.0.0.1:7070";
       RestartSec = 2;
     };
   };
