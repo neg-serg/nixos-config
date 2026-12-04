@@ -227,6 +227,15 @@
       url = "git+file:///home/neg/src/nix/pleamar-config";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # aura-diary — the user unit that serves the Aura diary over loopback. The
+    # module used to live in modules/user/emotion-diary.nix; the repository owns
+    # the fixed origin (127.0.0.1:8080 is the localStorage scope) and the
+    # miniserve invocation. The diary tree stays in the user's src tree: it is
+    # data and the application, not a package.
+    aura-diary = {
+      url = "github:neg-serg/aura-diary";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     rsmetrx = {
       url = "github:neg-serg/rsmetrx";
       inputs.nixpkgs.follows = "nixpkgs";
