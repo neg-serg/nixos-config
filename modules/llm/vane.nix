@@ -115,8 +115,14 @@ in
           if "$podman" container exists vane; then
             # A container created by an older generation still publishes on
             # 0.0.0.0; recreate it instead of silently keeping the old mapping.
+            # Only the mapping for the UI port counts: the image also exposes
+            # 8080 with no host binding, and a template that ranges over every
+            # binding then yields "127.0.0.1" plus an empty entry — never equal,
+            # so the container was recreated (and the image re-pulled) on every
+            # start.
             host_ip=$("$podman" inspect -f \
-              '{{range .HostConfig.PortBindings}}{{range .}}{{.HostIp}}{{end}}{{end}}' vane 2>/dev/null || true)
+              "{{with (index .HostConfig.PortBindings \"${toString cfg.containerPort}/tcp\")}}{{(index . 0).HostIp}}{{end}}" \
+              vane 2>/dev/null || true)
             if [ "$host_ip" = "127.0.0.1" ]; then
               "$podman" start vane > /dev/null 2>&1 || true
               exec "$podman" attach vane
