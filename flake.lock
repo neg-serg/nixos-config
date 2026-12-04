@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795948805,
-        "narHash": "sha256-KiNGzwtEdO87SinK6P5CRTWiJ+U1yVw5Ba3AZI8l94E=",
+        "lastModified": 1796220913,
+        "narHash": "sha256-5vaDz3Y+JhZ5XfLrZKJvp2HiO/eQ+T6zLZ1V9tqUnX0=",
         "owner": "neg-serg",
         "repo": "aurora-plugins",
-        "rev": "14f39613d1d9627b09d260241886ea000c6c7459",
+        "rev": "33c23b901033a2a5a18e970fdc9832c3035ecb5c",
         "type": "github"
       },
       "original": {
@@ -1637,11 +1637,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1754748767,
-        "narHash": "sha256-Kg9xoDl3YaTG8aV6kmOq/vX8/74JfO/QJET5m9s6hDw=",
+        "lastModified": 1796221282,
+        "narHash": "sha256-D5jE2bVS609Sr3BkATJRIuLcxjwWE2iXjAPJSIEhH3c=",
         "owner": "neg-serg",
         "repo": "rsmetrx",
-        "rev": "f7516fc27d2fff0c7362158b063ae6ee79af445c",
+        "rev": "a645d6f9a6d50c1b7d8a22e3c37ed933d9fce176",
         "type": "github"
       },
       "original": {
@@ -2149,11 +2149,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796218854,
-        "narHash": "sha256-KoEGvZcAAk44ZB+Lk6YnIrhvblLXHR6Cdj/8r9UaW2s=",
+        "lastModified": 1796219374,
+        "narHash": "sha256-5yfeMGLoDMEIlzYj/dICIqCH/6Omhr31s3SE4Sa5feM=",
         "owner": "neg-serg",
         "repo": "vicinae-extensions",
-        "rev": "70555665d51c333c4bfdb87fc70d352eb6044d14",
+        "rev": "3f87fcc6195474ab987f53dc9ce5d67161bb642f",
         "type": "github"
       },
       "original": {
