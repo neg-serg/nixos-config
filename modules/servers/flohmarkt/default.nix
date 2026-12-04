@@ -46,8 +46,10 @@ let
   # CONFIG_VETH, so netavark cannot create a veth pair for a podman bridge
   # network ("Operation not supported") and bridged containers never start.
   # What the layout does instead: CouchDB binds loopback only, the board binds
-  # the address from cfg.bindAddress (loopback behind Caddy), and both run with
-  # no capabilities and no-new-privileges. The private-network layout is ready
+  # the address from cfg.bindAddress (loopback behind Caddy). Both run with
+  # --no-new-privileges; only the board also drops every capability, because
+  # the CouchDB entrypoint cannot work without CAP_CHOWN/CAP_SETUID (below).
+  # The private-network layout is ready
   # to return as soon as veth exists: see the commented H24 section in
   # modules/system/kernel/overlay.config (CONFIG_VETH=m), which needs a kernel
   # rebuild and a reboot.
@@ -117,9 +119,17 @@ in
         ];
         # Host network plus the loopback bind in the drop-in above: CouchDB is
         # reachable from the board (and nothing else on the LAN).
+        # No --cap-drop=ALL here, deliberately. The entrypoint we exec below
+        # runs `find /opt/couchdb ... -exec chown -f couchdb:couchdb` (the
+        # loopback drop-in and docker.ini are created as root, so they are not
+        # couchdb-owned) and then hands off with `setpriv --reuid=couchdb`.
+        # Without CAP_CHOWN the chown fails, its `-f` hides the error and
+        # `set -e` aborts the entrypoint: the container exits 1 within ~100 ms
+        # and writes nothing to the journal. The process it execs is
+        # unprivileged (couchdb user) either way, so the capability set only
+        # matters for that one chown.
         extraOptions = [
           "--network=host"
-          "--cap-drop=ALL" # no capabilities are needed by CouchDB
           "--security-opt=no-new-privileges:true" # no setuid escalation from inside
         ];
         pull = "missing";
