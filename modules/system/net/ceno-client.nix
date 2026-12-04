@@ -11,8 +11,9 @@
   # network ("create veth pair: Netlink error: Operation not supported") and a
   # bridged container never starts. The mitigation available today is hardening
   # (no capabilities, no-new-privileges, read-only rootfs) and binding ouinet to
-  # 127.0.0.1, which its defaults already do. Revisit the bridge layout after
-  # CONFIG_VETH = "m" lands in the kernel config.
+  # 127.0.0.1, which its defaults already do. The bridge layout is ready: its
+  # prerequisite is the commented H24 section in modules/system/kernel/
+  # overlay.config (CONFIG_VETH=m), which needs a kernel rebuild and a reboot.
   config = lib.mkIf (config.lib.neg.enabled "net.ceno") {
     assertions = [
       {
