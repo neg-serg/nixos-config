@@ -81,20 +81,6 @@ in
 slimChunks
 // {
 
-  # vcv-rack's Makefile declares no dependency between the plugin sub-make
-  # and libRack.so, but nixpkgs passes "all plugins" to one parallel make —
-  # the plugin link can read libRack.so mid-write and fail with
-  # "file format not recognized" (flaky). Build `all` first, then plugins in
-  # postBuild (the same split nixpkgs already uses for the Darwin dist target).
-  vcv-rack = finalPrev.vcv-rack.overrideAttrs (old: {
-    makeFlags = builtins.filter (flag: flag != "plugins") (old.makeFlags or [ ]);
-    postBuild =
-      (old.postBuild or "")
-      + finalPrev.lib.optionalString (!finalPrev.stdenv.hostPlatform.isDarwin) ''
-        make plugins
-      '';
-  });
-
   # Merge the host's own entries with the input's crate set, then slim every
   # Rust name once. The chunk overlays are merged last: their recipes call
   # `prev.callPackage` (often with extra arguments) and keep the derivation
@@ -174,11 +160,6 @@ slimChunks
   # moved there with the rest of the fetch-and-wrap set); the host only installs
   # them (modules/monitoring, modules/torrent).
 
-  # lazytail: terminal log viewer (ratatui) with live filtering, follow mode and
-  # an MCP server. The fork owns the recipe (github:neg-serg/lazytail); it is
-  # built against this package set and still rustSlim-wrapped here.
-  lazytail = rustSlim (final.callPackage (inputs.lazytail + "/package.nix") { });
-
   # elio (the three-pane terminal file manager) is packaged in
   # github:neg-serg/nixos-pkgs; its overlay defines `elio` with the same
   # rustSlim wrap, so no local recipe is kept here.
@@ -191,58 +172,9 @@ slimChunks
   # `buildFHSEnv` by the last overlay in flake/lib.nix — so they were removed;
   # those owners carry the LTO/untangle and the /sbin/ldconfig fixes now.
 
-  # xdg-desktop-portal takes the `flatpak` package only for the Flatpak portal
-  # interface XML (fed to gdbus-codegen) and for the PATH wrapGApps adds; no
-  # code links libflatpak. Dropping both keeps the Flatpak manager out of the
-  # system closure — nothing here runs Flatpak apps, and the portal tests
-  # synthesize their own fake `flatpak` executable.
-  xdg-desktop-portal = finalPrev.xdg-desktop-portal.overrideAttrs (old: {
-    mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dflatpak-interfaces=disabled" ];
-    buildInputs = builtins.filter (pkg: (pkg.pname or "") != "flatpak") (old.buildInputs or [ ]);
-  });
-
-  # vapoursynth-bestsource builds its own ffmpeg with `withLcms2 = true` inside
-  # the upstream expression, so every generation carried a second
-  # ffmpeg-9.0.2-lib (34.5 MiB) beside the one the rest of the closure uses
-  # (gpu-screen-recorder and friends take the shared build). LittleCMS is
-  # ffmpeg's ICC colour-management path; a frame-accurate *source* plugin hands
-  # raw frames to VapourSynth and never runs an ffmpeg colour filter, so the
-  # plugin is pointed at the shared build here.
-  vapoursynth-bestsource = finalPrev.vapoursynth-bestsource.overrideAttrs (old: {
-    buildInputs = builtins.map (
-      p: if (p.pname or "") == "ffmpeg" then final.ffmpeg else p
-    ) old.buildInputs;
-  });
-
   # Ollama: the ROCm build is nixpkgs' own `ollama-rocm` again (0.40.16 at the
   # 2026-11-21 pin, substitutable from cache.nixos.org). The local copy under
   # packages/ollama-qwen38 existed because 0.32.x lacked the qwen3.8 renderer
   # and its per-arch ROCm build was not cached; both reasons are gone.
-
-  # untangle 1.2.1 (debugpy dep for the nvim python host env): the upstream
-  # GitHub tag was re-pushed, so the archive no longer matches the hash pinned
-  # in nixpkgs 26.05 (fixed-output fetch fails with a hash mismatch every
-  # time). Use the current official archive republished in nixos-sources v1
-  # under a fixed-output pin (version still 1.2.1; the same override is applied
-  # to python3-lto in flake/lib.nix).
-  python3 = finalPrev.python3.override {
-    packageOverrides = _pfinal: pprev: {
-      untangle = pprev.untangle.overrideAttrs (_: {
-        src = finalPrev.fetchurl {
-          url = "https://github.com/neg-serg/nixos-sources/releases/download/v1/untangle-1.2.1.tar.gz";
-          hash = "sha256-SLInZXPYcpmNO5ZdQVufMBu2QDt3iSDTW1b/9EBeSLU=";
-        };
-      });
-      # distutils' own test suite fails under the nix builder with
-      # "RuntimeError: can't start new thread" (concurrent-thread tests). The
-      # package builds fine; disable check so builds are deterministic. Needed
-      # on this python3 instance too (the audio stack's scons/ffado/pipewire
-      # env uses it).
-      distutils = pprev.distutils.overrideAttrs (_o: {
-        doCheck = false;
-        checkPhase = "echo 'distutils tests disabled (can\\'t start new thread)'";
-      });
-    };
-  };
 
 }

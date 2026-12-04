@@ -2,6 +2,7 @@
 final: prev:
 let
   callPkg = final.neg.functions.callPkg; # shared helper (functions.nix)
+  rustSlim = inputs.rust-pkgs.lib.slim;
 in
 {
   # Bash LSP probes shellcheck when available. Keep the server, but do not pull
@@ -9,6 +10,11 @@ in
   bash-language-server = prev.bash-language-server.override {
     shellcheck = prev.emptyDirectory;
   };
+
+  # lazytail: terminal log viewer (ratatui) with live filtering, follow mode and
+  # an MCP server. The fork owns the recipe (github:neg-serg/lazytail); it is
+  # built against this package set and still rustSlim-wrapped here.
+  lazytail = rustSlim (final.callPackage (inputs.lazytail + "/package.nix") { });
 
   # neg sub-attributes are merged once in packages/overlay.nix — no
   # `(prev.neg or {})` accumulation here (prev is the unmodified base).

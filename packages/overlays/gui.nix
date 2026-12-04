@@ -54,4 +54,14 @@ inputs: final: prev: {
   # select a different package set and change the derivation.
   vicinae = import (inputs.neg-pkgs + "/packages/vicinae/override.nix") prev;
 
+  # xdg-desktop-portal takes the `flatpak` package only for the Flatpak portal
+  # interface XML (fed to gdbus-codegen) and for the PATH wrapGApps adds; no
+  # code links libflatpak. Dropping both keeps the Flatpak manager out of the
+  # system closure — nothing here runs Flatpak apps, and the portal tests
+  # synthesize their own fake `flatpak` executable.
+  xdg-desktop-portal = prev.xdg-desktop-portal.overrideAttrs (old: {
+    mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dflatpak-interfaces=disabled" ];
+    buildInputs = builtins.filter (pkg: (pkg.pname or "") != "flatpak") (old.buildInputs or [ ]);
+  });
+
 }

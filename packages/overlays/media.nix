@@ -23,4 +23,31 @@ in
       old.mesonFlags or [ ]
     );
   });
+
+  # vcv-rack's Makefile declares no dependency between the plugin sub-make
+  # and libRack.so, but nixpkgs passes "all plugins" to one parallel make —
+  # the plugin link can read libRack.so mid-write and fail with
+  # "file format not recognized" (flaky). Build `all` first, then plugins in
+  # postBuild (the same split nixpkgs already uses for the Darwin dist target).
+  vcv-rack = prev.vcv-rack.overrideAttrs (old: {
+    makeFlags = builtins.filter (flag: flag != "plugins") (old.makeFlags or [ ]);
+    postBuild =
+      (old.postBuild or "")
+      + prev.lib.optionalString (!prev.stdenv.hostPlatform.isDarwin) ''
+        make plugins
+      '';
+  });
+
+  # vapoursynth-bestsource builds its own ffmpeg with `withLcms2 = true` inside
+  # the upstream expression, so every generation carried a second
+  # ffmpeg-9.0.2-lib (34.5 MiB) beside the one the rest of the closure uses
+  # (gpu-screen-recorder and friends take the shared build). LittleCMS is
+  # ffmpeg's ICC colour-management path; a frame-accurate *source* plugin hands
+  # raw frames to VapourSynth and never runs an ffmpeg colour filter, so the
+  # plugin is pointed at the shared build here.
+  vapoursynth-bestsource = prev.vapoursynth-bestsource.overrideAttrs (old: {
+    buildInputs = builtins.map (
+      p: if (p.pname or "") == "ffmpeg" then final.ffmpeg else p
+    ) old.buildInputs;
+  });
 }

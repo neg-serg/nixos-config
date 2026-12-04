@@ -40,4 +40,30 @@ inputs: _final: prev: {
       find $out -name run.py -exec sed -i "s/NO_FILES = '(no files to check)'/NO_FILES = '(no files to check) '/" {} +
     '';
   });
+
+  # untangle 1.2.1 (debugpy dep for the nvim python host env): the upstream
+  # GitHub tag was re-pushed, so the archive no longer matches the hash pinned
+  # in nixpkgs 26.05 (fixed-output fetch fails with a hash mismatch every
+  # time). Use the current official archive republished in nixos-sources v1
+  # under a fixed-output pin (version still 1.2.1; the same override is applied
+  # to python3-lto in flake/lib.nix).
+  python3 = prev.python3.override {
+    packageOverrides = _pfinal: pprev: {
+      untangle = pprev.untangle.overrideAttrs (_: {
+        src = prev.fetchurl {
+          url = "https://github.com/neg-serg/nixos-sources/releases/download/v1/untangle-1.2.1.tar.gz";
+          hash = "sha256-SLInZXPYcpmNO5ZdQVufMBu2QDt3iSDTW1b/9EBeSLU=";
+        };
+      });
+      # distutils' own test suite fails under the nix builder with
+      # "RuntimeError: can't start new thread" (concurrent-thread tests). The
+      # package builds fine; disable check so builds are deterministic. Needed
+      # on this python3 instance too (the audio stack's scons/ffado/pipewire
+      # env uses it).
+      distutils = pprev.distutils.overrideAttrs (_o: {
+        doCheck = false;
+        checkPhase = "echo 'distutils tests disabled (can\\'t start new thread)'";
+      });
+    };
+  };
 }
