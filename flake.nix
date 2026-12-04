@@ -238,6 +238,16 @@
       url = "github:neg-serg/aura-diary";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # emotion-diary — the Aura diary application itself: the Elm sources, the
+    # offline build (`nix build .#site`) and its test suite. The repository is
+    # local-only (it carries recovered personal entries), so it arrives as a
+    # git+file input that the host re-locks on purpose: the lock names the
+    # revision whose built site is live. The module above serves that artifact
+    # and keeps the checkout's write-in queue (`build/pending.js`) writable.
+    emotion-diary = {
+      url = "git+file:///home/neg/src/@main/@projects/emotion-diary";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     rsmetrx = {
       url = "github:neg-serg/rsmetrx";
       inputs.nixpkgs.follows = "nixpkgs";
