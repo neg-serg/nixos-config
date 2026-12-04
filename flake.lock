@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796410805,
-        "narHash": "sha256-AIDapdm6OJ4d23VcLGpj+Wn2PkGU76AgjdqRo2jEplU=",
+        "lastModified": 1796413314,
+        "narHash": "sha256-ln5I+cUrw30jLmqSRtb9fFIGIdDyXI88UMS3brGdGg4=",
         "owner": "neg-serg",
         "repo": "aura-diary",
-        "rev": "75cb1bfafd845255ad2596189982848ac1f9e8e7",
+        "rev": "b33de2880b6dcc57e892b1e9ef9e015b36a410e6",
         "type": "github"
       },
       "original": {
@@ -271,6 +271,26 @@
         "owner": "neg-serg",
         "repo": "dsh-plugins",
         "type": "github"
+      }
+    },
+    "emotion-diary": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796413094,
+        "narHash": "sha256-ZVGHH11IR8LhK21ATAcCOQtQ8MafcYR9alp+QQ40Hn8=",
+        "ref": "refs/heads/master",
+        "rev": "8099770e1afd4ddbe6e18c3324956ca70a493853",
+        "revCount": 94,
+        "type": "git",
+        "url": "file:///home/neg/src/@main/@projects/emotion-diary"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/neg/src/@main/@projects/emotion-diary"
       }
     },
     "exo": {
@@ -1613,6 +1633,7 @@
         "determinate": "determinate",
         "dsh-app": "dsh-app",
         "dsh-plugins": "dsh-plugins",
+        "emotion-diary": "emotion-diary",
         "flake-parts": "flake-parts_2",
         "genlc": "genlc",
         "hyprscratch": "hyprscratch",
