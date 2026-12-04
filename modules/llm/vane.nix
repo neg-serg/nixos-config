@@ -21,8 +21,11 @@
 #      ItzCrazyKns/Perplexica is claimed to be a single container bundling the
 #      UI + API + a private SearXNG (no separate searxng service needed).
 #   2. web port        : claimed 3000 (verify against the real image EXPOSE).
-#   3. ollama reach    : host ollama binds 0.0.0.0:11434; reached from the
-#      container via host.containers.internal (rootless-podman/pasta default).
+#   3. ollama reach    : host ollama binds 127.0.0.1:11434 only. pasta maps one
+#      guest address onto the host loopback (`--map-host-loopback`), so the
+#      container reaches it as 169.254.1.3:11434 without the host opening the
+#      API on any interface (verified 2026-12-05: a loopback-only listener is
+#      reachable there and not via host.containers.internal).
 #
 # One-time (admin, not per-end-user): the first launch shows a Setup Wizard to
 # pick the Ollama provider + model. There is NO built-in multi-user login — this
@@ -77,7 +80,9 @@ in
     };
     ollamaUrl = lib.mkOption {
       type = lib.types.str;
-      default = "http://host.containers.internal:11434";
+      # 169.254.1.3 is the pasta address mapped to the host loopback below, not
+      # a real host address: ollama listens on 127.0.0.1 only.
+      default = "http://169.254.1.3:11434";
       description = "Base URL of the local ollama service as seen from the container.";
     };
     embeddingModel = lib.mkOption {
@@ -112,18 +117,20 @@ in
           # environment of every user service.
           export PATH=/run/wrappers/bin:$PATH
           podman=${lib.getExe config.virtualisation.podman.package}
+          layout=loopback-pasta
           if "$podman" container exists vane; then
-            # A container created by an older generation still publishes on
-            # 0.0.0.0; recreate it instead of silently keeping the old mapping.
-            # Only the mapping for the UI port counts: the image also exposes
-            # 8080 with no host binding, and a template that ranges over every
-            # binding then yields "127.0.0.1" plus an empty entry — never equal,
-            # so the container was recreated (and the image re-pulled) on every
-            # start.
+            # Reuse only a container built by this layout: the network mode and
+            # the capability set are fixed at creation time, so an older
+            # container (0.0.0.0 publish, bare --cap-drop=ALL that killed the
+            # bundled SearXNG's sudo) would keep working badly forever. The env
+            # marker is the cheap, exact witness; the port check catches a
+            # container that has the marker but no loopback publish.
+            have_layout=$("$podman" inspect -f '{{range .Config.Env}}{{println .}}{{end}}' vane 2>/dev/null \
+              | sed -n "s/^VANE_LAYOUT=//p" || true)
             host_ip=$("$podman" inspect -f \
               "{{with (index .HostConfig.PortBindings \"${toString cfg.containerPort}/tcp\")}}{{(index . 0).HostIp}}{{end}}" \
               vane 2>/dev/null || true)
-            if [ "$host_ip" = "127.0.0.1" ]; then
+            if [ "$have_layout" = "$layout" ] && [ "$host_ip" = "127.0.0.1" ]; then
               "$podman" start vane > /dev/null 2>&1 || true
               exec "$podman" attach vane
             fi
@@ -132,10 +139,27 @@ in
           # The data path is container-internal, so it cannot be derived from
           # the host home; the marker keeps check-absolute-home quiet.
           data_mount=/home/vane/data # allow-absolute-home: container-internal path
+          # pasta, not the default bridge: the mapping below is what lets the
+          # container reach ollama on the host's loopback. The bundled SearXNG
+          # still runs in its own network namespace, so it is not exposed on the
+          # host the way host networking would expose it.
+          #
+          # The entrypoint starts SearXNG with `sudo -u searxng`, and
+          # no-new-privileges forbids re-gaining privileges from a setuid
+          # binary, so those caps must survive the drop. Measured: with a bare
+          # --cap-drop=ALL the search backend never starts ("sudo: setresuid
+          # ... Operation not permitted") and the UI silently loses search.
           exec "$podman" run --name vane \
             -p 127.0.0.1:${toString cfg.port}:${toString cfg.containerPort} \
+            --network "pasta:--map-host-loopback=169.254.1.3" \
             --cap-drop=ALL \
+            --cap-add=CHOWN \
+            --cap-add=DAC_OVERRIDE \
+            --cap-add=FOWNER \
+            --cap-add=SETUID \
+            --cap-add=SETGID \
             --security-opt=no-new-privileges=true \
+            -e VANE_LAYOUT=$layout \
             -e OLLAMA_BASE_URL=${cfg.ollamaUrl} \
             -e OLLAMA_EMBEDDING_MODEL=${cfg.embeddingModel} \
             -v "vane-data:$data_mount" \

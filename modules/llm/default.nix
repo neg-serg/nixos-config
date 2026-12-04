@@ -19,7 +19,9 @@
 #
 # - Module: `modules/llm/{default,ollama}.nix`
 # - Package: `pkgs.ollama-rocm` (ROCm build)
-# - Bind: `0.0.0.0:11434` (firewall opened)
+# - Bind: `127.0.0.1:11434`, no firewall port. Containers reach it through pasta's
+#   host-loopback mapping (`--map-host-loopback`, modules/llm/vane.nix), never through an
+#   interface.
 # - Model store: `/zero/ai/ollama` — lives on the `zero` ZFS pool, never on system disks. The
 #   store is 32 GB over three families (qwen3.8, qwen3-vl-abliterated, qwen3-embedding).
 #   On 2026-11-11 the 59 GB of huihui 30B/35B/coder MoE tags that could not fit the 16 GB
