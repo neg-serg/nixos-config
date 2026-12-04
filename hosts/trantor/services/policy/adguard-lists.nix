@@ -4,8 +4,22 @@
 # the module readable.
 let
   # Positional constructor for adguardhome.filterLists below: nixfmt keeps a
-  # three-name `inherit` on one line, so each record costs one line.
-  adguardFilter = name: url: enabled: { inherit name url enabled; };
+  # four-name `inherit` on one line, so each record costs one line.
+  #
+  # The id is fixed, never generated. AdGuardHome keys its on-disk filter cache
+  # by this number, so a changing id means a cold cache on every restart: every
+  # list is re-downloaded, and if one of them is unreachable at that moment the
+  # filter engine ends up with zero rules and blocking silently stops. Registry
+  # lists keep their HostlistsRegistry number (filter_N.txt → N); everything
+  # else sits at 1000+ so the mapping stays unambiguous.
+  adguardFilter = id: name: url: enabled: {
+    inherit
+      id
+      name
+      url
+      enabled
+      ;
+  };
 in
 {
   rewrites = [
@@ -20,74 +34,89 @@ in
   ];
   filterLists = [
     # Core/general
-    (adguardFilter "AdGuard DNS filter"
+    (adguardFilter 1 "AdGuard DNS filter"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt"
       true
     )
-    (adguardFilter "OISD full" "https://big.oisd.nl/" true)
-    (adguardFilter "AdAway" "https://raw.githubusercontent.com/AdAway/adaway.github.io/master/hosts.txt"
+    # big.oisd.nl is unreachable from this network (direct connect times out;
+    # only the sing-box proxy gets through, and AdGuardHome ignores proxy
+    # environment variables). This is the same OISD big list published as
+    # domains, from a GitHub raw URL that answers directly.
+    (adguardFilter 1001 "OISD full"
+      "https://raw.githubusercontent.com/sjhgvr/oisd/main/domainswild2_big.txt"
+      true
+    )
+    (adguardFilter 1002 "AdAway"
+      "https://raw.githubusercontent.com/AdAway/adaway.github.io/master/hosts.txt"
       false
     )
 
     # Well-known hostlists (mostly covered by OISD, kept optional)
-    (adguardFilter "Peter Lowe's Blocklist"
+    (adguardFilter 3 "Peter Lowe's Blocklist"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_3.txt"
       false
     )
-    (adguardFilter "Dan Pollock's Hosts"
+    (adguardFilter 4 "Dan Pollock's Hosts"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_4.txt"
       false
     )
-    (adguardFilter "Steven Black's List"
+    (adguardFilter 33 "Steven Black's List"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_33.txt"
       false
     )
 
     # Security-focused
-    (adguardFilter "Dandelion Sprout Anti‑Malware"
+    (adguardFilter 12 "Dandelion Sprout Anti‑Malware"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_12.txt"
       true
     )
-    (adguardFilter "Phishing Army"
+    (adguardFilter 18 "Phishing Army"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_18.txt"
       true
     )
-    (adguardFilter "URLHaus Malicious URL"
+    (adguardFilter 11 "URLHaus Malicious URL"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_11.txt"
       true
     )
-    (adguardFilter "Scam Blocklist (DurableNapkin)"
+    (adguardFilter 10 "Scam Blocklist (DurableNapkin)"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_10.txt"
       true
     )
 
     # Niche/optional
-    (adguardFilter "NoCoin (Cryptomining)"
+    (adguardFilter 8 "NoCoin (Cryptomining)"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_8.txt"
       false
     )
-    (adguardFilter "Smart‑TV Blocklist"
+    (adguardFilter 7 "Smart‑TV Blocklist"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_7.txt"
       false
     )
-    (adguardFilter "Game Console Adblock"
+    (adguardFilter 6 "Game Console Adblock"
       "https://adguardteam.github.io/HostlistsRegistry/assets/filter_6.txt"
       false
     )
-    (adguardFilter "1Hosts Lite" "https://adguardteam.github.io/HostlistsRegistry/assets/filter_24.txt"
+    (adguardFilter 24 "1Hosts Lite"
+      "https://adguardteam.github.io/HostlistsRegistry/assets/filter_24.txt"
       false
     )
-    (adguardFilter "1Hosts Xtra" "https://adguardteam.github.io/HostlistsRegistry/assets/filter_70.txt"
+    (adguardFilter 70 "1Hosts Xtra"
+      "https://adguardteam.github.io/HostlistsRegistry/assets/filter_70.txt"
       false
     )
 
     # Regional (RU) — Adblock syntax lists; optional at DNS level
-    (adguardFilter "AdGuard Russian filter" "https://filters.adtidy.org/extension/ublock/filters/2.txt"
+    (adguardFilter 1003 "AdGuard Russian filter"
+      "https://filters.adtidy.org/extension/ublock/filters/2.txt"
       true
     )
-    (adguardFilter "RU AdList + EasyList"
+    # Off: the download dies mid-read on this network often enough that the
+    # whole update pass ends in a timeout, which is exactly what leaves the
+    # filter engine empty after a restart. AdGuard Russian filter above already
+    # covers RU ad hosts, which is all DNS-level filtering can do here anyway.
+    (adguardFilter 1004 "RU AdList + EasyList"
       "https://easylist-downloads.adblockplus.org/ruadlist+easylist.txt"
-      true
+      false
     )
   ];
 }
