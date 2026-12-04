@@ -230,8 +230,10 @@
     # aura-diary — the user unit that serves the Aura diary over loopback. The
     # module used to live in modules/user/emotion-diary.nix; the repository owns
     # the fixed origin (127.0.0.1:8080 is the localStorage scope) and the
-    # miniserve invocation. The diary tree stays in the user's src tree: it is
-    # data and the application, not a package.
+    # miniserve invocation. The diary tree stays in the user's src tree and is
+    # served live, so an edit shows on reload; that tree is a flake of its own
+    # (`nix build .#site`) with an offline Elm build and its test suite, which
+    # the unit does not consume yet.
     aura-diary = {
       url = "github:neg-serg/aura-diary";
       inputs.nixpkgs.follows = "nixpkgs";
