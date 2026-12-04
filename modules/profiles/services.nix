@@ -255,8 +255,8 @@ in
         description = "Host port the board is published on.";
       };
       bindAddress = opts.mkStrOpt {
-        default = "0.0.0.0";
-        description = "Host address the board is published on (0.0.0.0 = LAN, 127.0.0.1 = loopback only).";
+        default = "127.0.0.1";
+        description = "Host address the board is published on (127.0.0.1 = loopback, 0.0.0.0 = LAN).";
       };
       title = opts.mkStrOpt {
         default = "trantor BBS";

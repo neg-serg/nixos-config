@@ -32,8 +32,11 @@
 }:
 let
   cfg = config.hardware.audio.rnnoise or { };
-  # LAN audio access (features.media.audio.lanAccess): Pulse-compatible TCP
-  # server on 4713 (other devices send audio here) + RTP multicast sink
+  # LAN audio access (features.media.audio.lanAccess): RTP multicast sink only.
+  # The Pulse-compatible TCP server (:4713) is gone: the protocol carries no
+  # authentication, so any host on the home LAN could record the microphone and
+  # drive the mixer (PULSE_SERVER=192.168.0.10:4713 parec). Sending audio *to*
+  # the LAN still works through the one-way RTP sink.
   # (this machine broadcasts audio to the LAN).
   lan = config.features.media.audio.lanAccess or { enable = false; };
 in
@@ -221,16 +224,6 @@ in
     # ------------------------------------------------------------------
     (lib.mkIf (lan.enable or false) {
       services.pipewire.extraConfig = {
-        # Pulse-compatible TCP server: other devices can play audio through
-        # this machine (PULSE_SERVER=trantor:4713 or PulseAudio-over-network).
-        # Keep the unix socket — it is the local default.
-        pipewire-pulse."20-network" = {
-          "pulse.properties"."server.address" = [
-            "unix:native"
-            "tcp:4713"
-          ];
-        };
-
         # RTP multicast sink: a virtual Audio/Sink ("RTP LAN broadcast") that
         # streams anything routed to it to 224.0.0.56:46000 (LAN multicast).
         # Receivers, e.g. VLC: rtp://224.0.0.56:46000
@@ -259,8 +252,6 @@ in
         };
       };
 
-      # Pulse TCP server port (RTP multicast is outgoing UDP — no rule needed)
-      networking.firewall.allowedTCPPorts = lib.mkAfter [ 4713 ];
     })
   ];
 }
