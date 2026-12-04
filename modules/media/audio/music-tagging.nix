@@ -58,7 +58,12 @@ in
       # of the system closure is the point: the path is rooted, so GC leaves it
       # alone — unlike the store paths the venvs themselves symlink to.
       environment.systemPackages = [
-        pkgs.python312 # music-AI venv interpreter (torch/transformers live in the venv)
+        # Hold the venv interpreter in the closure *without* exporting its
+        # bin/: a plain `pkgs.python312` profile entry also links bin/python3
+        # and bin/pydoc, which collided with every python3.14 env in
+        # environment.systemPackages on each build. writeTextDir keeps the
+        # store path referenced, so GC still keeps it.
+        (pkgs.writeTextDir "share/music-ai/python-interpreter" "${pkgs.python312}")
         # Writes MOOD/GENRE into the files for `just music-apply-tags`
         # (FLAC/Ogg/Opus/MP3/WAV/M4A through one code path, no Python).
         pkgs.neg.music-apply-tags # write ML mood/style tags into audio files (dry run by default)
