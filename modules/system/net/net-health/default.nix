@@ -32,6 +32,7 @@ let
   curl = lib.getExe pkgs.curl;
   systemctl = "${pkgs.systemd}/bin/systemctl";
   resolvectl = "${pkgs.systemd}/bin/resolvectl";
+  dig = lib.getExe' pkgs.dig "dig";
 
   zapret2Enabled = config.lib.neg.enabled "net.zapret2";
   rknEnabled = config.lib.neg.enabled "net.rknDomains";
@@ -40,6 +41,14 @@ let
   # self-heal run regardless, but the server and the pushes only exist when it
   # is on.
   ntfyCfg = config.features.net.ntfy or { enable = false; };
+
+  # The DNSSEC probe asks the hop systemd-resolved forwards to (AdGuardHome):
+  # resolved runs with DNSSEC=no and drops the AD bit, so the stub cannot prove
+  # that validation happened. The port comes from the option AdGuardHome binds,
+  # with its default as the fallback for a host that never sets it.
+  adguardDnsPort = toString (
+    lib.attrByPath [ "services" "adguardhome" "settings" "dns" "port" ] 53 config
+  );
 
   # No `set -e`: failing checks are a normal outcome here, only `set -u`.
   netHealthScript = pkgs.writeShellScript "net-health-check" (
@@ -52,7 +61,10 @@ let
           curl
           systemctl
           resolvectl
+          dig
           ;
+        dnsProbeHost = "127.0.0.1";
+        dnsProbePort = adguardDnsPort;
         zapret2Enabled = lib.boolToString zapret2Enabled;
         rknEnabled = lib.boolToString rknEnabled;
         adguardEnabled = lib.boolToString adguardEnabled;
