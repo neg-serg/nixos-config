@@ -39,14 +39,25 @@ in
             basePlugin = "${pkgs.qt6.qtbase}/${pkgs.qt6.qtbase.qtPluginPrefix}";
           in
           [
-            (pkgs.writeShellApplication {
-              name = "kvantummanager";
-              runtimeInputs = [ kvantumPkg ];
-              text = ''
-                export QT_PLUGIN_PATH="${svgPlugin}:${waylandPlugin}:${basePlugin}"
-                exec ${lib.getExe' kvantumPkg "kvantummanager"}
-              '';
-            })
+            # The package below also ships bin/kvantummanager, so this wrapper
+            # and pkgs.kdePackages.qtstyleplugin-kvantum collide in the system
+            # profile. buildEnv keeps the higher-priority entry; pin it so the
+            # wrapper always wins instead of depending on package order.
+            (
+              (pkgs.writeShellApplication {
+                name = "kvantummanager";
+                runtimeInputs = [ kvantumPkg ];
+                text = ''
+                  export QT_PLUGIN_PATH="${svgPlugin}:${waylandPlugin}:${basePlugin}"
+                  exec ${lib.getExe' kvantumPkg "kvantummanager"}
+                '';
+              }).overrideAttrs
+                (o: {
+                  meta = o.meta // {
+                    priority = 1;
+                  };
+                })
+            )
           ];
       }
       (neg.mkHomeFiles {
