@@ -158,6 +158,14 @@ in
           # ssh-agent and /run is bound too, so the socket stays reachable.
           # Un-binding it would need a narrower /run bind, which extraBwrapArgs
           # cannot express.
+          #
+          # Known residual exposure, not closed here: buildFHSEnv also does
+          # --dev-bind /dev /dev and the sandbox keeps this user's groups, so
+          # anything inside Steam can still read /dev/input/event* (keylog) and
+          # write /dev/uinput (inject). extraBwrapArgs is appended after those
+          # binds, so it cannot un-bind /dev; a real fix means either a wrapper
+          # that rebuilds the FHS environment with a narrower /dev or running
+          # Steam without the input/uinput groups.
           "--unsetenv"
           "SSH_AUTH_SOCK"
           # Route ALL Steam traffic (incl. native CM WebSocket on 27018-27036)

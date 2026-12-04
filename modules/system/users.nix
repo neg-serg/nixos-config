@@ -93,6 +93,14 @@ with rec {
           # user socket needs no group.
           "greeter"
           "i2c"
+          # "input" stays, deliberately: it is a session-wide keylog surface
+          # (every process of this uid can read /dev/input/event*), but three
+          # features need it and they all run as this user — kanata grabs the
+          # physical keyboard (modules/hardware/input/default.nix), neru needs
+          # writable /dev/uinput (modules/user/session/neru.nix), showmethekey
+          # reads evdev (modules/user/nix-maid/apps/gui-apps.nix). Removing it
+          # means moving those three to system units with
+          # SupplementaryGroups=input first; do not drop the group on its own.
           "input"
           "libvirtd"
           "render"
