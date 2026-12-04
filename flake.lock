@@ -1489,11 +1489,11 @@
         "pleamar-wm": "pleamar-wm"
       },
       "locked": {
-        "lastModified": 1796052056,
-        "narHash": "sha256-4zzm0Hw2lsbaBPliT0vnaVgtegqS2JmuN2w2XId/hT8=",
+        "lastModified": 1796404255,
+        "narHash": "sha256-ugW9FIsxORac9RMbCLvzxXvQ516nPNjrFjdfbdd05EA=",
         "ref": "refs/heads/main",
-        "rev": "f38bc7e855d91d6d5e51846805f77dc865198bec",
-        "revCount": 8,
+        "rev": "e39598e912a87ffc4016fb135963e73dccf3cf81",
+        "revCount": 9,
         "type": "git",
         "url": "file:///home/neg/src/nix/pleamar-config"
       },
