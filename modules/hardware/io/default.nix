@@ -3,8 +3,9 @@
   environment.systemPackages = [
     pkgs.blktrace # block layer tracing tools
     pkgs.dmraid # device mapper RAID tool for "fakeRAID" controllers
-    pkgs.exfat # user-space implementation of the exFAT filesystem
-    pkgs.exfatprogs # userspace utilities for exFAT filesystems
+    pkgs.exfatprogs # exFAT tools (mkfs/fsck/label); the old `exfat` package ships the same
+    # bin/mkfs.exfat and bin/exfatlabel, so installing both made buildEnv keep one
+    # arbitrarily and mix the toolkit with exfatprogs' fsck.exfat.
     pkgs.fio # flexible I/O tester for benchmarking and verification
     pkgs.gptfdisk # text-mode partitioning tools (gdisk, sgdisk, fixparts)
     pkgs.ioping # simple disk I/O latency monitoring tool
