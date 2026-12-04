@@ -59,9 +59,10 @@ in
     port = lib.mkOption {
       type = lib.types.port;
       # 3000 is taken by AdGuard Home (bound 127.0.0.1) on this host, so Vane
-      # listens on a free port. Published on all interfaces for LAN access.
+      # listens on a free port. Published on loopback only: the LAN reaches the
+      # UI through Caddy (features.net.caddy, https://192.168.0.10:8443).
       default = 3005;
-      description = "Host port to publish the Vane web UI on (all interfaces).";
+      description = "Host port to publish the Vane web UI on (127.0.0.1 only).";
     };
     containerPort = lib.mkOption {
       type = lib.types.port;
@@ -106,14 +107,23 @@ in
           export PATH=/run/wrappers/bin:$PATH
           podman=${lib.getExe config.virtualisation.podman.package}
           if "$podman" container exists vane; then
-            "$podman" start vane > /dev/null 2>&1 || true
-            exec "$podman" attach vane
+            # A container created by an older generation still publishes on
+            # 0.0.0.0; recreate it instead of silently keeping the old mapping.
+            host_ip=$("$podman" inspect -f \
+              '{{range .HostConfig.PortBindings}}{{range .}}{{.HostIp}}{{end}}{{end}}' vane 2>/dev/null || true)
+            if [ "$host_ip" = "127.0.0.1" ]; then
+              "$podman" start vane > /dev/null 2>&1 || true
+              exec "$podman" attach vane
+            fi
+            "$podman" rm -f vane > /dev/null 2>&1 || true
           fi
           # The data path is container-internal, so it cannot be derived from
           # the host home; the marker keeps check-absolute-home quiet.
           data_mount=/home/vane/data # allow-absolute-home: container-internal path
           exec "$podman" run --name vane \
-            -p ${toString cfg.port}:${toString cfg.containerPort} \
+            -p 127.0.0.1:${toString cfg.port}:${toString cfg.containerPort} \
+            --cap-drop=ALL \
+            --security-opt=no-new-privileges=true \
             -e OLLAMA_BASE_URL=${cfg.ollamaUrl} \
             -e OLLAMA_EMBEDDING_MODEL=${cfg.embeddingModel} \
             -v "vane-data:$data_mount" \
@@ -124,8 +134,8 @@ in
       };
     };
 
-    # Open the published port so LAN devices (household) can reach the UI.
-    networking.firewall.allowedTCPPorts = [ cfg.port ];
+    # No firewall entry: the UI is published on loopback and Caddy is the only
+    # LAN path (features.net.caddy vhost "vane" on 8443).
   };
 
 }

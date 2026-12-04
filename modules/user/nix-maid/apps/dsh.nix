@@ -60,17 +60,12 @@ in
   # demand only and stays loopback-bound. The TUI lives in dsh-tui.nix;
   # nothing here starts a daemon.
 
-  # Phone access (dsh-pocket, installed in the `web` profile). While `dsh web`
-  # runs, the plugin's in-process bridge listens on 0.0.0.0:3081 and proxies to
-  # the loopback web app — only the bridge is reachable from the LAN, and every
-  # non-loopback request must pass the plugin's own 8-char PIN, so this rule is
-  # the second gate rather than the only one.
-  #
-  # Scoped to the uplink the phone shares (Wi-Fi clients of the 192.168.0.x
-  # router arrive here), the same way net-health opens 2586.
-  networking.firewall.interfaces.net1.allowedTCPPorts = [
-    3081 # dsh-pocket phone bridge (proxies 127.0.0.1:3080, PIN-gated)
-  ];
+  # Phone access to dsh-pocket does NOT get a firewall port. The plugin binds
+  # 0.0.0.0:3081 unconditionally (hardcoded, plugin configuration cannot change
+  # it) and its only credential is an 8-character PIN over plain HTTP. The port
+  # is therefore left closed on the LAN and the phone reaches it through Caddy
+  # instead: https://192.168.0.10:8445 (features.net.caddy vhost "pocket",
+  # Basic auth over TLS, proxying to 127.0.0.1:3081).
 
   # Install the dsh CLI into the environment (PATH).
   environment.systemPackages = [
