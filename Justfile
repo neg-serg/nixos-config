@@ -66,7 +66,7 @@ repair-rustup-linker:
 # flake at the same stage with the same error and a non-zero exit, while
 # `just check-eval` spends a second full evaluation of every other flake output
 # — ~3 s on a dirty tree, the normal case — on attributes that no activation
-# reads. `just check` stays the gate for changes to checks/, packages/ and
+# reads. `just check` stays the gate for changes to checks/, overlays/ and
 # devShells.
 # Usage: just deploy [host]
 deploy host="trantor": pleamar-sync hooks-ensure
@@ -684,25 +684,6 @@ clean-caches:
     : "${XDG_CACHE_HOME:=$HOME/.cache}"
     : "${XDG_STATE_HOME:=$HOME/.local/state}"
     rm -rf "$XDG_CACHE_HOME/zsh" || true
-
-# --- Package flake sync (git-subtree) -------------------------------------------------
-# Push packages/ subtree to standalone nixos-pkgs repo
-subtree-push-packages:
-    cd "{{repo_root}}"; \
-    if ! git remote | grep -q neg-pkgs; then \
-      echo "Adding remote: git remote add neg-pkgs git@github.com:neg-serg/nixos-pkgs.git"; \
-      git remote add neg-pkgs git@github.com:neg-serg/nixos-pkgs.git; \
-    fi; \
-    git subtree push --prefix=packages/ neg-pkgs main
-
-# Pull updates from standalone nixos-pkgs repo back into packages/ subtree
-subtree-pull-packages:
-    cd "{{repo_root}}"; \
-    if ! git remote | grep -q neg-pkgs; then \
-      echo "Error: remote 'neg-pkgs' not configured. Run: git remote add neg-pkgs git@github.com:neg-serg/nixos-pkgs.git"; \
-      exit 1; \
-    fi; \
-    git subtree pull --prefix=packages/ neg-pkgs main
 
 # --- Profiling / Benchmarking -------------------------------------------------
 

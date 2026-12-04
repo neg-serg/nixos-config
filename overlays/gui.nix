@@ -1,0 +1,67 @@
+inputs: final: prev: {
+  # nixpkgs' hyprland wraps binutils, pciutils, pkgconf and hyprland-guiutils
+  # into its runtime PATH (wrapRuntimeDeps). hyprland-guiutils is installed
+  # system-wide anyway (modules/user/nix-maid/apps/gui-apps.nix), so keeping
+  # the wrapper off saves the wrapper itself and three build-time tools in the
+  # compositor's closure.
+  hyprland = prev.hyprland.override { wrapRuntimeDeps = false; };
+  # nixpkgs records propagatedBuildInputs as their *dev* outputs (make-derivation
+  # maps them through getDev), so an icon theme's fallback propagation dragged
+  # build-time dev trees into every runtime closure that wants it:
+  # kora-icon-theme -> breeze-icons-dev -> qtsvg-dev -> qtbase-dev ->
+  # vulkan-headers, plus gtk3-dev/icu4c-dev/hicolor-dev — 78 exclusive paths and
+  # 133 MiB that nothing else needs. Kora only wants the fallback themes
+  # themselves (its index.theme inherits "breeze,hicolor"), so propagate their
+  # out outputs instead: getDev of a store-path string is that string.
+  kora-icon-theme = prev.kora-icon-theme.overrideAttrs (_: {
+    propagatedBuildInputs = [
+      "${prev.adwaita-icon-theme}"
+      "${prev.kdePackages.breeze-icons}"
+      "${prev.hicolor-icon-theme}"
+    ];
+  });
+  # Waylandar, RustGIS, Vivaldi, hypr-kdeconnect-fix and hyprqt6engine are
+  # provided by neg-pkgs; their launchers/units stay in modules/.
+  # wl and its Vicinae extension: both recipes belong to github:neg-serg/wl
+  # (`package.nix`, `vicinae/package.nix`) and are built against this package
+  # set, so the `pkgs.wl` / `pkgs.wl-switcher` names stay unchanged.
+  wl = final.callPackage (inputs.wl + "/package.nix") { };
+  wl-switcher = final.callPackage (inputs.wl + "/vicinae/package.nix") { };
+  # The two extensions with no subject repository: sources and recipes live in
+  # github:neg-serg/vicinae-extensions and are built against this package set, so
+  # the `pkgs.hyprwhspr` / `pkgs.wallhaven` names stay unchanged.
+  hyprwhspr = final.callPackage (inputs.vicinae-extensions + "/hyprwhspr.nix") { };
+  wallhaven = final.callPackage (inputs.vicinae-extensions + "/wallhaven.nix") { };
+  # The aura extension belongs to github:neg-serg/aurora (`vicinae/package.nix`),
+  # where the diary it drives lives; the host keeps the preferences and the
+  # extension symlink.
+  aura = final.callPackage (inputs.aurora + "/vicinae/package.nix") { };
+
+  # ArtCraft suite: the apps are on-demand roots
+  # (modules/user/nix-maid/apps/craft-apps.nix) built on first launch, so the
+  # system generation carries launchers and desktop entries only. VectorCraft,
+  # SoundCraft, DeckCraft, GridCraft, WordCraft and the shared `craft-fonts`
+  # bundle come from nixpkgs now — its recipes are newer than the local copies
+  # used to be (the 2026-11-21 nixpkgs bump inverted the gap). FigCraft,
+  # SolidCraft and Craft Anything are still built here: nixpkgs has no recipe.
+
+  # The keep-alive fix (exit after three event-listener failures so systemd
+  # Restart=always restarts it with fresh Hyprland IPC state) lives in the fork.
+  hyprscratch = inputs.hyprscratch.packages.${prev.stdenv.hostPlatform.system}.default;
+
+  # The pin and its five patches live in nixos-pkgs. Apply the override through
+  # this overlay's prev: importing it from the later neg-pkgs overlay would
+  # select a different package set and change the derivation.
+  vicinae = import (inputs.neg-pkgs + "/packages/vicinae/override.nix") prev;
+
+  # xdg-desktop-portal takes the `flatpak` package only for the Flatpak portal
+  # interface XML (fed to gdbus-codegen) and for the PATH wrapGApps adds; no
+  # code links libflatpak. Dropping both keeps the Flatpak manager out of the
+  # system closure — nothing here runs Flatpak apps, and the portal tests
+  # synthesize their own fake `flatpak` executable.
+  xdg-desktop-portal = prev.xdg-desktop-portal.overrideAttrs (old: {
+    mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dflatpak-interfaces=disabled" ];
+    buildInputs = builtins.filter (pkg: (pkg.pname or "") != "flatpak") (old.buildInputs or [ ]);
+  });
+
+}

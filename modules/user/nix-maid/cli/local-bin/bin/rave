@@ -1,0 +1,15 @@
+#!/bin/sh
+# rave: neural audio autoencoder — encode/decode a wav through a RAVE v2
+# TorchScript model.
+#
+# Models live in /zero/ai/music/rave (isis, sol_ordinario, VCTK, guitar_iil,
+# crozzoli); the env, its pins and a smoke test are in
+# ~/src/nix/music-stack/envs/rave. That repo owns the venv, this launcher
+# only carries the interpreter path and the shared libraries torch needs.
+#
+# Usage: rave MODEL.ts INPUT.wav OUTPUT.wav [SAMPLE_RATE]
+set -eu
+
+BASE="@MUSIC_AI_BASE@"
+export LD_LIBRARY_PATH="@ZSTD_LIB_DIR@:@ZLIB_LIB_DIR@:@GCC_LIB_DIR@:${LD_LIBRARY_PATH:-}"
+exec "$BASE/venv-rave311/bin/python" "@MUSIC_AI_LIB@/music_rave.py" "$@"

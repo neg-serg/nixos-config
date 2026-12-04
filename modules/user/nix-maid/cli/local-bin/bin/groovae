@@ -1,0 +1,15 @@
+#!/bin/sh
+# groovae: humanize a drum MIDI loop with the GrooVAE "humanize" model — same
+# hit pattern, freshly generated velocities and micro-timing.
+#
+# The env, its pins and the smoke test live in
+# ~/src/nix/music-stack/envs/groovae; the model code and the checkpoint stay
+# in /zero/ai/music-ai/groovae. Inference runs on the CPU (the venv carries
+# CUDA wheels, the host has no CUDA device).
+#
+# Usage: groovae LOOP.mid [-o OUT.mid] [--tempo 120] [--temperature 1.0]
+set -eu
+
+BASE="@MUSIC_AI_BASE@"
+export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
+exec "$BASE/venv-groovae/bin/python" "$BASE/groovae/groove_humanize.py" "$@"

@@ -119,10 +119,10 @@ graph TB
         J[pleamar Shell]
     end
     
-    subgraph "🎁 Custom Packages"
-        K[packages/overlay]
-        L[Game Launchers]
-        M[Productivity Tools]
+    subgraph "🎁 Host Package Set"
+        K[overlays/default.nix]
+        L[rust-pkgs input]
+        M[nixos-pkgs input]
     end
     
     A --> B
@@ -237,7 +237,7 @@ flowchart LR
 │   ├── 📁 system/                    # 🔧 boot/, kernel/, net/, memory/, console/
 │   ├── 📁 user/nix-maid/             # 👤 Home files and the Hyprland session
 │   └── ...                           # 📚 domain table: modules/README.md
-├── 📂 packages/                      # 🎁 Host overlays and local-bin launchers
+├── 📂 overlays/                      # 🎁 Host package set: domain overlays, slimming, fixes
 ├── 📂 files/                         # 📝 Static config files (one directory per consumer)
 ├── 📂 lib/                           # 🧰 Shared helpers and their tests
 ├── 📂 scripts/dev/                   # 🔧 Lint gates and dev utilities
@@ -497,7 +497,7 @@ Rust launcher wrapper in `rust-pkgs/game/`:
 - `pretty-printer` - CLI formatting utility
 
 > [!NOTE]
-> See [`packages/`](packages/) for the complete list.
+> See [`flake/packages.nix`](flake/packages.nix) for the complete list.
 
 ---
 

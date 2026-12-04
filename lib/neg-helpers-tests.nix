@@ -17,7 +17,7 @@ let
     extensions = [ ".lua" ];
   };
   binTree = neg.tree {
-    dir = ../packages/local-bin/bin;
+    dir = ../modules/user/nix-maid/cli/local-bin/bin;
     extensions = [ ".sh" ];
   };
   anyTree = neg.tree {
@@ -37,7 +37,7 @@ let
     ) "default.nix is exposed as <dir>.default")
     (check (modules.core.neg == ../modules/core/neg.nix) "siblings stay addressable next to it")
     (check (
-      neg.tree { dir = ../packages/local-bin/bin; } == { }
+      neg.tree { dir = ../modules/user/nix-maid/cli/local-bin/bin; } == { }
     ) "a directory with nothing addressable disappears")
     (check (libTree ? systemd-user) "the .nix extension is stripped from the key")
 

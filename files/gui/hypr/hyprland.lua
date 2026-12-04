@@ -634,7 +634,7 @@ hl.bind(M4 .. "+" .. SH .. "+v", hl.dsp.exec_cmd("~/.local/bin/screenrec screen"
 hl.bind(M4 .. "+" .. SH .. "+" .. C .. "+v", hl.dsp.exec_cmd("~/.local/bin/screenrec area"))
 -- Screen annotation overlay (wayscriber): toggle the resident drawing layer
 hl.bind(M4 .. "+" .. SH .. "+z", hl.dsp.exec_cmd("wayscriber --daemon-toggle"), { locked = true })
--- Synths: run-or-raise via packages/local-bin/bin/synth (VSTPlugin in SC / yabridge)
+-- Synths: run-or-raise via modules/user/nix-maid/cli/local-bin/bin/synth (VSTPlugin in SC / yabridge)
 hl.bind(M4 .. "+" .. SH .. "+s", hl.dsp.exec_cmd("synth Surge_XT"))
 hl.bind(M4 .. "+" .. SH .. "+l", hl.dsp.exec_cmd("synth LegendHZ"))
 hl.bind(M4 .. "+" .. SH .. "+t", hl.dsp.exec_cmd("sc-live")) -- raw SuperCollider live-coding scene (scnvim)
@@ -672,7 +672,7 @@ hl.bind(M4 .. "+" .. SH .. "+b", hl.dsp.exec_cmd('timeout 3 pleamar --say bar "e
 -- drawer used to take. Every mode is also on neru's own evdev hotkeys
 -- (Ctrl+Alt+Space hints, C recursive grid, W scroll, B bisect, G grid, F
 -- vision search), so this bind is the discoverable entry point rather than the
--- fast path. `neru-menu` (packages/local-bin/bin) asks vicinae and drives the
+-- fast path. `neru-menu` (modules/user/nix-maid/cli/local-bin/bin) asks vicinae and drives the
 -- daemon over IPC, so a picked mode starts exactly like the hotkey would.
 hl.bind(M4 .. "+" .. SH .. "+space", hl.dsp.exec_cmd('neru-menu'))
 -- The rest of the transport and the volume steps: M4+C+period/comma mimic the >

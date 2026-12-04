@@ -81,7 +81,7 @@ let
         lib.any (dir: relative == dir || lib.hasPrefix (dir + "/") relative) [
           "modules"
           "hosts"
-          "packages"
+          "overlays"
           "lib"
         ];
     };
@@ -402,7 +402,7 @@ in
   '';
 
   # ── nix wrapper guard ──────────────────────────────────────────────
-  # packages/local-bin/bin/nix is the ~/.local/bin shim that keeps `nix …` usable
+  # modules/user/nix-maid/cli/local-bin/bin/nix is the ~/.local/bin shim that keeps `nix …` usable
   # inside the DSH workspace-write sandbox, where $HOME is read-only and nix
   # cannot open its fetcher locks under ~/.cache/nix. The guard pins the
   # conditionality (a writable cache root stays untouched), the argument
@@ -412,7 +412,7 @@ in
 
   "nix-wrapper-guard" = mkScriptCheck "nix-wrapper" [ ] ''
     # Splice the whole scripts/dev dir so the gate finds lib.sh next to itself.
-    bash ${../scripts/dev}/check-nix-wrapper.sh ${../packages/local-bin/bin/nix}
+    bash ${../scripts/dev}/check-nix-wrapper.sh ${../modules/user/nix-maid/cli/local-bin/bin/nix}
   '';
 
   # ── switch patch guard ─────────────────────────────────────────────
@@ -658,7 +658,7 @@ in
   '';
 
   # ── Relative-path guard ────────────────────────────────────────────
-  # modules/, hosts/ and packages/ reach repo files through config.lib.neg.*,
+  # modules/, hosts/ and overlays/ reach repo files through config.lib.neg.*,
   # neg.rooted or the injected `paths` resolver — never by
   # counting `../..` segments, which break when the file *or* the caller moves
   # and say nothing about what they point at. The guard runs the same script
@@ -667,7 +667,7 @@ in
   # `# allow-relative-file: <reason>` marker.
 
   # `nix flake check` evaluates the flake outputs but not every package's
-  # derivation graph; force each drvPath so a broken callPackage in packages/
+  # derivation graph; force each drvPath so a broken callPackage in overlays/
   # fails the check set instead of waiting for the first build.
   "packages-eval" =
     let
@@ -700,14 +700,14 @@ in
   "relative-paths-guard" = mkScriptCheck "relative-paths" [ pkgs.findutils pkgs.gawk ] ''
     test -f ${textCheckSource}/modules/user/nix-maid/hyprland/main.nix
     test -f ${textCheckSource}/hosts/trantor/default.nix
-    test -f ${textCheckSource}/packages/overlay.nix
+    test -f ${textCheckSource}/overlays/default.nix
     bash ${../scripts/dev}/check-relative-paths.sh ${textCheckSource}
 
     # A planted violation must still fail; a silently empty scan cannot pass.
     fixture="$TMPDIR/relative-negative"
-    mkdir -p "$fixture"/{modules,hosts,packages}
+    mkdir -p "$fixture"/{modules,hosts,overlays}
     printf '{ }\n' > "$fixture/hosts/ok.nix"
-    printf '{ }\n' > "$fixture/packages/ok.nix"
+    printf '{ }\n' > "$fixture/overlays/ok.nix"
     printf 'bad = ../../flake.nix;\n' > "$fixture/modules/bad.nix"
     if bash ${../scripts/dev}/check-relative-paths.sh "$fixture" > "$TMPDIR/relative-negative.log" 2>&1; then
       echo "relative-paths negative control was not rejected" >&2

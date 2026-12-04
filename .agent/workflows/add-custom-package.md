@@ -7,15 +7,14 @@ ______________________________________________________________________
 No recipe lives in this tree. A third-party fetch-and-wrap recipe belongs in
 `github:neg-serg/nixos-pkgs`; own code belongs in its own repository, and the licensed Renoise
 installers stay outside git as the `renoise-src` path input. This workflow wires such a recipe
-through the host package set; `packages/AGENTS.md` maps each moved package set to its owner.
+through the host package set; `overlays/AGENTS.md` maps each moved package set to its owner.
 
 ## Steps
 
 ### 1. Write the recipe in its owning repository
 
 A third-party tool goes to `github:neg-serg/nixos-pkgs` (`packages/<name>/default.nix`), own code to
-its own repository as `package.nix`. Nothing is created under `packages/`: that directory holds no
-recipe.
+its own repository as `package.nix`. Nothing is created in this tree: `overlays/` holds no recipe.
 
 ### 2. Write the derivation
 
@@ -54,11 +53,11 @@ stdenv.mkDerivation {
 
 ### 3. Wire it through the owning domain overlay:
 
-Do not patch `packages/overlay.nix` for a normal package. Add it to the domain overlay that owns it,
-`packages/overlays/tools.nix` in this example:
+Do not patch `overlays/default.nix` for a normal package. Add it to the domain overlay that owns it,
+`overlays/tools.nix` in this example:
 
 ```nix
-# packages/overlays/tools.nix
+# overlays/tools.nix
 { inputs, ... }:
 final: prev:
 {
@@ -87,7 +86,7 @@ just fmt && just lint && just check
 
 ## Script Packages
 
-A `$PATH` helper goes to `packages/local-bin/bin/` (rendered into `~/.local/bin` by
+A `$PATH` helper goes to `modules/user/nix-maid/cli/local-bin/bin/` (rendered into `~/.local/bin` by
 `modules/user/nix-maid/cli/local-bin.nix`). A script the package set itself needs as an attribute is
 a `writeShellApplication` in a domain overlay:
 

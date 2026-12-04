@@ -1,0 +1,8 @@
+#!/bin/sh
+# midi-transcribe-gpu: midi-transcribe (hFT-Transformer / RobustAMT) with ROCm GPU torch.
+# Runtime: the packaged payload from nixos-music (@MIDI_TRANSCRIBE_PAYLOAD@) plus
+# @MUSIC_AI_BASE@/venv-denoise; device selection follows torch in that interpreter.
+# Usage: midi-transcribe-gpu audio.wav [-o out.mid] [--model hft|robust] [options]
+set -eu
+export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
+exec @MUSIC_AI_BASE@/venv-denoise/bin/python @MIDI_TRANSCRIBE_PAYLOAD@/transcribe.py "$@"

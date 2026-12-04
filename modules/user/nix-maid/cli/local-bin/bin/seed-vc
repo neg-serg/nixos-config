@@ -1,0 +1,23 @@
+#!/bin/sh
+# seed-vc: zero-shot voice conversion (ByteDance Seed-VC, SOTA 2025-2026).
+# venv-seedvc (torch 2.13+rocm7.1); checkpoints cached offline in @MUSIC_AI_BASE@/seed-vc/checkpoints.
+# Usage: seed-vc SOURCE.wav TARGET_REF.wav [OUTDIR] [--steps N] [--svc]
+#   SOURCE = your voice/audio, TARGET_REF = the reference voice (1-30s).
+#   --svc = singing mode (f0-condition; needs rmvpe — downloaded separately).
+set -eu
+export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
+export HF_HUB_OFFLINE=1
+SRC="${1:?usage: seed-vc SOURCE.wav TARGET_REF.wav [OUTDIR] [--steps N] [--svc]}"; REF="${2:?}"; OUT="${3:-/tmp/svc-out}"; STEPS=25; SVC=0
+shift $(( $# >= 2 ? 2 : $# ))
+while [ "$#" -gt 0 ]; do case "$1" in
+  --steps) STEPS="$2"; shift 2;;
+  --svc) SVC=1; shift;;
+  *) OUT="$1"; shift;;
+esac; done
+OUT="$(readlink -f "$OUT")"
+cd @MUSIC_AI_BASE@/seed-vc
+if [ "$SVC" = "1" ]; then
+  exec @MUSIC_AI_BASE@/venv-seedvc/bin/python inference.py --source "$SRC" --target "$REF" --output "$OUT" --diffusion-steps "$STEPS" --fp16 True --f0-condition True
+else
+  exec @MUSIC_AI_BASE@/venv-seedvc/bin/python inference.py --source "$SRC" --target "$REF" --output "$OUT" --diffusion-steps "$STEPS" --fp16 True
+fi

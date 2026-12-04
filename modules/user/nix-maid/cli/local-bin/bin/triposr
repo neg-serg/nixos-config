@@ -1,0 +1,18 @@
+#!/bin/sh
+# triposr: image → 3D mesh (VAST-AI TripoSR, MIT). Uses the pip venv at
+# @MUSIC_AI_BASE@/venv-triposr (torch CPU + torchmcubes/xatlas/moderngl).
+# Model weights (VAST-AI/TripoSR, ~700MB) live in /zero/ai/3d (HF_HOME);
+# falls back to ~/.cache/huggingface until /zero/ai/3d exists (next rebuild).
+#
+# Usage: triposr image.png [--no-remove-bg] [--output-dir out/] [--model-size small|large]
+set -eu
+
+export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
+
+if mkdir -p /zero/ai/3d 2>/dev/null; then
+  export HF_HOME="${HF_HOME:-/zero/ai/3d}"
+else
+  export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+fi
+
+exec "@MUSIC_AI_BASE@/venv-triposr/bin/python" "@MUSIC_AI_BASE@/triposr-repo/run.py" "$@"

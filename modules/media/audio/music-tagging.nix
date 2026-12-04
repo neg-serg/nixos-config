@@ -54,7 +54,7 @@ in
   config = lib.mkMerge [
     (lib.mkIf enabled {
       # The wrappers exec this interpreter and add the venv's site-packages via
-      # PYTHONPATH (packages/local-bin/bin/music-*, audio-analysis). Being part
+      # PYTHONPATH (modules/user/nix-maid/cli/local-bin/bin/music-*, audio-analysis). Being part
       # of the system closure is the point: the path is rooted, so GC leaves it
       # alone — unlike the store paths the venvs themselves symlink to.
       environment.systemPackages = [

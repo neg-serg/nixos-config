@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression gate for packages/local-bin/bin/dsh-worktree.
+# Regression gate for modules/user/nix-maid/cli/local-bin/bin/dsh-worktree.
 #
 # The helper creates real git worktrees *outside* the repository so parallel dsh
 # sessions never fight over the working copy. What this pins:

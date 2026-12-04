@@ -1,0 +1,180 @@
+#
+# Host package set: the overlay aggregate and the machine-local launchers
+#
+#
+# - This directory holds the host overlays and the `local-bin/` launchers; package recipes live in
+#   their owning repositories and are called through the flake inputs.
+# - The overlay is applied in `flake/lib.nix` (`mkPkgs`); flake outputs for the custom packages are
+#   exposed via `flake/packages.nix` (e.g. `nix build .#hwctl`).
+# - Patches that no upstream URL answers any more are tracked under `files/patches/` and resolved
+#   through the root resolver; anything above a few megabytes is a pinned asset of the
+#   `neg-serg/nixos-sources` v1 release (see the header of
+#   `overlays/vendored-sources.nix`). Files above GitHub's 100 MB limit cannot be
+#   committed, so the licensed Renoise/Redux installers sit outside the repository under
+#   `$XDG_DATA_HOME/nixos-src/renoise` (`/home/neg/.local/share/nixos-src/renoise` on trantor) and
+#   arrive as the `renoise-src` path input (`flake.nix`, `flake = false`), consumed as
+#   `inputs.renoise-src + "/<tarball>"`. Two consequences: a clone without that directory fails to
+#   evaluate `renoise`/`renoise-redux`, and relocating such a file inside the tree does not help —
+#   the flake source contains tracked files only, and absolute paths are rejected in pure
+#   evaluation.
+
+inputs: final: finalPrev:
+let
+  # Repo-root resolver (lib/neg-helpers.nix `rooted`): a package or overlay in
+  # this tree reaches a tracked patch as `paths.path "files/patches/x.patch"`
+  # instead of counting `./../../` levels. Handed to every overlay that needs it
+  # through importOvP below, and to package files by neg.functions.callPkg.
+  # The resolver itself needs the root, so this is the one place in overlays/
+  # that spells it out.
+  # allow-relative: the bootstrap line.
+  paths = (import ../lib/neg-helpers.nix).rooted ../.;
+
+  importOv = path: import path inputs final finalPrev;
+  importOvP = path: import path { inherit inputs paths; } final finalPrev;
+  functions = importOvP ./functions.nix;
+  tools = importOvP ./tools.nix;
+  media = importOv ./media.nix;
+  gui = importOv ./gui.nix;
+  dev = importOv ./dev.nix;
+  fixTinycc = importOv ./fix-tinycc.nix;
+  trim = importOv ./trim.nix;
+  vendored = importOvP ./vendored-sources.nix;
+
+  # Rust crates: github:neg-serg/rust-pkgs owns the crate list, the recipes and
+  # the two measured slimming levers (`lib/rust-slim.nix`); its overlay is
+  # applied in `flake/lib.nix` before this one, so every crate is already built
+  # against this package set as `final.rustPkgs.<crate>`. This tree only slims
+  # them and keeps the `pkgs.neg.*` names — the crate list is not repeated here.
+  # The extra names are Rust binaries whose recipes live in their own flakes
+  # (aurora, sing-box, telegram, grammers), so `rust-pkgs` cannot list them.
+  rustSlim = inputs.rust-pkgs.lib.slim;
+  slimNames = builtins.attrNames final.rustPkgs ++ [
+    "aurora"
+    "aurora-headphones"
+    "aurora-plugins"
+    "sing-box-proxy"
+    "telegram-notify"
+    "tgchat-rs"
+  ];
+  # Top-level Rust names this tree still defines; the rest are slimmed where
+  # their owner defines them (nixos-pkgs wraps its own).
+  rustTopNames = [
+    "pwroute"
+    "wl"
+  ];
+  chunks =
+    functions // tools // media // dev // gui // fixTinycc // trim // vendored // disableChecks;
+  slimChunks =
+    chunks
+    // builtins.listToAttrs (
+      map (n: {
+        name = n;
+        value = rustSlim chunks.${n};
+      }) rustTopNames
+    );
+
+  # WARNING: disableChecks MUST be last in the merge chain (//) below.
+  # It calls overrideAttrs which resets any prior overrides on the same package.
+  disableChecks = import ./disable-checks.nix inputs final finalPrev;
+in
+# Standard overlay pattern: merge top-level attributes
+slimChunks
+// {
+
+  # Merge the host's own entries with the input's crate set, then slim every
+  # Rust name once. The chunk overlays are merged last: their recipes call
+  # `prev.callPackage` (often with extra arguments) and keep the derivation
+  # they had before the crates moved out.
+  neg =
+    let
+      base = {
+        # The harness is the dsh-app repository's recipe
+        # (github:neg-serg/dsh-app), built against this package set; the
+        # patcher it runs lives in rust-pkgs and is passed in, so the
+        # repository needs no second copy of it.
+        dsh = final.callPackage (inputs.dsh-app + "/package.nix") { inherit (final.neg) dsh-patch; }; # DeepSeek Harness agent CLI (dsh)
+        # Context budget + tool-protocol guard in front of llama-swap; owned by
+        # github:neg-serg/llm-proxy, built against this package set.
+        llm-proxy = final.callPackage (inputs.llm-proxy + "/package.nix") { };
+        # Local vector search over the notes; its repository owns the CLI,
+        # offline tests and the absolute-interpreter Python wrapper.
+        rag-search = final.callPackage (inputs.rag-search + "/package.nix") { };
+        # Focused Kitty font-zoom control CLI; the watcher stays a live-linked
+        # checkout, while this repository owns the single-command Rust crate.
+        kitty-font-zoom = final.callPackage (inputs.kitty-font-zoom + "/package.nix") { };
+        # Unattended GPU jobs (VRAM preflight, systemd runner, report), owned by
+        # github:neg-serg/nightjob; the wrapper PATH is the repository's, so the
+        # session's hyprctl/llmctl stay behind it.
+        nightjob = final.callPackage (inputs.nightjob + "/package.nix") { }; # nightjob: overnight GPU jobs with a VRAM budget and a report
+        # The player and its catalogue CLI are the aurora repository's own recipe
+        # (`nix/package.nix`), built against this package set — the same
+        # `callPackage` line as llm-proxy above.
+        aurora = final.callPackage (inputs.aurora + "/nix/package.nix") { }; # aurora: local MPD player with a Vulkan UI
+        aurora-headphones = final.callPackage (inputs.aurora + "/nix/package.nix") {
+          toolsOnly = true;
+        }; # aurora-headphones: the headphone model catalogue CLI, without the player's Vulkan closure
+        # The eight plugins that talk to the rest of the machine, as programs the player spawns
+        # (a JSON line each way, no shared library). The derivation is the plugins repository's
+        # own `nix/package.nix`, so the layout of a plugin directory is decided where the
+        # programs live; this line only pins the revision it builds from.
+        aurora-plugins = final.callPackage (inputs.aurora-plugins + "/nix/package.nix") { }; # aurora-plugins: autodj, lyrics, mpris, musicbrainz, notify, remaining, scrobble and spectroscope as programs
+        renoise-redux = final.callPackage (inputs.nixos-music + "/pkgs/renoise-redux/default.nix") {
+          renoiseSrc = inputs.renoise-src;
+        }; # Renoise Redux VST3 plugin (licensed build); the recipe lives in nixos-music
+        # The seven pleamar workers and wallpaper-palettes live at the top level
+        # of the pleamar-config flake (pkgs.pleamar-*): the crates and their
+        # recipes moved there, so they are deliberately absent from `neg`.
+        # Docling (~3.9 GiB with its layout/table models): PDF/DOCX → Markdown.
+        # Deliberately outside the system closure — it lives in the `ai` devshell
+        # and behind the `docling` flake app; pdf2md resolves `docling` from PATH.
+        #
+        # saxonche is the Schematron backend doclang wants for
+        # `doclang validate` without `--xsd-only` (the `schematron-saxon` extra);
+        # nixpkgs ships it, so the devshell can validate `.dclx` markup fully.
+        #
+        # ignoreCollisions: in the pinned nixpkgs (docling 2.118.0) the full
+        # package propagates `docling-slim` and BOTH install bin/docling-tools, so
+        # buildEnv refuses the environment ("two given paths contain a conflicting
+        # subpath", exit 25). The copies are the same version — keep the first.
+        docling-env =
+          (final.python3.withPackages (ps: [
+            ps.docling
+            ps.saxonche
+          ])).overrideAttrs
+            (_: {
+              ignoreCollisions = true;
+            });
+      }
+      // final.rustPkgs
+      // (functions.neg or { })
+      // (tools.neg or { })
+      // (media.neg or { })
+      // (dev.neg or { })
+      // (gui.neg or { });
+    in
+    builtins.mapAttrs (
+      name: value: if builtins.elem name slimNames then rustSlim value else value
+    ) base;
+
+  # tmd-top and tewi are packaged in github:neg-serg/nixos-pkgs (their recipes
+  # moved there with the rest of the fetch-and-wrap set); the host only installs
+  # them (modules/monitoring, modules/torrent).
+
+  # elio (the three-pane terminal file manager) is packaged in
+  # github:neg-serg/nixos-pkgs; its overlay defines `elio` with the same
+  # rustSlim wrap, so no local recipe is kept here.
+
+  # Code200x Unicode font family (pkgs.ttf-code2000 … ttf-code20x3) is packaged
+  # in github:neg-serg/nixos-pkgs; its overlay defines the four names.
+
+  # `python3-lto` and `buildFHSEnv` used to be wrapped here. Both were shadowed
+  # before any consumer saw them — `python3-lto` by the neg-pkgs overlay and
+  # `buildFHSEnv` by the last overlay in flake/lib.nix — so they were removed;
+  # those owners carry the LTO/untangle and the /sbin/ldconfig fixes now.
+
+  # Ollama: the ROCm build is nixpkgs' own `ollama-rocm` again (0.40.16 at the
+  # 2026-11-21 pin, substitutable from cache.nixos.org). The local copy under
+  # packages/ollama-qwen38 existed because 0.32.x lacked the qwen3.8 renderer
+  # and its per-arch ROCm build was not cached; both reasons are gone.
+
+}

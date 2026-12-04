@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-nix-wrapper.sh <wrapper> — guard for packages/local-bin/bin/nix, the
+# check-nix-wrapper.sh <wrapper> — guard for modules/user/nix-maid/cli/local-bin/bin/nix, the
 # ~/.local/bin shim that keeps `nix …` usable when $HOME is read-only (the DSH
 # workspace-write sandbox).
 #

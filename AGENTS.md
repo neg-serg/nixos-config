@@ -18,7 +18,7 @@ Scope
 
 - Applies to the entire `/etc/nixos` tree. Prefer the existing structure (`modules/`, `hosts/`,
   `modules/user/nix-maid/`) and the surrounding style.
-- Nested `AGENTS.md` files exist under `modules/`, `packages/`, `scripts/`, `secrets/`,
+- Nested `AGENTS.md` files exist under `modules/`, `overlays/`, `scripts/`, `secrets/`,
   `secrets/home/`, `hosts/`. Read the nearest one before touching that subtree; nested rules win
   where they conflict with this file.
 
@@ -70,7 +70,7 @@ Rollout
   (`Super+Shift+N`) runs.
   Neither runs `check-eval` any more: the build evaluates the toplevel itself and fails at the
   same stage, so a second full flake evaluation only added ~3 s to every deploy. Use
-  `just check-eval` by hand after touching `checks/`, `packages/` or a devShell; `just check`
+  `just check-eval` by hand after touching `checks/`, `overlays/` or a devShell; `just check`
   remains the gate of record.
 - Agent order: clean/intentional `git status` (the tree is what gets activated) → `just fmt` →
   `just lint` → build the closure → verify what `result` contains → commit (see "Committing"; with
@@ -91,7 +91,9 @@ Project Structure
 - `modules/` — system modules by domain; feature flags in `modules/features/<domain>.nix`.
 - `hosts/trantor/` — host glue: `hardware.nix`, `networking.nix`, `services/`, the
   notify/telegram units and `unbound-hosts.nix`.
-- `packages/` — host overlays and `local-bin/`; `lib/` — shared helpers (`opts.nix`,
+- `overlays/` — the host package set (domain overlays and `default.nix`); the `~/.local/bin`
+  launchers live under `modules/user/nix-maid/cli/local-bin/`.
+- `lib/` — shared helpers (`opts.nix`,
   `neg-helpers.nix`, `systemd-user.nix`, ...); `secrets/` — SOPS; `files/` — config files.
 - `scripts/dev/` — utility scripts; `.agent/workflows/` — step-by-step procedures (no overviews
   or generated maps); `.githooks/` — hooks (`just hooks-enable`, currently enabled).
@@ -104,7 +106,7 @@ Project Structure
 - Neovim config is `github:neg-serg/nvim-config` at `~/src/nix/nvim-config`, linked live into
   `~/.config/nvim`; deliberately not a flake input.
 - More packages live outside this tree, each in its own repository. The authoritative list is
-  `packages/AGENTS.md` plus the own inputs in `flake.nix`; do not copy a recipe back in, and do not
+  `overlays/AGENTS.md` plus the own inputs in `flake.nix`; do not copy a recipe back in, and do not
   maintain a second list here that will drift.
 
 Feature Flags
@@ -192,7 +194,7 @@ Builds and substitution
   from-scratch proof and whenever the proxy is down (stalled lookups cost minutes).
 - Sandboxed builds have no network: prefetch blocked sources with `just seed`
   (`scripts/dev/nix-seed-fods.sh`).
-- In a sandboxed agent session bare `nix` works through `packages/local-bin/bin/nix` →
+- In a sandboxed agent session bare `nix` works through `modules/user/nix-maid/cli/local-bin/bin/nix` →
   `~/.local/bin/nix`, which keeps the fetcher cache writable; outside a sandbox it is a
   passthrough. Guard: `scripts/dev/check-nix-wrapper.sh` (flake check `nix-wrapper-guard`).
 
@@ -212,7 +214,7 @@ Committing
   progress.
 - One scope per commit; split unrelated changes even when one session found them together.
 - Gates first: `just fmt`, `just lint`, and `just check` for anything the flake evaluates
-  (`modules/`, `hosts/`, `packages/`, `checks/`, `flake.nix`). Comment-only, documentation-only
+  (`modules/`, `hosts/`, `overlays/`, `checks/`, `flake.nix`). Comment-only, documentation-only
   and `scripts/`-only changes do not change the evaluation, so `just fmt` + `just lint` are their
   gate. A failing gate is reported, never committed around.
 - A commit is not a switch. With the rollout watcher running, a commit on a clean `main` deploys
@@ -226,7 +228,7 @@ Commit style
 - Use a bracketed scope prefix consistent with history: `[media/audio] ...`, `[hosts/trantor] ...`,
   `[docs] ...`.
 - Common scopes: nixpkgs, flake/*, core/*, hosts/<hostname>, dev/*, cli/*, hardware/*, media/*,
-  servers/*, modules/*, packages/*, docs, ci, refactor.
+  servers/*, modules/*, overlays/*, docs, ci, refactor.
 - Imperative, short, specific, no trailing period.
 - Examples:
   - `[media/audio] Add SuperCollider live-coding stack`

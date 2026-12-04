@@ -1,0 +1,8 @@
+#!/bin/sh
+# tts-clone: zero-shot TTS voice cloning via XTTS-v2 (RU/EN/17 langs, CPU).
+# Clones the voice from a reference recording and speaks new text.
+# Usage: tts-clone "TEXT" REFERENCE.wav OUT.wav [--lang ru]
+set -e
+export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
+PY=@MUSIC_AI_BASE@/venv-xtts/bin/python
+exec "$PY" "@MUSIC_AI_LIB@/speech_clone.py" "$@"

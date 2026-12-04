@@ -24,7 +24,7 @@
 #     nix-apps update vivaldi      # ... or one name
 #     nix-apps clean renoise       # drop the pin; the path survives until GC
 #
-# Adding an app: expose a flake attr (flake/custom-packages.nix) and
+# Adding an app: expose a flake attr (flake/packages.nix) and
 # wrap it through lib/on-demand-app.nix; the CLI discovers it by root name. Where
 # the attr name differs from the root name, add the pair to map_attr() in
 # nix-apps.sh (docling → docling-env, searx → searxng today).

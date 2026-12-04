@@ -1,0 +1,10 @@
+#!/bin/sh
+# pitch-f0: fundamental frequency tracking via torchcrepe (CPU, >10x realtime).
+# For live coding / analysis: f0 curve + optional MIDI notes.
+# Usage: pitch-f0 FILE [--notes] [--hop SAMPLES] [--model tiny|full]
+# Output: "time_seconds f0_hz [midi_note]" per frame (100-sample hop default).
+set -e
+[ -n "$1" ] && [ -f "$1" ] || { echo "usage: pitch-f0 FILE [--notes]" >&2; exit 2; }
+export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
+PY=@MUSIC_AI_BASE@/venv-beat/bin/python
+exec "$PY" "@MUSIC_AI_LIB@/music_analysis.py" f0 "$@"

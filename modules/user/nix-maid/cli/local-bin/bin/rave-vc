@@ -1,0 +1,19 @@
+#!/bin/sh
+# rave-vc: RAVE voice conversion — encode with a source model, decode with a
+# target model. Both must be RAVE v2 with compatible latent sizes.
+#
+# Model dir: /zero/ai/music/rave (isis.ts, sol_ordinario.ts, VCTK.ts,
+# guitar_*, crozzoli_*). The env lives in ~/src/nix/music-stack/envs/rave.
+# The payload expects the models positionally and resolves bare names under
+# MUSIC_AI_RAVE_MODEL_DIR; a path containing a slash is used as-is. Both
+# models must share latent dimensions.
+#
+# Usage:
+#   rave-vc isis sol_ordinario INPUT.wav OUTPUT.wav
+#   rave-vc VCTK isis INPUT.wav OUTPUT.wav
+set -eu
+
+BASE="@MUSIC_AI_BASE@"
+export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
+export MUSIC_AI_RAVE_MODEL_DIR="/zero/ai/music/rave"
+exec "$BASE/venv-rave311/bin/python" "@MUSIC_AI_LIB@/music_rave_vc.py" "$@"

@@ -1,0 +1,10 @@
+#!/bin/sh
+# audio-beats: tempo (BPM) + beat times from an audio file (madmom, offline).
+# For live-coding sync: feed the BPM into the sequencer and use beats as cues.
+# Usage: audio-beats FILE
+# Output: "bpm <N>", then beat times in seconds, one per line.
+set -e
+[ -n "$1" ] && [ -f "$1" ] || { echo "usage: audio-beats FILE" >&2; exit 2; }
+export LD_LIBRARY_PATH="@GCC_LIB_DIR@:@ZLIB_LIB_DIR@:@ZSTD_LIB_DIR@:${LD_LIBRARY_PATH:-}"
+PY=@MUSIC_AI_BASE@/venv-beat/bin/python
+exec "$PY" "@MUSIC_AI_LIB@/music_analysis.py" beats "$1"
