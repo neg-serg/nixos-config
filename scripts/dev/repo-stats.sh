@@ -28,8 +28,8 @@ domains=$(
 )
 commits=$(git rev-list --count HEAD)
 
-# The flake surface is 144 attributes; custom-packages.nix itself has 142
-# entries, the other two (default, pleamar-wm) come from flake/per-system.nix.
+# The flake surface: `mkCustomPkgs` (flake/packages.nix) plus the two entries
+# `default` and `pleamar-wm` from flake/per-system.nix.
 packages=""
 if command -v nix > /dev/null 2>&1 && command -v jq > /dev/null 2>&1; then
   packages=$(

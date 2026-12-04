@@ -494,7 +494,7 @@ Rust launcher wrapper in `rust-pkgs/game/`:
 - `two_percent` - Optimized fuzzy finder (skim fork)
 - `duf` - Better `df` with plain style
 - `comma` - Nix `,command` wrapper
-- `pretty_printer` - CLI formatting utility
+- `pretty-printer` - CLI formatting utility
 
 > [!NOTE]
 > See [`packages/`](packages/) for the complete list.
