@@ -47,10 +47,6 @@ in
         "msg-cache-size" = "8m";
         # The kernel grants 4 MiB for a receive buffer (net.core.rmem_max).
         "so-rcvbuf" = "4m";
-        # Enable detailed runtime statistics for exporters (histograms, counters)
-        "extended-statistics" = true;
-        "statistics-interval" = 0; # disable periodic logging; exporter pulls on demand
-        "statistics-cumulative" = true;
         "minimal-responses" = cfg.tuning.minimalResponses;
         "prefetch" = cfg.tuning.prefetch;
         "prefetch-key" = cfg.tuning.prefetchKey;
