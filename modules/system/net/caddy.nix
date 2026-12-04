@@ -29,11 +29,22 @@ let
 
   # A vhost is the Caddy site address (address:port) plus the upstream it
   # proxies to. Anything app-specific rides in `extraConfig`.
+  # BCrypt "user hash" line, kept in files/net/caddy-basic-auth: the hash is
+  # derived from a random 24-character password, so publishing it in a
+  # world-readable store path costs nothing (offline cracking of a 24-character
+  # random secret is out of reach) while keeping the password out of /nix.
+  basicAuthBlock = lib.optionalString (cfg.basicAuth != "") ''
+    basic_auth {
+      ${cfg.basicAuth}
+    }
+  '';
+
   mkVirtualHost =
     _name: vhost:
     lib.nameValuePair "${cfg.address}:${toString vhost.listen}" {
       extraConfig = lib.concatStringsSep "\n" (
         [
+          basicAuthBlock
           # Local CA: no ACME, no public DNS name, nothing leaves the LAN.
           "tls internal"
           "reverse_proxy ${vhost.upstream}"
@@ -49,6 +60,16 @@ in
       type = lib.types.str;
       default = "127.0.0.1";
       description = "Address Caddy binds its site ports on (the host's LAN address, e.g. 192.168.0.10).";
+    };
+
+    basicAuth = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = ''
+        One `user <bcrypt-hash>` line (see `caddy hash-password`), applied to
+        every vhost. Empty disables authentication. The credential itself is
+        stored in secrets/caddy-basic-auth.sops.yaml.
+      '';
     };
 
     vhosts = lib.mkOption {
