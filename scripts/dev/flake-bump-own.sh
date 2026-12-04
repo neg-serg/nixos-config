@@ -96,6 +96,7 @@ lock_rev() {
 
 # Published own inputs that are cheap enough to rebuild weekly.
 inputs=(
+  aura-diary
   aurora-plugins
   dsh-app
   dsh-plugins

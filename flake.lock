@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "aura-diary": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796410805,
+        "narHash": "sha256-AIDapdm6OJ4d23VcLGpj+Wn2PkGU76AgjdqRo2jEplU=",
+        "owner": "neg-serg",
+        "repo": "aura-diary",
+        "rev": "75cb1bfafd845255ad2596189982848ac1f9e8e7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "neg-serg",
+        "repo": "aura-diary",
+        "type": "github"
+      }
+    },
     "aurora": {
       "inputs": {
         "nixpkgs": [
@@ -1585,6 +1605,7 @@
     },
     "root": {
       "inputs": {
+        "aura-diary": "aura-diary",
         "aurora": "aurora",
         "aurora-plugins": "aurora-plugins",
         "aws-emulator": "aws-emulator",
