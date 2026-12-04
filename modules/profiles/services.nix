@@ -61,6 +61,12 @@ in
                 options = {
                   domain = opts.mkStrOpt { description = "Domain to rewrite"; };
                   answer = opts.mkStrOpt { description = "Rewrite answer (IP or hostname)"; };
+                  # AdGuardHome's legacy rewrites carry their own enabled flag;
+                  # one that omits it is loaded disabled and answers nothing.
+                  enabled = opts.mkBoolOpt {
+                    default = true;
+                    description = "Apply this rewrite";
+                  };
                 };
               }
             ];
