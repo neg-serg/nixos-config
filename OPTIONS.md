@@ -74,6 +74,24 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   background layer and the pinned window would cover its still image — exactly one of the two may
   be active. The clip comes from the HunyuanVideo recipe in the header of
   `modules/user/session/wallpaper-video.nix`.
+- **LAN HTTPS entry point** (`features.net.caddy.enable`, default off): one Caddy instance serves
+  the web services that were moved off the LAN, with a certificate from its own local CA (no ACME,
+  no public name). Sites are declared in `hosts/trantor/services/policy.nix` as
+  `features.net.caddy.vhosts.<name> = { listen; upstream; extraConfig; }` — one HTTPS port per
+  service, because the household clients resolve `trantor.local` over mDNS and a path-prefix layout
+  breaks apps that emit absolute URLs. Every site carries `basic_auth`: the bcrypt hash is
+  `files/net/caddy-basic-auth` (world-readable on purpose, derived from a random 24-character
+  password), the password itself is `secrets/caddy-basic-auth.sops.yaml` (`sops -d`). The CA
+  certificate is published at `/etc/caddy/root.crt` for a one-time client import, and
+  `just check-lan-https` probes the whole path (anonymous 401, authenticated 200, upstream 502).
+- **Passwordless switch is off** (`features.security.agentSwitch.enable` and
+  `features.system.rolloutWatch.enable`, both false on trantor): they move together — the watcher's
+  only consumer is the root unit the switch installs. With them off nothing deploys a commit and
+  `just switch-sudo` is the only activation path; `sudo` prompts, because
+  `security.pam.sshAgentAuth` is off too.
+- **LAN audio** (`features.media.audio.lanAccess.enable`): MPD on all interfaces plus the PipeWire RTP
+  multicast sink. There is no Pulse-compatible TCP server any more: the protocol carries no
+  authentication, so any host on the LAN could capture the microphone, not just play audio.
 - **Pleamar shell** (`features.gui.pleamar.enable`, default off): per-scene systemd user units
   (`pleamar-<scene>.service`) run `pkgs.pleamar` on `~/.config/pleamar/shells/<scene>/<scene>.plm`
   with memory/CPU caps, a `pleamar-health` hang watchdog, and nix-maid links of

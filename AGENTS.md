@@ -39,30 +39,44 @@ Quick Commands
   `aurora` `git+ssh` input (`error: Failed to fetch git repository ...`). Use the rollout paths
   below.
 
-Automatic rollout (hard fact)
+Automatic rollout (currently OFF)
 
-- `features.system.rolloutWatch` is enabled on trantor (`hosts/trantor/default.nix`): every two
-  minutes `nixos-rollout-watch.timer` takes a clean `main`, runs `just check-fast`, builds the
-  toplevel and starts `nixos-agent-rollout.service` with the verified store path. A commit on
-  `main` is a deploy request. It is a **user** timer: check it with `systemctl --user is-enabled
-  nixos-rollout-watch.timer`; the system manager has no unit of that name.
+- `features.security.agentSwitch` and `features.system.rolloutWatch` are **off** on trantor
+  (`hosts/trantor/default.nix`): no `nixos-agent-switch` binary, no polkit rule, no watcher timer.
+  A commit on `main` therefore stays local; activation is the explicit, password-gated
+  `just switch-sudo`. `just agent-switch` and `just deploy` fail while the flags are off — the unit
+  they start does not exist. Do not "fix" that by inventing another passwordless path: an agent
+  asks the human to run `just switch-sudo`.
+- Why it was turned off: with the switch on, anything that can write `/etc/nixos` can install a
+  root unit. The verified-artifact gate keeps accidents out, not an adversary. The mechanism and
+  its constraints are documented in `.agent/workflows/rebuild.md`; re-enabling means flipping both
+  flags and switching once by hand.
+- When it is on, the watcher takes a clean `main` every two minutes, runs `just check-fast`,
+  builds the toplevel and starts `nixos-agent-rollout.service` with the verified store path. It is
+  a **user** timer: check it with `systemctl --user is-enabled nixos-rollout-watch.timer`; the
+  system manager has no unit of that name.
 - Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the watcher itself and
-  `flake.lock` are only reported, never auto-deployed; those need `just switch-sudo`.
-- `flake-bump-own.timer` commits `flake.lock` weekly (Sunday 04:00). The watcher reports that commit
-  and stops: no upstream input is signature-verified, so the lock change is a manual switch.
+  `flake.lock` were only ever reported, never auto-deployed; those need `just switch-sudo`.
+- `flake-bump-own.timer` still commits `flake.lock` weekly (Sunday 04:00). With the watcher off
+  that commit waits for the next manual switch.
 - Details, journal commands and the pause switch: `.agent/workflows/rebuild.md`.
 
 Rollout
 
-- Agent (no password): `just agent-switch "$(readlink -f result)"`. It writes the verified
-  toplevel to `.agent/switch-request` and starts the root-owned `nixos-agent-rollout.service`
+- Human path, and the only one today: `just switch-sudo`. It builds with the invoking user's
+  credentials and activates through sudo, which prompts: `sudo` no longer accepts the ssh-agent key
+  (`security.pam.sshAgentAuth` is off, see modules/security/default.nix), and the passwordless
+  switch mechanism is disabled by the flags above.
+- Agent path, only with `features.security.agentSwitch` enabled: `just agent-switch "$(readlink -f
+  result)"`. It writes the verified toplevel to `.agent/switch-request` and starts the root-owned
+  `nixos-agent-rollout.service`
   (a pre-rename generation still ships `nixos-agent-switch.service`, so the recipes fall back to
   it). The unit
   re-builds the flake as the main user, refuses when the tree now builds a different toplevel,
   activates only the verified path as root, and logs HEAD, the dirty-file list and the artifact to
   the journal (`journalctl -u nixos-agent-rollout`; the work unit is
   `nixos-agent-rollout-work`).
-- Human fallback: `just switch-sudo` builds with the invoking user's credentials, then runs
+- That path used to be the fallback: `just switch-sudo` builds with the invoking user's credentials, then runs
   `nix-env --set` plus `switch-to-configuration` with `NIXOS_INSTALL_BOOTLOADER=1` through sudo
   (password prompt on purpose: it still works when the polkit rule or
   `nixos-agent-rollout.service` does not). `just deploy` is the polkit path — `pleamar-sync` and
@@ -181,11 +195,15 @@ Builds and substitution
 - `cache.nixos.org` is unreliable directly and answers through the sing-box SOCKS5 proxy, which
   `nix-daemon` uses (`features.net.nixDaemonProxy`); root's `/root/.config/nix/nix.conf` is pinned
   to the same cache by tmpfiles (`modules/nix/settings.nix`). The main user's client is pinned the same
-  way through nix-maid (`modules/user/nix-maid/sys/nix.nix`): a build started by that user sends its
-  own substituter list to the daemon, and the list is what removes the installer's dead
-  `install.determinate.systems`. `just check` and `just check-fast` also pass
-  `--option substituters https://cache.nixos.org/`, which keeps the gates correct before the user
-  config is installed. Deploy targets substitute.
+  way through nix-maid (`modules/user/nix-maid/sys/nix.nix`). That client list only matters for
+  builds that do not go through the daemon: `trusted-users` is `root` only, so nix-daemon ignores a
+  client-specified `--option substituters` (with a warning) and keeps its own pin, which is the same
+  `cache.nixos.org`. `just check` and `just check-fast` still pass the option; it is one warning
+  line, not a failure. Deploy targets substitute.
+- The same trust boundary means `--option sandbox false` is ignored for the login user:
+  `scripts/dev/nix-seed-fods.sh` (behind `just seed`) detects that and prints the `sudo env
+  http_proxy=... nix build --option sandbox false` line to run for a fixed-output derivation whose
+  fetch only works on the host network.
 - `just check-source` and `just flag` pass `--option substitute false`; `just check`, `check-fast`
   and the deploy/switch targets do not. `just check` keeps substitution on because its checks take
   tool *outputs* from nixpkgs, not a toolchain: with substitution off the build graph of the 24
@@ -217,9 +235,8 @@ Committing
   (`modules/`, `hosts/`, `overlays/`, `checks/`, `flake.nix`). Comment-only, documentation-only
   and `scripts/`-only changes do not change the evaluation, so `just fmt` + `just lint` are their
   gate. A failing gate is reported, never committed around.
-- A commit is not a switch. With the rollout watcher running, a commit on a clean `main` deploys
-  within ~2 minutes; with the timer stopped, the commit stays local and activation remains the
-  explicit `just agent-switch` / `just deploy` / `just switch-sudo`.
+- A commit is not a switch. The rollout watcher is off on trantor, so a commit stays local and
+  activation is the explicit `just switch-sudo` (password). Agents hand that step to the human.
 - Ask before committing only when the commit must leave the host (`git push`) or when the user
   asked to stop at the patch.
 

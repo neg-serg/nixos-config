@@ -7,15 +7,19 @@ ______________________________________________________________________
 ## Quick Command
 
 ```bash
-just deploy
+just switch-sudo
 ```
+
+`just deploy` and `just agent-switch` currently fail: `features.security.agentSwitch` and
+`features.system.rolloutWatch` are off on trantor, so the root unit they start does not exist. See
+"Who runs it" for how to bring the mechanism back.
 
 `deploy` builds the host toplevel through rom (the build-graph monitor), updates
 `/nix/var/nix/profiles/system` and runs `switch-to-configuration switch` — the same steps as
 `nixos-rebuild switch`, with the build rendered as a graph.
 
-On trantor the watcher may already deploy a clean committed `main`; the manual paths below are for
-uncommitted work, risky paths and failures.
+Nothing deploys a commit on its own any more: the watcher is off (see "Automatic rollout"), so every
+generation comes from `just switch-sudo`, which prompts for the password.
 
 ## Steps
 
@@ -32,12 +36,15 @@ uncommitted work, risky paths and failures.
      -- --out-link result
    ```
 
-1. **Switch to new generation**: `agent-switch` requires the artifact produced by the preceding
-   build:
+1. **Switch to new generation**: with the mechanism off, the artifact is only a build; the switch
+   itself is the password-gated recipe:
 
    ```bash
-   just agent-switch "$(readlink -f result)"
+   just switch-sudo
    ```
+
+   (`just agent-switch "$(readlink -f result)"` is the passwordless path and works only while
+   `features.security.agentSwitch` is on.)
 
 ## Options
 
@@ -80,9 +87,12 @@ That redirect does not help on trantor: the private input fails first. Use the r
 
 ## Who runs it
 
-Two paths, preferred one first:
+Two paths. The agent rollout is **off on trantor today** (`hosts/trantor/default.nix` sets
+`features.security.agentSwitch.enable = false` and `features.system.rolloutWatch.enable = false`):
+the units below are not installed, so an agent asks the human to run `just switch-sudo`. Flipping
+both flags back on restores it.
 
-1. **Agent rollout (no password).** `features.security.agentSwitch` (on by default) installs a
+1. **Agent rollout (no password), when enabled.** `features.security.agentSwitch` installs a
    root-owned oneshot unit plus a polkit rule that lets the main user start exactly
    `nixos-agent-rollout.service` (`modules/security/agent-switch.nix`) — polkit, not setuid sudo, so
    the trigger also works from a session sandbox. The unit re-builds the flake as the main user
@@ -107,8 +117,8 @@ Two paths, preferred one first:
    name, and a pre-rename generation still ships `nixos-agent-switch.service`; the recipes fall back
    to that unit name.
 
-1. **Human switch.** Use it when the mechanism is off, not activated yet, or when the change *is*
-   the mechanism:
+1. **Human switch — the only path today.** Use it when the mechanism is off, not activated yet, or
+   when the change *is* the mechanism:
 
    ```bash
    just switch-sudo
@@ -126,19 +136,20 @@ Two paths, preferred one first:
    2026-11-26 17:15:48, twelve seconds in, and the same failure hit the agent unit on 2026-11-25.
    `just deploy` stays on the polkit path: build, then `just agent-switch`.
 
-`sudo` stays password-gated: the `nixos-rebuild` and `env *` NOPASSWD entries were removed on
-purpose (`modules/security/default.nix` — passwordless arbitrary root, since the activated flake is
-user-writable), and `features.security.tpmSudo` is off on this host. The one passwordless root path
-is the agent-switch mechanism, and it is narrow: a single polkit rule for one unit and the `start`
-verb, verified artifact only. Never add `-n` to a sudo command.
+`sudo` is password-gated, and now genuinely so: the `nixos-rebuild` and `env *` NOPASSWD entries
+were removed on purpose (`modules/security/default.nix` — passwordless arbitrary root, since the
+activated flake is user-writable), `security.pam.sshAgentAuth` is off (the login key has no
+passphrase and is no longer loaded into the agent, so `sudo -n` cannot authenticate itself), and
+`features.security.tpmSudo` is off on this host. With the agent-switch mechanism off there is **no**
+passwordless root path left. Never add `-n` to a sudo command.
 
 ## Automatic rollout (watcher)
 
-`features.system.rolloutWatch` (enabled on trantor, `hosts/trantor/default.nix`) runs
-`nixos-rollout-watch` every two minutes in the user manager
-(`modules/user/nix-maid/sys/user-services/rollout-watch.nix`). For a new commit on a clean `main` it
-runs `just check-fast`, builds the host toplevel and writes the verified store path to
-`.agent/switch-request` — the same request an agent makes by hand above — then starts
+**Currently disabled** together with `features.security.agentSwitch`; enabling it means flipping
+both flags and switching once by hand. When enabled it runs `nixos-rollout-watch` every two minutes
+in the user manager (`modules/user/nix-maid/sys/user-services/rollout-watch.nix`). For a new commit
+on a clean `main` it runs `just check-fast`, builds the host toplevel and writes the verified store
+path to `.agent/switch-request` — the same request an agent makes by hand above — then starts
 `nixos-agent-rollout` itself and waits for the result. The report goes to ntfy, the desktop and
 Telegram.
 
