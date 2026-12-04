@@ -9,15 +9,10 @@ let
   packages = [
     pkgs.tomb # simple encrypted vaults (LUKS+dm-crypt) for secrets
     pkgs.pass-git-helper # Git credential helper backed by pass
-    (pkgs.pass.withExtensions (
-      # Stores, retrieves, generates, and synchronizes passwords ...
-      ext: with ext; [
-        pass-import
-        pass-otp
-        pass-tomb
-        pass-update
-      ]
-    )) # pass + OTP/import/tomb/update extensions
+    # Shared with nix-maid's mail module through lib/pass.nix: two separate
+    # `pass.withExtensions` calls build two derivations with the same name and
+    # buildEnv then keeps only one bin/pass.
+    (import (config.lib.neg.path "lib/pass.nix") { inherit pkgs; }) # pass + OTP/import/tomb/update extensions
   ];
 in
 {
