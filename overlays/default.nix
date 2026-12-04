@@ -5,11 +5,11 @@
 # - This directory holds the host overlays and the `local-bin/` launchers; package recipes live in
 #   their owning repositories and are called through the flake inputs.
 # - The overlay is applied in `flake/lib.nix` (`mkPkgs`); flake outputs for the custom packages are
-#   exposed via `flake/custom-packages.nix` (e.g. `nix build .#hwctl`).
+#   exposed via `flake/packages.nix` (e.g. `nix build .#hwctl`).
 # - Patches that no upstream URL answers any more are tracked under `files/patches/` and resolved
 #   through the root resolver; anything above a few megabytes is a pinned asset of the
 #   `neg-serg/nixos-sources` v1 release (see the header of
-#   `packages/overlays/vendored-sources.nix`). Files above GitHub's 100 MB limit cannot be
+#   `overlays/vendored-sources.nix`). Files above GitHub's 100 MB limit cannot be
 #   committed, so the licensed Renoise/Redux installers sit outside the repository under
 #   `$XDG_DATA_HOME/nixos-src/renoise` (`/home/neg/.local/share/nixos-src/renoise` on trantor) and
 #   arrive as the `renoise-src` path input (`flake.nix`, `flake = false`), consumed as
@@ -24,21 +24,21 @@ let
   # this tree reaches a tracked patch as `paths.path "files/patches/x.patch"`
   # instead of counting `./../../` levels. Handed to every overlay that needs it
   # through importOvP below, and to package files by neg.functions.callPkg.
-  # The resolver itself needs the root, so this is the one place in packages/
+  # The resolver itself needs the root, so this is the one place in overlays/
   # that spells it out.
   # allow-relative: the bootstrap line.
   paths = (import ../lib/neg-helpers.nix).rooted ../.;
 
   importOv = path: import path inputs final finalPrev;
   importOvP = path: import path { inherit inputs paths; } final finalPrev;
-  functions = importOvP ./overlays/functions.nix;
-  tools = importOvP ./overlays/tools.nix;
-  media = importOv ./overlays/media.nix;
-  gui = importOv ./overlays/gui.nix;
-  dev = importOv ./overlays/dev.nix;
-  fixTinycc = importOv ./overlays/fix-tinycc.nix;
-  trim = importOv ./overlays/trim.nix;
-  vendored = importOvP ./overlays/vendored-sources.nix;
+  functions = importOvP ./functions.nix;
+  tools = importOvP ./tools.nix;
+  media = importOv ./media.nix;
+  gui = importOv ./gui.nix;
+  dev = importOv ./dev.nix;
+  fixTinycc = importOv ./fix-tinycc.nix;
+  trim = importOv ./trim.nix;
+  vendored = importOvP ./vendored-sources.nix;
 
   # Rust crates: github:neg-serg/rust-pkgs owns the crate list, the recipes and
   # the two measured slimming levers (`lib/rust-slim.nix`); its overlay is
@@ -75,7 +75,7 @@ let
 
   # WARNING: disableChecks MUST be last in the merge chain (//) below.
   # It calls overrideAttrs which resets any prior overrides on the same package.
-  disableChecks = import ./overlays/disable-checks.nix inputs final finalPrev;
+  disableChecks = import ./disable-checks.nix inputs final finalPrev;
 in
 # Standard overlay pattern: merge top-level attributes
 slimChunks

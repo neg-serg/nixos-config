@@ -41,17 +41,17 @@ let
         # fix loop hangup detection"). The former flake pin (rev 08d99f72 =
         # 1.4.0) silently downgraded the nixpkgs package and burned ~160% CPU.
         # The SuperCollider live-coding stack (github:neg-serg/nixos-music).
-        # Applied before the local packages overlay so `packages/` overlays and
+        # Applied before the local overlay so `overlays/` files and
         # host modules can address every derivation as `pkgs.music.<name>`;
         # it also owns the `supercollider` build (no QtWebEngine help browser),
         # which the UGen plugins compile against.
         inputs.nixos-music.overlays.default
         # The Rust crates: one overlay owns the crate list, each package.nix is
-        # called against this package set, and `packages/overlay.nix` reads
+        # called against this package set, and `overlays/default.nix` reads
         # `final.rustPkgs.<crate>` instead of rebuilding the path by hand.
         inputs.rust-pkgs.overlays.default
         # Local overlay first (for packages not yet migrated)
-        ((import ../packages/overlay.nix) inputs)
+        ((import ../overlays/default.nix) inputs)
         # The pleamar shell's own flake: engine + patched worker crates
         inputs.pleamar-config.overlays.default
         # External package flake (github:neg-serg/nixos-pkgs)
@@ -166,7 +166,7 @@ let
       };
     };
 
-  mkCustomPkgs = pkgs: import ./custom-packages.nix { inherit pkgs inputs; };
+  mkCustomPkgs = pkgs: import ./packages.nix { inherit pkgs inputs; };
 in
 {
   inherit mkPkgs mkCustomPkgs;

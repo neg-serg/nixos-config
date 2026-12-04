@@ -9,12 +9,12 @@
 #
 #   config body      config.lib.neg.path / readFile / files.<…>  (or neg.rooted)
 #   top-level let    let r = neg.rooted repoRoot; in r.path / r.readFile / r.find
-#   package file     `paths` (neg.rooted, injected by packages/overlay.nix and
+#   package file     `paths` (neg.rooted, injected by overlays/default.nix and
 #                    filled in by neg.functions.callPkg)
 #
-# Rules: no `../` in modules/, hosts/ or packages/. `./sibling.nix` next to the
+# Rules: no `../` in modules/, hosts/ or overlays/. `./sibling.nix` next to the
 # file stays fine — it cannot drift — and a package is reached by name
-# (`neg.functions.pkg "swayimg"`, `paths.path "packages/…"`) instead of by
+# (`neg.functions.pkg "swayimg"`, `paths.path "files/…"`) instead of by
 # counting levels up to it.
 #   - a line that must go up anyway carries `# allow-relative: <reason>` on
 #     itself or on the line right before it, so the exception and its
@@ -37,7 +37,7 @@ set -euo pipefail
 REPO_ROOT="$(repo_root "$@")"
 
 cd "$REPO_ROOT"
-for dir in modules hosts packages; do
+for dir in modules hosts overlays; do
   [[ -d "$dir" ]] || {
     echo "missing required directory: $REPO_ROOT/$dir" >&2
     exit 1
@@ -48,7 +48,7 @@ echo "Checking for repo-root references written as ../.. chains..."
 
 # One rule, one pass (regex literal — no `-v` pattern, whose escapes gawk
 # processes and mangles).
-files=$(find modules hosts packages -name '*.nix' -type f | sort)
+files=$(find modules hosts overlays -name '*.nix' -type f | sort)
 scanned=$(printf '%s\n' "$files" | wc -l)
 
 # Files that opted out wholesale (see the header), subtracted before scanning.

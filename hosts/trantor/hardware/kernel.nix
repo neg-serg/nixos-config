@@ -9,7 +9,7 @@
   neg,
 }:
 let
-  # Wired through the overlay (packages/overlays/media.nix); the host
+  # Wired through the overlay (overlays/media.nix); the host
   # kernel is passed here since a kernel module must match the boot kernel.
   # snd-hdspe's installPhase is a bare `install *.ko`, which skips kbuild's
   # `modules_install` and therefore the module certificate nixpkgs concatenates

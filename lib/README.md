@@ -83,7 +83,7 @@ To reference a file by its repo-root-relative path instead of fragile `../../../
   garbage-collected.
 - `pathExists "…"` — like `builtins.pathExists`, but repo-root-relative (no error when missing); use
   it for optional files.
-- Use `path` for **repo-root** targets only (`files/`, `secrets/`, `lib/`, `packages/…`). Sibling
+- Use `path` for **repo-root** targets only (`files/`, `secrets/`, `lib/`, `overlays/…`). Sibling
   imports within one area (e.g. `../scripts/`) stay relative.
 - Derivation `src` in `mkDerivation` must remain a real path (string breaks input tracking); keep
   `src = ./relative/…` there.
@@ -123,12 +123,12 @@ imports = neg.importDir { dir = ./.; includeDirs = true; nameFilter = domainFilt
 
 ### Which resolver, where
 
-| Where the reference sits                         | Use                                                                                                                                    | Why                                                                                                                                                                         |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a config body (option value, `config = …`)       | `config.lib.neg.path` / `readFile` / `files.<…>`                                                                                       | `config` is already the module's own argument                                                                                                                               |
-| a top-level `let` of a module                    | `let r = neg.rooted repoRoot; in r.path "files/x"`                                                                                     | `config.lib.neg.*` there is an **infinite recursion**: module arguments are forced while the module is being collected (`hosts/trantor/services/telegram-units.nix` hit it) |
-| a package file (`packages/<name>/default.nix`)   | `paths.path "files/…"` — declare `paths` as a formal and `neg.functions.callPkg` fills it in (it sniffs formals exactly like `inputs`) | no `config` at all; the resolver is built once in `packages/overlay.nix` (`neg.rooted ../.`) and handed to every overlay through `importOvP`                                |
-| a package referring to a recipe in another flake | `callPkg (inputs.<repo> + "/<name>/package.nix") { }`                                                                                  | the recipes moved out of this tree; a call site names the input, never a relative path                                                                                      |
+| Where the reference sits                         | Use                                                                                                                                            | Why                                                                                                                                                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a config body (option value, `config = …`)       | `config.lib.neg.path` / `readFile` / `files.<…>`                                                                                               | `config` is already the module's own argument                                                                                                                               |
+| a top-level `let` of a module                    | `let r = neg.rooted repoRoot; in r.path "files/x"`                                                                                             | `config.lib.neg.*` there is an **infinite recursion**: module arguments are forced while the module is being collected (`hosts/trantor/services/telegram-units.nix` hit it) |
+| an overlay file (`overlays/<domain>.nix`)        | `paths.path "files/…"` — `overlays/default.nix` hands `paths` to every overlay; a package it calls gets it injected by `neg.functions.callPkg` | no `config` at all; the resolver is built once in `overlays/default.nix` (`neg.rooted ../.`) and handed to every overlay through `importOvP`                                |
+| a package referring to a recipe in another flake | `callPkg (inputs.<repo> + "/<name>/package.nix") { }`                                                                                          | the recipes moved out of this tree; a call site names the input, never a relative path                                                                                      |
 
 `config.lib.neg.files` is the whole `files/` directory as one attribute set (built lazily,
 `extensions = "any"`, so keys drop their extension and colliding names keep the full one), for
@@ -143,7 +143,7 @@ fzf and lists who uses it, and
 (and warns when it leaves the repo).
 
 The rule is enforced: `scripts/dev/check-relative-paths.sh` (run by `just lint` and as the
-`relative-paths-guard` flake check) fails on **any** `../` in `modules/`, `hosts/` and `packages/` —
+`relative-paths-guard` flake check) fails on **any** `../` in `modules/`, `hosts/` and `overlays/` —
 the three trees are at zero. A line that truly must go up carries `# allow-relative: <reason>` on
 itself or the line before it; a file whose `../` all belong to something embedded (a build script
 walking the unpacked source tree) carries `# allow-relative-file: <reason>` and is listed by the

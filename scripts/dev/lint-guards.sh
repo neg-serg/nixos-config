@@ -123,13 +123,13 @@ scan_dsh_plugin_source_kind() {
 # (`version = (lib.importTOML "${src}/Cargo.toml").package.version;`).
 scan_manifest_version() {
   local hits="" file
-  for file in packages/*/default.nix; do
+  for file in overlays/*/default.nix; do
     [ -f "${file%/default.nix}/Cargo.toml" ] || continue
     if grep -qE '^[[:space:]]+version[[:space:]]*=[[:space:]]*"' "$file"; then
       hits+="$file: literal version next to Cargo.toml"$'\n'
     fi
   done
-  for file in packages/*.nix; do
+  for file in overlays/*.nix; do
     grep -q "buildRustPackage" "$file" || continue
     if grep -qE '^[[:space:]]+version[[:space:]]*=[[:space:]]*"' "$file"; then
       hits+="$file: literal version in a packaged Rust crate — read it out of the source input"$'\n'

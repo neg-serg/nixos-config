@@ -16,7 +16,7 @@ in
   # built against this package set and still rustSlim-wrapped here.
   lazytail = rustSlim (final.callPackage (inputs.lazytail + "/package.nix") { });
 
-  # neg sub-attributes are merged once in packages/overlay.nix — no
+  # neg sub-attributes are merged once in overlays/default.nix — no
   # `(prev.neg or {})` accumulation here (prev is the unmodified base).
   neg = {
     # albumdetails, duf, termeverything and zsh-native-syntax are not defined
@@ -26,11 +26,11 @@ in
     # OmniRoute is exposed only as a flake package for `nix run` / `nix profile`;
     # its Next.js runtime deliberately stays out of every NixOS system-path. The
     # recipe is neg-pkgs' now (`neg.omniroute`); do not add it back here.
-    # The `rust-pkgs` crates are not listed here either: `packages/overlay.nix`
+    # The `rust-pkgs` crates are not listed here either: `overlays/default.nix`
     # merges `final.rustPkgs` into `neg`, so `pkgs.neg.<crate>` already resolves.
     rsmetrx = inputs.rsmetrx.packages.${prev.stdenv.hostPlatform.system}.default;
     # Extracted to github:neg-serg/tint, which owns the build and its tests.
-    # Its recipe is not a `rust-pkgs` crate, so `packages/overlay.nix` has no
+    # Its recipe is not a `rust-pkgs` crate, so `overlays/default.nix` has no
     # `final.rustPkgs.tint` to slim: it is consumed as built, with no wrapper.
     tint = inputs.tint.packages.${prev.stdenv.hostPlatform.system}.default; # Colouriser for CLI output — scanners + per-tool rulesets
     lusty = callPkg (inputs.lusty.outPath) { }; # Native file/buffer picker for Neovim — external repo ~/src/main/@projects/lusty

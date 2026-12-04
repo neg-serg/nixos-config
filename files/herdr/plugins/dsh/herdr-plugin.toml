@@ -7,7 +7,7 @@
 # The panes are the interactive half: a plugin action has no terminal of its
 # own, so each action opens its popup entrypoint through `herdr plugin pane
 # open`. Both panes are thin wrappers over the dsh-worktree helper
-# (packages/local-bin/bin/dsh-worktree), which owns every policy decision.
+# (modules/user/nix-maid/cli/local-bin/bin/dsh-worktree), which owns every policy decision.
 id = "dsh"
 name = "dsh"
 version = "1"

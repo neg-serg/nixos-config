@@ -1,6 +1,6 @@
 ##  Module: user/nix-maid/apps/renoise
 # Purpose: Keep Renoise's JACK output ports linked into the shared PipeWire
-# graph. Renoise runs under pw-jack (packages/overlay.nix), and pipewire-jack
+# graph. Renoise runs under pw-jack (overlays/default.nix), and pipewire-jack
 # does NOT auto-connect client ports, so without this watcher the tracker is
 # silent even though its JACK driver initialises fine.
 {

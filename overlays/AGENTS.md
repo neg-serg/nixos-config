@@ -1,25 +1,25 @@
-# AGENTS usage for packages/
+# AGENTS usage for overlays/
 
 Scope
 
-- Applies to packaging under `packages/` (host overlays and `local-bin/`).
+- Applies to the host package set under `overlays/`.
 - Repo-wide conventions still apply.
 
 Guidelines
 
 - Package recipes live in their owning repositories; this tree only wires them through
-  `packages/overlays/*.nix`, aggregated by `packages/overlay.nix` (domains:
-  functions/tools/media/dev/gui), and passes machine-local inputs at the call site.
+  `overlays/*.nix`, aggregated by `overlays/default.nix` (domains: functions/tools/media/dev/gui),
+  and passes machine-local inputs at the call site.
 - Prefer overlays + `callPackage` over ad-hoc nixpkgs edits; pass `inputs` following existing
   overlay patterns when required.
 - Recipe `meta` and fetcher rules belong to the owning repository; overlays here only apply
   host-wide fixes and keep the attribute names stable.
-- Put small helper scripts intended for `$PATH` in `packages/local-bin` with clear names and minimal
-  dependencies.
+- Put small helper scripts intended for `$PATH` in `modules/user/nix-maid/cli/local-bin` with clear
+  names and minimal dependencies.
 - Rust crates live in `github:neg-serg/rust-pkgs` (live checkout `~/src/nix/rust-pkgs`), which owns
   their manifests, lockfiles and `package.nix` files. Its overlay is applied in `flake/lib.nix` and
   calls every `package.nix` against this package set, so a crate is reachable as
-  `pkgs.rustPkgs.<crate>`; `packages/overlay.nix` merges that set into `pkgs.neg` and applies
+  `pkgs.rustPkgs.<crate>`; `overlays/default.nix` merges that set into `pkgs.neg` and applies
   `lib.slim` there. Do not copy a crate back in and do not repeat the crate list here.
 
 ## Where the extracted packages live
@@ -79,11 +79,11 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
 - The payload libraries (`music_embed`, `music_tags`, `music_mtg`, `music_describe`, `moss_music`,
   `music_analysis`, `music_mt3`, `music_rave`, `music_rave_vc`, `music_roformer`, `music_stems`,
   `music_transcribe`, `speech_clone`) live in `music-ai-libs` with their stdlib suite. The launchers
-  stay here: `audio-analysis`, `audio-beats`, `demucs`, `groovae`, `midi-transcribe-gpu`,
-  `moss-music`, `music-describe`, `music-embed`, `music-mtg-tags`, `music-tags`, `pitch-f0`, `rave`,
-  `rave-vc`, `seed-vc`, `stems`, `triposr`, `tts-clone` and `whisperx` run the packaged payloads or
-  a pip venv under `/zero/ai/music-ai`; `modules/user/nix-maid/cli/local-bin.nix` renders
-  `@MUSIC_AI_LIB@` from `pkgs.neg.music-ai-libs`.
+  live in `modules/user/nix-maid/cli/local-bin/bin`: `audio-analysis`, `audio-beats`, `demucs`,
+  `groovae`, `midi-transcribe-gpu`, `moss-music`, `music-describe`, `music-embed`, `music-mtg-tags`,
+  `music-tags`, `pitch-f0`, `rave`, `rave-vc`, `seed-vc`, `stems`, `triposr`, `tts-clone` and
+  `whisperx` run the packaged payloads or a pip venv under `/zero/ai/music-ai`;
+  `modules/user/nix-maid/cli/local-bin.nix` renders `@MUSIC_AI_LIB@` from `pkgs.neg.music-ai-libs`.
 - `basic-pitch`, `song2midi`, `transcribe-high` and `rembg` were removed on 2026-12-03: their pip
   venvs held only the virtualenv shims (and `rembg` had lost `click`). `rave` and `rave-vc` came
   back on 2026-12-04 after `venv-rave311` was rebuilt, `groovae` gained a launcher then, and
@@ -95,7 +95,7 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
   `htdemucs_ft`/`htdemucs_6s` models as `demucs` behind a second CLI. Do not re-add either without
   re-running that comparison.
 - `just music-selftest` / `scripts/dev/music-ai-rocm.sh` build the same package. Do not add
-  `music_*.py` or `speech_*.py` payloads back under `packages/local-bin/lib/`.
+  `music_*.py` or `speech_*.py` payloads back next to the launchers.
 - `midi-transcribe-gpu` runs `${pkgs.music.midi-transcribe}/lib/midi-transcribe` through
   `venv-denoise`, wired by `@MIDI_TRANSCRIBE_PAYLOAD@`. Despite the name it runs on the CPU here:
   that venv carries a `cu130` torch and this host has no CUDA device (~5 s per 30 s clip for

@@ -10,7 +10,7 @@ let
 
   # The notification binaries are their own project now
   # (github:neg-serg/telegram-notify, consumed as the `telegram-notify` flake
-  # input, `packages/overlays/tools.nix`). These units only supply the paths,
+  # input, `overlays/tools.nix`). These units only supply the paths,
   # chat ids and secret files through the environment — the contract the
   # binaries were written to — so a change in `src/` there needs no edit here.
 

@@ -1,7 +1,7 @@
 { inputs, paths }:
 _final: prev: {
   # Shared helper functions under pkgs.neg.functions to DRY up overlay patterns.
-  # neg sub-attributes are merged once in packages/overlay.nix — no
+  # neg sub-attributes are merged once in overlays/default.nix — no
   # `(prev.neg or {})` accumulation here (prev is the unmodified base).
   neg = {
     functions = {
@@ -34,7 +34,7 @@ _final: prev: {
       # github:neg-serg/nixos-pkgs and call `neg.functions.mkCraftApp`). This
       # overlay's `functions` is the one the host's package set ends up with, so
       # the builder is re-exported from the input's lib instead of a second copy
-      # in packages/lib/.
+      # in this tree.
       mkCraftApp = prev.callPackage (inputs.neg-pkgs + "/lib/mkCraftApp.nix") { };
     };
   };

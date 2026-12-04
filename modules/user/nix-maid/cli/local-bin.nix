@@ -10,7 +10,7 @@
     neg.mkHomeFiles (
       let
         # Path to the script sources
-        binDir = config.lib.neg.path "packages/local-bin/bin";
+        binDir = ./local-bin/bin;
         # Data files of the local-bin tools (the window-class table of
         # menu-search, see raise_window_for there) — these are configuration,
         # not scripts, so they live under files/ and are rendered verbatim.
@@ -59,7 +59,7 @@
         };
         subst = lib.replaceStrings (builtins.attrNames substs) (builtins.attrValues substs);
 
-        # 1. Scripts from packages/local-bin/bin
+        # 1. Scripts from ./local-bin/bin
         # We filter for regular files.
         binFiles =
           if builtins.pathExists binDir then

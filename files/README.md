@@ -2,7 +2,7 @@
 
 Static configuration and data files the modules copy, link or read: home files through
 `neg.mkHomeFiles`, system files through `config.lib.neg.path "files/…"`, and tracked build patches
-for `packages/`. Larger or formerly vendored sources are pinned release assets.
+for the package set. Larger or formerly vendored sources are pinned release assets.
 
 ## Layout rule
 
@@ -38,7 +38,7 @@ directories — put a new file next to the module that consumes it.
 | `mpv/`          | mpv config and script options                                 |
 | `neru/`         | neru config                                                   |
 | `net/`          | firewall helper script and zapret2 nftables rules             |
-| `patches/`      | patches applied by `packages/overlays/`                       |
+| `patches/`      | patches applied by `overlays/`                                |
 | `rustmission/`  | rustmission TUI config                                        |
 | `shell/`        | zsh/bash startup, inputrc, palette tables, btop theme         |
 | `tig/`          | tig config                                                    |
