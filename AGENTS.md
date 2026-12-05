@@ -101,7 +101,7 @@ Rollout
 Project Structure
 
 - `flake.nix` — entry point (NixOS + the nix-maid user layer); `flake/` — helpers (`nixos.nix`
-  with `trantorDomains`, `checks.nix`).
+  with `trantorDomains`, `checks/`).
 - `modules/` — system modules by domain; feature flags in `modules/features/<domain>.nix`.
 - `hosts/trantor/` — host glue: `hardware.nix`, `networking.nix`, `services/`, the
   notify/telegram units and `unbound-hosts.nix`.

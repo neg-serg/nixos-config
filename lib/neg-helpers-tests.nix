@@ -1,5 +1,5 @@
 # Pure assertions over lib/neg-helpers.nix — eval-only, no filesystem writes.
-# Wired into flake/checks.nix as the "neg-tree-guard" check.
+# Wired into flake/checks/neg-tree-guard.nix as the "neg-tree-guard" check.
 #
 # The guard pins the by-name resolver (tree / leaves / find) and importDir's
 # nameFilter, i.e. the machinery that lets call sites say `neg.find t "x"`

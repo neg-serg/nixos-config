@@ -10,8 +10,8 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
   (directory auto-import for every module aggregator, with `nameFilter` for dropping entries by
   name) and the by-name resolver `tree` / `leaves` / `find`; `systemdUser` closes `systemd-user.nix`
   over a given `lib`, `jackApp` closes `jack-app.nix` over it plus `pkgs`/`mkUserService`. Single
-  source for `specialArgs.neg` (flake/nixos.nix) and `flake/checks.nix`; also re-exports `ruKeys`
-  from `ru-keys.nix`.
+  source for `specialArgs.neg` (flake/nixos.nix) and `flake/checks/`; also re-exports `ruKeys` from
+  `ru-keys.nix`.
 - `systemd-user.nix` — systemd unit helpers: `mkUnitFromPresets` plus the module-shaped
   `mkUserService` / `mkUserOneshot` / `mkUserActivation`, and the system-level oneshot+timer factory
   `mkOneshotTimer` used by `hosts/trantor`; the legacy `mkSimple*` helpers were removed. The
@@ -37,24 +37,24 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
 - `package-checks.nix` — package availability checks (`hasRg`, `hasNmap`, `hasCurl`, …) for the
   alias generators.
 - `fzf-opts-tests.nix` — eval-only assertions over `neg-helpers.nix`'s `hasFzfHashComment`; wired
-  into `flake/checks.nix` as the `fzf-opts-guard` check.
+  into `flake/checks/fzf-opts-guard.nix` as the `fzf-opts-guard` check.
 - `ru-keys.nix` — single source of truth for the RU-layout hotkey problem: latin key → the char the
   ru layout produces, and every per-app duplicate bind is generated from this table. Exposed as
   `neg.ruKeys`; mechanics in `ru-keys.nix`.
 - `neg-helpers-tests.nix` — eval-only assertions over `tree` / `leaves` / `find` and `importDir`'s
   `nameFilter` (extension stripping, `default.nix` addressing its own directory, `_`-prefixed
-  entries being skipped, a miss aborting evaluation); wired into `flake/checks.nix` as
-  `neg-tree-guard`.
+  entries being skipped, a miss aborting evaluation); wired into `flake/checks/neg-tree-guard.nix`
+  as `neg-tree-guard`.
 - `ru-keys-tests.nix` — eval-only assertions over `ru-keys.nix` (neovim langmap golden, table
-  parity); wired into `flake/checks.nix` as the `ru-keys` check.
+  parity); wired into `flake/checks/ru-keys.nix` as the `ru-keys` check.
 - `feature-flags-tests.nix` — scans `modules/` + `hosts/` for `lib.neg.enabled "<path>"` and asserts
   every path resolves to a declared `features.<path>.enable` option (a typo or a missing `.enable`
-  silently reads false); wired into `flake/checks.nix` as the `feature-flags` check against the
-  feature option tree evaluated with `modules/core` + `modules/features`.
+  silently reads false); wired into `flake/checks/feature-flags.nix` as the `feature-flags` check
+  against the feature option tree evaluated with `modules/core` + `modules/features`.
 - `disabled-modules-tests.nix` — eval-only guard over `modules/system/disabled-modules.nix`: every
   active entry must resolve under the pinned `nixos/modules` (the module system silently ignores a
-  path that matches no module key) and no entry may appear twice; wired into `flake/checks.nix` as
-  the `disabled-modules` check.
+  path that matches no module key) and no entry may appear twice; wired into
+  `flake/checks/disabled-modules.nix` as the `disabled-modules` check.
 - `caches.nix` — shared binary-cache `trusted-public-keys` (official cache plus community mirrors);
   imported by `modules/nix/settings.nix`.
 - `python-packages.nix` — shared Python package list; single source for the system Python env

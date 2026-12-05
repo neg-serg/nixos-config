@@ -1,5 +1,5 @@
 # Pure assertions over lib/neg-helpers.nix hasFzfHashComment — eval-only.
-# Wired into flake/checks.nix as the "fzf-opts-guard" check.
+# Wired into flake/checks/fzf-opts-guard.nix as the "fzf-opts-guard" check.
 # Ground truth (empirically verified against fzf 0.72.0): a '#' at the start
 # of a token (after whitespace, outside quotes) is a comment that silently
 # drops the rest of FZF_*_OPTS; '#' inside a token or inside quotes is literal.

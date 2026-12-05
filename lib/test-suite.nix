@@ -1,7 +1,7 @@
 # Eval-only assertion harness shared by the lib/*-tests.nix suites.
 #
-# A suite is a list of assertions built with `check`. flake/checks.nix
-# (`mkOkCheck`) consumes exactly three fields: `checks` (for the "N assertions"
+# A suite is a list of assertions built with `check`. flake/checks/ (lib.nix:
+# `mkOkCheck`) consumes exactly three fields: `checks` (for the "N assertions"
 # line of a passing check), `failures` (what it tests) and `report` (the message
 # it throws). Every suite used to spell that trio plus its own `check`
 # constructor out by hand — both live here now, so a new suite is a file with

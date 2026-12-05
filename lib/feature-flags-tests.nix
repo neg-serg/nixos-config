@@ -1,5 +1,5 @@
 # Pure assertions over the `lib.neg.enabled "<path>"` call sites — eval-only,
-# wired into flake/checks.nix as the "feature-flags" check.
+# wired into flake/checks/feature-flags.nix as the "feature-flags" check.
 #
 # `enabled` resolves `features.<path>.enable`; a path that no module declares
 # (a typo, or an option declared without the `.enable` suffix) silently reads
