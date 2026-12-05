@@ -154,6 +154,14 @@ in
                 # libadwaita reads dark mode from color-scheme, not from GTK_THEME.
                 color-scheme = "prefer-dark";
               };
+              # Lock the icon theme: the user db is read before the system db, so a
+              # stale per-user key silently shadows the declaration above. The
+              # removed FVWM "decay rice" left `Papirus-Dark` in the user db after
+              # its package was dropped; GTK could not resolve the name, warned and
+              # fell back to Adwaita in every app (folders, mimetype icons, portal
+              # dialogs). A lock resolves the key from the system db and rejects
+              # such writes: set `features.gui.iconTheme` instead of `dconf write`.
+              locks = [ "/org/gnome/desktop/interface/icon-theme" ];
             }
           ];
         };
