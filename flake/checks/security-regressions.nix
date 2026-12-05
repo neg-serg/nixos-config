@@ -1,0 +1,62 @@
+{
+  pkgs,
+  lib,
+  nixpkgs,
+  inputs,
+  self,
+  mkOkCheck,
+  mkScriptCheck,
+  mkStubArgs,
+  textCheckSource,
+}:
+# ── security regression gates ─────────────────────────────────────
+# The static half: firewall scope and the argv/queue contracts of the
+# notification helpers. These hold in every generation, so they are ungated.
+
+# The generated-script half lives in "security-regressions-rollout": it
+# exercises the real watcher and the root switch script with only their
+# network/privileged edges stubbed. Missing state may check and build, but must
+# never reach systemctl; an exact match with the running toplevel is the one
+# safe way to bootstrap. The same gate pins the root-owned agent lock,
+# unprivileged Telegram queue reads and the net1-only RFC1918 exceptions.
+
+mkScriptCheck "security-regressions" [ pkgs.gnugrep ] ''
+  fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+
+  firewall=${../../files/net/firewall-extra.sh}
+  unscoped=$(grep -E 'dport (10810|2222|5900)' "$firewall" | grep -v -- '-i net1' || true)
+  [ -z "$unscoped" ] || fail "proxy/VM firewall rule without net1: $unscoped"
+  [ "$(grep -cE 'dport (10810|2222|5900)' "$firewall")" = 9 ] || fail "proxy/VM rule count changed"
+  [ "$(grep -c 'dport 53317' "$firewall")" = 6 ] || fail "LocalSend rule count changed"
+  if grep 'dport 53317' "$firewall" | grep -q -- '-i net1'; then
+    fail "LocalSend must remain available on any LAN"
+  fi
+
+  telegram=${../../hosts/trantor/telegram/send.sh}
+  minibbs=${../../modules/servers/minibbs/default.nix}
+  rollout=${../../modules/user/nix-maid/sys/user-services/rollout-watch.nix}
+  agent=${../../modules/security/agent-switch.nix}
+  if grep -nE 'chat_id=\$CHAT_ID|text=\$text|bot\$TOKEN' "$telegram"; then
+    fail "Telegram credential or body returned to curl argv"
+  fi
+  if grep -nE 'TELEGRAM_SEND_PLAIN=1 "\$SEND" "\$msg"|"\$SEND" "\$1"|telegram\.sender\} "' \
+    ${../../hosts/trantor/notify/digest.sh} \
+    ${../../hosts/trantor/notify/netops-vpn-watch.sh} \
+    ${../../hosts/trantor/services/telegram-units.nix}; then
+    fail "an internal Telegram caller returned to message argv instead of --stdin"
+  fi
+  if grep -nE -- '--arg t "\$body"|Authorization: Bearer \$token|-d "\$payload"' "$minibbs"; then
+    fail "Minibbs credential or body returned to process argv"
+  fi
+  if grep -nE '^[[:space:]]*(head|tail).*"\$msg"|"\$sender" "\$title"' "$rollout"; then
+    fail "Telegram drain reopened a queue file as root or used message argv"
+  fi
+  grep -q 'setpriv --reuid "\$queue_user"' "$rollout" || fail "queue reader does not drop root"
+
+  if grep -q 'exec 9> "\$work/lock"' "$agent"; then
+    fail "agent lock followed a symlinkable path in the user-owned work directory"
+  fi
+  grep -q '/run/nixos-agent-rollout.lock' "$agent" || fail "root-owned agent lock path is missing"
+
+  echo "check: firewall, notification and queue security regressions OK"
+''

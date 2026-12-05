@@ -1,5 +1,5 @@
 # Pure assertions over the kitty configs — eval-only, no derivations.
-# Wired into flake/checks.nix as the "kitty-config" check. Keep this file free
+# Wired into flake/checks/kitty-config.nix as the "kitty-config" check. Keep this file free
 # of config/flake dependencies: it is evaluated on every `nix flake check`.
 #
 # Two invariants, both learned the hard way (the ЙЦУКЕН table in lib/ru-keys.nix):

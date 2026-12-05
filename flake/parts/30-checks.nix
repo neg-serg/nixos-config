@@ -8,7 +8,7 @@
   perSystem =
     { pkgs, ... }:
     {
-      checks = import ../checks.nix {
+      checks = import ../checks {
         inherit self;
         inherit inputs;
         inherit (inputs) nixpkgs;

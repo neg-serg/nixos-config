@@ -1,5 +1,5 @@
 # Pure assertions over lib/ru-keys.nix — eval-only, no derivations.
-# Wired into flake/checks.nix as the "ru-keys" check. Keep this file free of
+# Wired into flake/checks/ru-keys.nix as the "ru-keys" check. Keep this file free of
 # config/flake dependencies: it is evaluated on every `nix flake check`.
 {
   lib,

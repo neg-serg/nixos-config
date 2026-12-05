@@ -15,7 +15,7 @@
 # kitty is the exception (see its comment above).
 #
 # Pure file: no config/flake dependencies. Exposed to modules via specialArgs.neg
-# (lib/neg-helpers.nix) and unit-tested by flake/checks.nix ("ru-keys" check).
+# (lib/neg-helpers.nix) and unit-tested by flake/checks/ru-keys.nix ("ru-keys" check).
 let
   # Latin key → char the ru layout produces for the same physical key.
   # Lowercase letters + the punctuation keys that move in ЙЦУКЕН.

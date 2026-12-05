@@ -78,7 +78,7 @@ let
     opts = import (self + "/lib/opts.nix") { inherit lib; };
 
     # Structural helpers — single source: lib/neg-helpers.nix
-    # (also imported by flake/checks.nix instead of stubs).
+    # (also imported by flake/checks/ instead of stubs).
     neg = import (self + "/lib/neg-helpers.nix");
   };
 
@@ -99,7 +99,7 @@ in
   configurations = {
     trantor = mkHost "trantor";
   };
-  # `mkSpecialArgs` is exported so flake/checks.nix builds its evalModules stub
+  # `mkSpecialArgs` is exported so flake/checks/ builds its evalModules stub
   # from the same arguments the real hosts use (it used to keep a drifting copy).
   inherit mkSpecialArgs;
 }

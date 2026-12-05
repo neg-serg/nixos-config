@@ -1,6 +1,6 @@
 # Structural home-file helpers — pure functions with no config dependency.
 # Single source of truth: flake/nixos.nix (specialArgs.neg) and
-# flake/checks.nix import this file instead of inlining or stubbing them.
+# flake/checks/ import this file instead of inlining or stubbing them.
 rec {
   # Home files for the primary user, applied via nix-maid (users.users.neg.maid)
 
