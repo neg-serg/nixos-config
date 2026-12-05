@@ -52,6 +52,19 @@ CATALOG = {
         "lean": "-",
         "fp": "-",
     },
+    # Qwen4-35B-A3B (Apache-2.0, 2026-12-04): the first open Qwen4 and the only
+    # model here that needs `llama-cpp-qwen4` — nixpkgs' llama.cpp predates the
+    # architecture. 33.7 GiB file served as ~15.7 GiB of VRAM plus experts and
+    # the n-gram table in RAM; 45-53 t/s decode with MTP, 475 t/s prefill.
+    "qwen4-35b-a3b": {
+        "aliases": ["qwen4", "q4-35b"],
+        "role": "Qwen4 35B-A3B agent/vision (local)",
+        "ctx": "128k",
+        "size": "15.7 GiB",
+        "chem": "-",
+        "lean": "-",
+        "fp": "-",
+    },
     # Inkling-2-Mini (Apache-2.0, 26B MoE, vision, 1M native): needs the
     # #32704 fix in `llama-cpp-inkling`, so it is the one model the stable
     # build cannot serve. Benchmarks 2026-11-21 with the fleet's own tasks

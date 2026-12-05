@@ -30,6 +30,11 @@ let
   # scale fix (#32704, still open) live in github:neg-serg/nixos-pkgs (packages/llama-cpp-inkling), kept as
   # a second binary so the rest of the stack stays on the stable build.
   llamaInkling = lib.getExe' pkgs.llama-cpp-inkling "llama-server";
+  # Qwen4-35B-A3B needs a llama.cpp newer than nixpkgs' 1.0.0: the `qwen4`
+  # architecture (#33626) and the RDNA4 Flash Attention tuning (#33683) both
+  # landed on master in December 2026. The pin lives in github:neg-serg/nixos-pkgs
+  # (packages/llama-cpp-qwen4), a second binary so the stable build serves the rest.
+  llamaQwen4 = lib.getExe' pkgs.llama-cpp-qwen4 "llama-server";
 
   # Static argv for a local llama.cpp backend. Model-specific switches stay in
   # extraArgs; PORT is expanded by llama-swap's shell when it starts the model.
@@ -383,6 +388,33 @@ let
     extraArgs = "--flash-attn on --fit off --reasoning off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
   };
 
+  # Qwen4-35B-A3B (Apache-2.0, 2026-12-04) — the first open Qwen4: 35B MoE with
+  # 3B active, plus a 20B n-gram table and a 2B MTP head, 1M native window,
+  # vision. The UD-Q4_K_XL file is 33.7 GiB, twice the card, so it is served from
+  # three places at once: ~15 GiB of layers on the Vulkan card, the routed experts
+  # of the last 29 layers in RAM (`--n-cpu-moe 29`), and the n-gram table
+  # (10.99 GiB, `per_layer_token_embd`) read from /zero on demand instead of
+  # being uploaded.
+  #
+  # Measured here 2026-12-05 with 3.8 GiB of desktop on the card and thinking off:
+  # 128k ctx + the projector = 15.7 GiB VRAM, decode 45-53 t/s with MTP and 39
+  # without, prefill 475 t/s on a 3.6k prompt. MTP is the Qwen4 head shipped
+  # inside the quant (`--spec-type draft-mtp`), acceptance 0.68 at depth 2; at
+  # depth 1 it measured the same 53 t/s, so depth 2 stays.
+  #
+  # `--moe-cache-mib` is a loss on this box, not the win the publisher reports:
+  # a 2 GiB expert cache dropped decode from 40 to 13 t/s (the misses upload over
+  # PCIe every token), so the experts are computed in place. n-cpu-moe 28 buys
+  # 110 MiB of VRAM for the same speed; 29 is the default so that a browser tab
+  # cannot push the model into a spill.
+  qwen4 = mkLocalCommand {
+    binary = llamaQwen4;
+    model = "qwen4/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+    mmproj = "qwen4/mmproj-Qwen4-35B-A3B-BF16.gguf";
+    context = 131072;
+    extraArgs = "--n-cpu-moe 29 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 --spec-type draft-mtp --spec-draft-n-max 2";
+  };
+
   # Slot rows for `settings.models`. A local tier is just its command (plus an
   # optional ttl); a remote tier adds the ssh stop command and the proxy
   # endpoint, so each entry stays one line. `ttl = null` must emit no
@@ -525,6 +557,11 @@ in
         # starve the chat tiers. The default writer is the 27B (`commit`
         # alias); this tier answers `--model commit-4b`.
         (localSlot "qwen3.8-4b" qwen38small null "commit-4b q4b")
+        # Qwen4-35B-A3B: the quality/agent tier on the 16 GB card, with the
+        # experts and the n-gram table in RAM (see the `qwen4` command above for
+        # the measured split). 15 min TTL: a warm mmap load is ~2 s, a cold one
+        # ~40 s, and 15.7 GiB of the card should not idle between sessions.
+        (localSlot "qwen4-35b-a3b" qwen4 900 "qwen4 q4-35b")
         (localSlot "falcon-h1-3b" falcon3b 600 "falcon-3b falcon3b falcon")
         (localSlot "falcon-h1r-7b" falconH1r 600 "falcon-h1r h1r reasoner")
         # Specialized small models: loaded on a request, unloaded after the

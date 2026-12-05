@@ -146,6 +146,18 @@ let
     # requests the slot itself would reject. `commit` is the default writer's
     # alias (the 27B, `COMMIT_DEFAULT_MODEL`); `commit-4b` is the fast tier.
     (guardGroup 16384 { target = "qwen3.8-4b"; } [ "commit-4b" ])
+    # Qwen4's slot is 131k wide, so the guard only trims what the slot itself
+    # would reject. `qwen4` is the short name the chat tiers use.
+    (guardGroup 131072
+      {
+        target = "qwen4-35b-a3b";
+        single_tool = false;
+      }
+      [
+        "qwen4"
+        "q4-35b"
+      ]
+    )
   ];
 
   wireProfiles = lib.mapAttrs (
