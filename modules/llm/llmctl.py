@@ -56,14 +56,19 @@ CATALOG = {
     # model here that needs `llama-cpp-qwen4` — nixpkgs' llama.cpp predates the
     # architecture. 33.7 GiB file served as ~15.7 GiB of VRAM plus experts and
     # the n-gram table in RAM; 45-53 t/s decode with MTP, 475 t/s prefill.
+    # Benched 2026-12-05 with the fleet's own tasks: chem 13/13, Lean 3/7, fp
+    # 5.8/6 with thinking (1.5 min for the six cases) and 3.0/6 without —
+    # thinking is what carries the cut-off cases, as it does on flash-next, at a
+    # tenth of the wall time. Lean fails on formatting (it re-states or renames
+    # the theorem) rather than on tactics.
     "qwen4-35b-a3b": {
         "aliases": ["qwen4", "q4-35b"],
         "role": "Qwen4 35B-A3B agent/vision (local)",
         "ctx": "128k",
         "size": "15.7 GiB",
-        "chem": "-",
-        "lean": "-",
-        "fp": "-",
+        "chem": "13/13",
+        "lean": "3/7",
+        "fp": "5.8/6",
     },
     # Inkling-2-Mini (Apache-2.0, 26B MoE, vision, 1M native): needs the
     # #32704 fix in `llama-cpp-inkling`, so it is the one model the stable
