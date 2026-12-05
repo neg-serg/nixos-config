@@ -49,6 +49,16 @@ let
         # next one competing with it for the same registration (observed). An explicit stop cancels
         # the job, which is what a stop means.
         RestartSec = 10;
+        # A stop is not free: on SIGTERM the listener deletes its broker session
+        # (`DELETE /session`). During a shutdown the network stack is already going
+        # away, so the request hangs for its 10 s timeout and the runner backs off
+        # ~11 s before the next attempt; the stop ends at exactly 30.0 s, which is
+        # the runner/worker deadline it logs at start. That wait was the whole
+        # shutdown delay on two reboots, with both listeners in parallel. A skipped
+        # session delete is harmless: the next start logs `Conflict. Retrying until
+        # reconnected` once and recovers by itself. Cap the wait; don't stall every
+        # reboot.
+        TimeoutStopSec = "10s";
         Environment = [
           "RUNNER_ROOT=${root}"
           "HOME=${home}"
