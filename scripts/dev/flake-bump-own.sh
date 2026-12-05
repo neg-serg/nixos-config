@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # Bump the flake inputs that point at neg's own repositories, keep only the
-# bumps that still evaluate, and commit the lock (never push).
+# bumps that still evaluate (and, for aurora, build), and commit the lock
+# (never push).
 #
 # Why a separate recipe: `nix flake update` moves every pin at once, nixpkgs
 # included, and one bad pin hides the rest. Own GitHub inputs are the ones neg
-# can move to a branch head without a decision. Heavy inputs are opt-in because
-# their rebuilds are long (aurora: Rust/Vulkan; nix-optimized: patched/PGO Nix).
-# The local git+file inputs stay manual: pleamar-config follows a live-editing
-# workflow rather than a published head, and emotion-diary's revision decides
-# which page the diary serves, so its bump is a decision. Every own repository
-# that is published (nixos-music included) is bumped here.
+# can move to a branch head without a decision. Every published own repository
+# is bumped by default, aurora included: its pin is kept only when the package
+# still builds, because the eval gate instantiates derivations without building
+# them, and a broken player would otherwise surface only at the next switch.
+# nix-optimized stays opt-in: its bump is cheap, but the switch after it
+# compiles a patched/PGO Nix for hours. The local git+file inputs stay manual:
+# pleamar-config follows a live-editing workflow rather than a published head,
+# and emotion-diary's revision decides which page the diary serves, so its bump
+# is a decision.
 #
 # Guards: git work tree, branch main, clean tree (untracked files ignored — the
 # same rule rollout-watch uses), nix and jq on PATH. All selected inputs first
@@ -24,7 +28,7 @@
 # passes: a dirty tree or another branch is then a quiet skip, not a failure.
 #
 # Usage: flake-bump-own.sh [--all] [--no-commit] [--allow-skip]
-#   --all         also bump aurora and nix-optimized
+#   --all         also bump nix-optimized (patched/PGO Nix; hours-long rebuild)
 #   --no-commit   leave the updated flake.lock in the working tree for review
 #   --allow-skip  exit 0 instead of 1 when the tree is dirty or not on main
 #   -h, --help    print this help
@@ -95,9 +99,28 @@ lock_rev() {
   jq -r --arg name "$1" '.nodes[$name].locked.rev // empty' "$repo/flake.lock"
 }
 
-# Published own inputs that are cheap enough to rebuild weekly.
+# A moved pin that ships compiled code needs a build, not just an eval: the
+# gate below instantiates derivations without building them. aurora is the one
+# such input today (Rust + Vulkan), and the weekly tick is where its check
+# belongs, so a pin that evaluates but cannot compile is never committed.
+build_attr() {
+  case "$1" in
+    aurora) printf 'aurora' ;;
+    *) return 1 ;;
+  esac
+}
+
+build_ok() {
+  local input=$1 attr
+  attr=$(build_attr "$input") || return 0
+  (cd "$repo" && nix build ".#$attr" --no-link) > /dev/null 2> "$tmp/build.log"
+}
+
+# Published own inputs bumped by default; each moved pin must keep the toplevel
+# evaluating, and a pin named in build_attr() must also build.
 inputs=(
   aura-diary
+  aurora
   aurora-plugins
   dsh-app
   dsh-plugins
@@ -123,8 +146,16 @@ inputs=(
   vicinae-extensions
   wl
 )
+# Opt-in: the bump is cheap, the switch after it is not.
 if [ "$include_heavy" -eq 1 ]; then
-  inputs+=(aurora nix-optimized)
+  inputs+=(nix-optimized)
+fi
+
+# Inputs deliberately left alone unless --all. The run must name them: a green
+# week would otherwise look like "everything is current" while a pin stays put.
+opt_in=()
+if [ "$include_heavy" -eq 0 ]; then
+  opt_in=("nix-optimized (pass --all; the switch after it compiles for hours)")
 fi
 
 moved=()
@@ -162,12 +193,19 @@ update_individually() {
     fi
 
     printf '  %s -> %s, checking eval\n' "${before:0:8}" "${after:0:8}"
-    if "$gate" --drv > /dev/null 2> "$tmp/eval.log"; then
-      moved+=("$input: ${before:0:8} -> ${after:0:8}")
-    else
+    if ! "$gate" --drv > /dev/null 2> "$tmp/eval.log"; then
       cp -p "$backup" "$repo/flake.lock"
       failed+=("$input: toplevel eval failed")
       tail -3 "$tmp/eval.log" | sed 's/^/  /' >&2
+      continue
+    fi
+
+    if build_ok "$input"; then
+      moved+=("$input: ${before:0:8} -> ${after:0:8}")
+    else
+      cp -p "$backup" "$repo/flake.lock"
+      failed+=("$input: package build failed")
+      tail -3 "$tmp/build.log" | sed 's/^/  /' >&2
     fi
   done
 }
@@ -196,8 +234,25 @@ else
     if [ "${#batch_moved[@]}" -eq 0 ]; then
       batch_done=1
     elif "$gate" --drv > /dev/null 2> "$tmp/eval.log"; then
-      moved=("${batch_moved[@]}")
-      batch_done=1
+      # A build-checked input that moved gets its build in the same pass as the
+      # eval. Nothing enters `failed` here: the per-input retry is what records
+      # a rejection, so a failed batch cannot leave a duplicate behind.
+      batch_build_failed=0
+      for entry in "${batch_moved[@]}"; do
+        input=${entry%%:*}
+        if ! build_ok "$input"; then
+          batch_build_failed=1
+          printf 'flake-bump-own: %s did not build; restored lock, retrying inputs individually\n' "$input" >&2
+          tail -3 "$tmp/build.log" | sed 's/^/  /' >&2
+          break
+        fi
+      done
+      if [ "$batch_build_failed" -eq 0 ]; then
+        moved=("${batch_moved[@]}")
+        batch_done=1
+      else
+        cp -p "$backup" "$repo/flake.lock"
+      fi
     else
       cp -p "$backup" "$repo/flake.lock"
       printf 'flake-bump-own: batch toplevel eval failed; restored lock, retrying inputs individually\n' >&2
@@ -216,13 +271,22 @@ if [ "${#failed[@]}" -gt 0 ]; then
   printf '  %s\n' "${failed[@]}" >&2
 fi
 
+report_opt_in() {
+  if [ "${#opt_in[@]}" -gt 0 ]; then
+    printf 'flake-bump-own: not bumped (opt-in):\n' >&2
+    printf '  %s\n' "${opt_in[@]}" >&2
+  fi
+}
+
 if [ "${#moved[@]}" -eq 0 ]; then
   echo 'flake-bump-own: no own input moved'
+  report_opt_in
   if [ "${#failed[@]}" -eq 0 ]; then exit 0; else exit 1; fi
 fi
 
 printf 'flake-bump-own: moved:\n'
 printf '  %s\n' "${moved[@]}"
+report_opt_in
 
 if [ "$commit" -eq 0 ]; then
   git -C "$repo" diff --stat -- flake.lock
@@ -237,7 +301,8 @@ changed=$(git -C "$repo" status --porcelain --untracked-files=no)
   echo '[flake] Bump own project inputs'
   echo
   echo 'Generated by scripts/dev/flake-bump-own.sh; each input was kept only if'
-  echo 'the toplevel still evaluated. Not pushed: review and push by hand.'
+  echo 'the toplevel still evaluated and any build-checked package still built.'
+  echo 'Not pushed: review and push by hand.'
   echo
   printf -- '- %s\n' "${moved[@]}"
   if [ "${#failed[@]}" -gt 0 ]; then

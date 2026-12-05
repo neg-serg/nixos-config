@@ -456,9 +456,9 @@ update:
     fi; \
     XDG_CACHE_HOME="$cache" nix flake update
 
-# Bump the published, non-heavy own inputs, keep each bump only when the
-# toplevel still evaluates, and commit flake.lock without pushing. The heavy
-# aurora and nix-optimized inputs are opt-in; rollout-watch reports the commit
+# Bump every published own input, keep each pin only when the toplevel still
+# evaluates (aurora's package must also build), and commit flake.lock without
+# pushing. nix-optimized is opt-in via --all; rollout-watch reports the commit
 # and stops for `just switch-sudo` because the lock is manual-only. The pleamar
 # git+file input stays on its manual workflow.
 # The trantor timer (features.system.flakeBump) runs this script

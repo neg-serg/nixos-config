@@ -113,7 +113,7 @@
         mkOpt lib.types.str "Sun *-*-* 04:00:00"
           "OnCalendar expression for the weekly bump timer.";
 
-      heavy = mkBool "also bump aurora (long Rust/Vulkan rebuild)" false;
+      heavy = mkBool "also bump nix-optimized (patched/PGO Nix, hours-long rebuild)" false;
     };
   };
 

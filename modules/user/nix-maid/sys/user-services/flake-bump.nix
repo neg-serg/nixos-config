@@ -2,9 +2,9 @@
 # Module: user/nix-maid/sys/user-services/flake-bump
 # Purpose: run scripts/dev/flake-bump-own.sh weekly from the user manager. The
 # script bumps the flake inputs that point at neg's own repositories, keeps only
-# the bumps whose toplevel evaluation passes, and commits flake.lock locally
-# (never pushes); rollout-watch reports that commit and stops, so activation
-# still requires `just switch-sudo`.
+# the bumps whose toplevel evaluation passes (aurora's package must also build),
+# and commits flake.lock locally (never pushes); rollout-watch reports that
+# commit and stops, so activation still requires `just switch-sudo`.
 #
 # Why the user manager: the bump needs neg's git identity and network access,
 # and `nix flake update` / `nix eval` run as the user, not as root. The unit is
@@ -17,8 +17,9 @@
 #     reads its .git, which a store copy does not have. Same reason
 #     rollout-watch addresses the live repo by string;
 #   - --allow-skip keeps a tick quiet when the tree is dirty or another branch is
-#     checked out (a human or an agent is working); a failed eval still exits
-#     non-zero and shows up in `systemctl --user --failed`;
+#     checked out (a human or an agent is working); a failed eval or a broken
+#     aurora build still exits non-zero and shows up in `systemctl --user
+#     --failed`;
 #   - Restart = "no": a failing input must not be retried every RestartSec until
 #     the next weekly tick;
 #   - Persistent = false, like the other user timers: a missed Sunday 04:00 is

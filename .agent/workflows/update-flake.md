@@ -18,15 +18,17 @@ nix flake lock --update-input nixpkgs
 
 ## Update Only My Inputs
 
-`just bump-own` bumps just the inputs that are neg's own repositories. Each bump is kept only when
-the trantor toplevel still evaluates; a failing bump is reverted and listed. The result is one
+`just bump-own` bumps the inputs that are neg's own repositories. Every published one is included,
+aurora with a real build: a bump is kept only when the trantor toplevel still evaluates and, for
+aurora, the player package still compiles; a failing bump is reverted and listed. The result is one
 `[flake] Bump own project inputs` commit, never pushed: review it and push by hand. Because the
 commit changes `flake.lock`, `rollout-watch` only reports it and stops; activate it manually with
-`just switch-sudo`.
+`just switch-sudo`. The run always names what it deliberately left alone (`nix-optimized` unless
+`--all`), so a green week cannot hide a stale pin.
 
 ```bash
-just bump-own              # 19 light published inputs; commit when the eval passes
-just bump-own --all        # also aurora and nix-optimized (long Rust/Vulkan/PGO rebuilds)
+just bump-own              # every published own input; commit when eval/build passes
+just bump-own --all        # also nix-optimized (PGO Nix; hours-long rebuild on the next switch)
 just bump-own --no-commit  # leave flake.lock modified for review
 ```
 
@@ -39,9 +41,9 @@ third-party pins.
 On trantor `features.system.flakeBump.enable` runs the same script weekly (`flake-bump-own.timer`,
 Sunday 04:00): the tick commits the lock and `rollout-watch` reports the commit, then stops for a
 manual `just switch-sudo`. A dirty tree or another branch makes the tick skip quietly
-(`--allow-skip`); a failed eval leaves the unit failed in `systemctl --user --failed`.
-`features.system.flakeBump.heavy = true` adds `--all`, and `features.system.flakeBump.calendar`
-moves the schedule.
+(`--allow-skip`); a failed eval or a broken aurora build leaves the unit failed in
+`systemctl --user --failed`. `features.system.flakeBump.heavy = true` adds `--all`, and
+`features.system.flakeBump.calendar` moves the schedule.
 
 ## Common Inputs
 

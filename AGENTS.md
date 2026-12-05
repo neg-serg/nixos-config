@@ -32,7 +32,8 @@ Quick Commands
   (substitution on; use `--option substitute false` only for a one-off debug build or while
   `sing-box-proxy` is down).
 - Update inputs: `just update`; own repositories: `just bump-own` (the weekly timer does this on
-  trantor).
+  trantor; aurora included, and a moved aurora pin must build). `--all` adds `nix-optimized`,
+  whose next switch recompiles Nix for hours.
 - Seed a blocked fixed-output source: `just seed`.
 - GC: `sudo nix-collect-garbage -d && nix-collect-garbage -d` — destructive, ask first.
 - Never `sudo nixos-rebuild switch`: its build runs as root, which cannot fetch the private
