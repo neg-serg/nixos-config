@@ -102,7 +102,7 @@ let
   # plain MoE. For scale, on the same 7.5k prompt and this box: qwen3.8-27b
   # prefills at 1051 t/s and decodes 37.9, the 9B ornith at 3671 / 88.5
   # (fleet probe, 2026-11-21). What it buys on the fleet's own tasks:
-  # chem 13/13, fp 6.0/6, Lean 5/7 — the top two scores in the catalog.
+  # chem 13/13, fp 6.0/6, Lean 7/7 — the top scores in the catalog.
   #
   # `inkling` is the IQ3 tier on purpose — the prefill is what any prompt over a
   # few hundred tokens feels, and it is 7x. An agent loop over a 20k prompt is

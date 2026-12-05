@@ -59,23 +59,25 @@ CATALOG = {
     # Benched 2026-12-05 with the fleet's own tasks: chem 13/13, Lean 3/7, fp
     # 5.8/6 with thinking (1.5 min for the six cases) and 3.0/6 without —
     # thinking is what carries the cut-off cases, as it does on flash-next, at a
-    # tenth of the wall time. Lean fails on formatting (it re-states or renames
-    # the theorem) rather than on tactics.
+    # tenth of the wall time. Lean is 5/7 under the strict prompt and 3/7
+    # without it: the plain prompt lets it drop the `def` preamble and close a
+    # proof twice, and both compile to nothing. The two remaining failures are
+    # real — `rfl` tried on goals it does not hold.
     "qwen4-35b-a3b": {
         "aliases": ["qwen4", "q4-35b"],
         "role": "Qwen4 35B-A3B agent/vision (local)",
         "ctx": "128k",
         "size": "15.7 GiB",
         "chem": "13/13",
-        "lean": "3/7",
+        "lean": "5/7",
         "fp": "5.8/6",
     },
     # Inkling-2-Mini (Apache-2.0, 26B MoE, vision, 1M native): needs the
     # #32704 fix in `llama-cpp-inkling`, so it is the one model the stable
     # build cannot serve. Benchmarks 2026-11-21 with the fleet's own tasks
     # (`llmctl bench chem|lean|fp`): the model is a quality tier, not a fast
-    # one — it matches the 180B on chemistry and the FP planner, sits between
-    # the 27B and the 180B on Lean, and prefills 4-16x slower than anything
+    # one — it matches the 180B on chemistry and the FP planner, tops Lean
+    # (7/7 under the strict prompt), and prefills 4-16x slower than anything
     # else here (the looped layers 6-17 run three times, and the 16 GB card
     # leaves little compute headroom). Speed per tier is in llama-swap.nix.
     "inkling-2-mini": {
@@ -84,7 +86,7 @@ CATALOG = {
         "ctx": "32k",
         "size": "11.7 GB",
         "chem": "13/13",
-        "lean": "5/7",
+        "lean": "7/7",
         "fp": "6.0/6",
     },
     "inkling-2-mini-q3": {
@@ -336,6 +338,33 @@ LEAN_PROMPT = """Задача по Lean 4. Доступно только ядр�
 без markdown-ограждений и без пояснений. Не меняй формулировку теоремы.
 Запрещены sorry, admit, axiom. Можно использовать ядровые тактики: rfl, simp, rw,
 induction, cases, exact, intro, omega и любые другие из ядра.
+
+```lean
+{code}
+```"""
+
+# The same task with the failure modes the 2026-12-05 Qwen4 run showed spelled
+# out: the model dropped the `def` preamble and compiled against an unknown
+# identifier, closed the proof twice (`No goals to be solved`), and reached for
+# `rfl` on Nat arithmetic. The rules are about the shape of the reply, not about
+# the tasks, so the bench still measures proving, not prompt-fitting.
+LEAN_PROMPT_STRICT = """Задача по Lean 4. Доступно только ядро Lean 4.35, без Mathlib.
+
+Ниже дан файл. В нём уже есть всё нужное: определения перед теоремой и сама
+теорема. Замени ТОЛЬКО строку `-- proof` на тактики доказательства.
+
+Правила; любое нарушение — неверный ответ:
+
+- верни файл целиком, начиная с его первой строки; ничего не удаляй и не
+  переставляй: определения перед теоремой обязаны остаться дословно;
+- строку `theorem ... := by` оставь ровно такой, какая дана; не переписывай
+  формулировку, не меняй имена и порядок аргументов;
+- не добавляй второй `:= by` и не продолжай вывод после того, как цели
+  закончились: последняя тактика оставляет ноль целей;
+- никакого markdown, никаких пояснений, никакого текста вокруг кода;
+- запрещены sorry, admit, axiom;
+- на Nat `rfl` почти никогда не срабатывает: для арифметики бери `simp`,
+  `omega`, `rw`, `induction`, `cases`; `exact` и `intro` — по ситуации.
 
 ```lean
 {code}
@@ -954,7 +983,7 @@ def _lean_check(lean, task, code, path):
     return True, "ok"
 
 
-def bench_lean(models):
+def bench_lean(models, strict=True):
     started = time.time()
     lean = shutil.which("lean")
     if not lean:
@@ -962,14 +991,20 @@ def bench_lean(models):
             "lean not in PATH — run inside: nix shell nixpkgs#lean4 -c llmctl bench lean"
         )
     results = {}
-    print(f"\nLean: {len(LEAN_TASKS)} задач, {len(models)} моделей")
+    prompt_template = LEAN_PROMPT_STRICT if strict else LEAN_PROMPT
+    print(
+        f"\nLean: {len(LEAN_TASKS)} задач, {len(models)} моделей"
+        + (" (strict prompt)" if strict else "")
+    )
     with tempfile.TemporaryDirectory(prefix="llmctl-lean-") as tmp:
         for model in models:
             results[model] = []
             ok = 0
             print(f"\n== {model}")
             for label, stmt in LEAN_TASKS:
-                prompt = LEAN_PROMPT.format(code=stmt + " := by\n  -- proof\n")
+                prompt = prompt_template.format(
+                    code=stmt + " := by\n  -- proof\n"
+                )
                 try:
                     r = chat(
                         model,
@@ -1001,7 +1036,13 @@ def bench_lean(models):
                 )
             print(f"  -> {ok}/{len(LEAN_TASKS)}")
             results[model].append({"total": ok, "of": len(LEAN_TASKS)})
-    _save_results("lean", models, started, results)
+    _save_results(
+        "lean",
+        models,
+        started,
+        results,
+        extra={"prompt": "strict" if strict else "plain"},
+    )
     return results
 
 
@@ -2897,6 +2938,11 @@ def main():
         help="fp: оставить раздумья модели (медленно, но честно)",
     )
     s.add_argument(
+        "--plain",
+        action="store_true",
+        help="lean: старый промпт без правил формы ответа (до 2026-12-05)",
+    )
+    s.add_argument(
         "--repo",
         help="commit: git-репозиторий с историей (по умолчанию /etc/nixos)",
     )
@@ -2943,7 +2989,7 @@ def main():
         if args.kind in ("chem", "all"):
             bench_chem(models, use_prompt=args.prompt)
         if args.kind in ("lean", "all"):
-            bench_lean(models)
+            bench_lean(models, strict=not args.plain)
         if args.kind in ("fp", "all"):
             bench_fp(models, thinking=args.thinking)
         if args.kind == "commit":
