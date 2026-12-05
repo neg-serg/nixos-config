@@ -102,7 +102,6 @@ let
     ])
     (guardGroup 16384 { } [
       "qwen3.8-27b-vision"
-      "qwen3.8-4b"
     ])
     (guardGroup 32768 { target = "qwen3.8-27b-abliterated"; } [
       "qwen3.8"
@@ -136,10 +135,9 @@ let
       target = "falcon-h1-3b";
       single_tool = false;
     } [ "falcon" ])
-    # The commit writers: the slots' real windows, so the guard trims only
-    # requests the slot itself would reject. `commit` is the default writer's
-    # alias (the 27B, `COMMIT_DEFAULT_MODEL`); `commit-4b` is the fast tier.
-    (guardGroup 16384 { target = "qwen3.8-4b"; } [ "commit-4b" ])
+    # The commit writer: the slot's real window, so the guard trims only what
+    # the slot itself would reject. `commit` is the 27B's alias (the default
+    # writer, `COMMIT_DEFAULT_MODEL`); the 4B tier left on 2026-12-05.
     # Qwen4's slot is 131k wide, so the guard only trims what the slot itself
     # would reject. `qwen4` is the short name the chat tiers use.
     (guardGroup 131072

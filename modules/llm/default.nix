@@ -137,14 +137,10 @@
 #   (the 27B quants, including the vision slot, which carries the same
 #   weights); the vision-fast, OCR, GUI-agent and k8s slots are the wrong tool
 #   even warm.
-# - `qwen3.8-4b` (`commit-4b`, `q4b` aliases) is the fast opt-in writer: a
-#   full-parameter distillation of the 180B Qwen3.8 teacher into the
-#   Qwen3.5-4B architecture, 2.8 GB Q4_K_M at 16k, 76.9/90 at ~1.3 s and
-#   ~127 tok/s decode. It costs +3.1 GiB of VRAM next to a 10.9 GiB Steam
-#   desktop, so `--model commit-4b` still commits beside a running session
-#   instead of evicting it. The slot runs `--reasoning off`: the distill
-#   thinks by default and a caller that cannot read `reasoning_content` would
-#   wait for thoughts it never sees.
+# - The 4B commit writer (`commit-4b`) left the fleet on 2026-12-05: 76.9/90
+#   against 82.6 for the 27B, and the gap sits in the body prose a reviewer
+#   reads. `llmctl commit` now always uses the 27B, or whatever tier
+#   `--model` names.
 # - Context is cheap where only part of the layers keep keys: moving 32k -> 64k
 #   cost <200 MB with q8_0 KV, and `-ub 1024` bought +29% prefill.
 #   MTP speculation was tested and rejected: slower (46 vs 65 tok/s) and it

@@ -121,16 +121,6 @@ CATALOG = {
         "lean": "-",
         "fp": "-",
     },
-    "qwen3.8-4b": {
-        "aliases": ["commit-4b", "q4b"],
-        "role": "4B distill: fast commit writer (opt-in)",
-        "ctx": "16k",
-        "size": "2.8 GB",
-        "chem": "-",
-        "lean": "-",
-        "fp": "-",
-        "commit": "76.9/90",
-    },
     "ui-tars-1.5-7b": {
         "aliases": ["uitars", "ui-tars"],
         "role": "GUI agent VLM",
@@ -1373,16 +1363,13 @@ COMMIT_CASES = [
     ("rct32-repro", "859a320f6"),
 ]
 
-# The commit bench pair, measured 2026-11-09 and re-run 2026-11-24 (9 real
-# diffs; totals of 90 under the 0-10 rubric): qwen3.8-27b 82.6 (81.2-81.6 on
-# the earlier runs), qwen3.8-4b 76.9. The 27B is the default writer since
-# 2026-11-24 — quality first, at the cost of an 11 GB cold load — and the 4B
-# stays the fast opt-in tier (`--model commit-4b`). The 8B vision model (73.9)
-# and Gemma 4 26B (70.8) left the fleet on 2026-11-21, so their scores are
-# history, not candidates.
+# The commit writer, measured 2026-11-09 and re-run 2026-11-24 (9 real diffs;
+# totals of 90 under the 0-10 rubric): qwen3.8-27b 82.6 (81.2-81.6 on the
+# earlier runs). The 4B distill scored 76.9 with the gap in the body prose, so
+# it left the fleet on 2026-12-05 rather than stay as the fast opt-in; so did
+# the 8B vision model (73.9) and Gemma 4 26B (70.8), on 2026-11-21.
 COMMIT_MODELS = [
     "qwen3.8-27b-abliterated",
-    "qwen3.8-4b",
 ]
 
 COMMIT_SCOPES_IN_PROMPT = 30
@@ -2148,20 +2135,16 @@ def bench_commit(
 
 # ------------------------------------------------------------- commit command
 
-# The default writer is the 27B text tier, not the 4B distill (since
-# 2026-11-24): on the nine-diff bench the 27B takes 82.6/90 against 76.9 for
-# the 4B, and the gap is in the body prose, which is what a reviewer actually
-# reads. The price is an ~11 GB cold load (~12 s) and the whole 16 GB card
-# while the message is written, so a resident tier is evicted. The 4B is one
-# flag away for the cheap case (`--model commit-4b`).
+# The default writer is the 27B text tier: 82.6/90 on the nine-diff bench, and
+# the gap over the retired 4B distill sits in the body prose, which is what a
+# reviewer actually reads. The price is an ~11 GB cold load (~12 s) and the
+# whole 16 GB card while the message is written, so a resident tier is evicted.
 COMMIT_DEFAULT_MODEL = "qwen3.8-27b-abliterated"
 
 # `--model auto` reuses the resident tier only from this set: the same card
 # also serves OCR, GUI-agent and k8s specialists, and handing one of those a
 # diff produces a message-shaped non-answer while evicting a model that could
-# have written it. The 4B is deliberately absent — a resident 4B is the tier
-# `llmctl commit` just moved away from, and `--model commit-4b` names it when a
-# cheap message is wanted. Everything else swaps in COMMIT_DEFAULT_MODEL.
+# have written it. Everything else swaps in COMMIT_DEFAULT_MODEL.
 COMMIT_REUSE = {
     "qwen3.8-27b-abliterated",
     "qwen3.8-27b-vision",
