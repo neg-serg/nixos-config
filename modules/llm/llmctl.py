@@ -1352,22 +1352,30 @@ def bench_fp(models, thinking=False):
 # actually made. Fixed hashes keep runs comparable across days and fleet
 # changes, unlike sampling the tail of the log.
 COMMIT_CASES = [
-    ("aurora-ffmpeg", "04b8bbe5f"),
-    ("nixpkgs-registry", "b90ad5965"),
-    ("btm-alias", "6df32eab5"),
-    ("rollout-ansi", "4fa96cb0b"),
-    ("gtk4-schemas", "9adb15bad"),
-    ("clean-caches", "f96d81b29"),
-    ("pleamar-geometry", "3714ea7e5"),
-    ("samba-shares", "c42f4e55e"),
-    ("rct32-repro", "859a320f6"),
+    # Rebuilt on 2026-12-05: the previous nine commits were rewritten out of
+    # this repository's history, and a case that cannot be loaded is a hard
+    # error by design. Every score recorded before this date (82.6/90 for the
+    # 27B, 76.9/90 for the retired 4B) belongs to the old set and is not
+    # comparable with anything measured here.
+    ("caddy-auth", "84ea4c9f"),
+    ("adguard-sops", "1d5c54ca"),
+    ("steam-creds", "b325b841"),
+    ("overlay-tombstones", "6d94bd8b"),
+    ("lib-presets", "904d7f44"),
+    ("yazi-preview", "ed06f308"),
+    ("ssh-pq", "de66111c"),
+    ("podman-socket", "2fa7955a"),
+    ("hdsp-mixer", "07e6dc39"),
 ]
 
-# The commit writer, measured 2026-11-09 and re-run 2026-11-24 (9 real diffs;
-# totals of 90 under the 0-10 rubric): qwen3.8-27b 82.6 (81.2-81.6 on the
-# earlier runs). The 4B distill scored 76.9 with the gap in the body prose, so
-# it left the fleet on 2026-12-05 rather than stay as the fast opt-in; so did
-# the 8B vision model (73.9) and Gemma 4 26B (70.8), on 2026-11-21.
+# The commit writer, re-baselined on 2026-12-05 with the rebuilt case set (see
+# COMMIT_CASES; totals of 90 under the 0-10 rubric): qwen3.8-27b 77.0, Qwen4
+# 76.2 — inside the noise of a single run, so quality does not decide it.
+# Wall time does: 3.0-5.6 s per message on the 27B against 7.2-27.8 s on
+# Qwen4, whose cold load is longer and whose prefill covers the whole diff.
+# The 27B stays the writer. The 4B distill (76.9 on the old set, gap in the
+# body prose) left on 2026-12-05, as did the 8B vision model (73.9) and
+# Gemma 4 26B (70.8) on 2026-11-21.
 COMMIT_MODELS = [
     "qwen3.8-27b-abliterated",
 ]
