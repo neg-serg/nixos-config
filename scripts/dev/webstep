@@ -24,7 +24,7 @@ Roles and models (all overridable):
 
 The actor returns JSON: {thought, action, x, y, text, key, reason}, with
 x/y normalized to 0-1000 over the screenshot for the Qwen3-VL/Qwen2-VL GUI
-tier (gui-owl, holo2, ui-tars); holo1.5 is absolute pixels (`--coord-space
+tier (gui-owl, holo2, ui-tars), normalized to 0-1000; `--coord-space
 absolute`). The loop refuses destructive actions unless --allow-dangerous is
 passed: a wrong click on "delete" is not recoverable.
 

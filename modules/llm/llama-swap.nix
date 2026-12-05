@@ -83,19 +83,16 @@ let
   };
 
   # Inkling-2-Mini (Apache-2.0, 26.07B MoE, vision, 1M native window) — the
-  # first tiers that run on `llamaInkling` rather than the stable build (see the
-  # binding above). Two local variants, both with the f16 projector, measured
-  # 2026-11-21 with 2.4 GiB of desktop on the card:
+  # first tier that runs on `llamaInkling` rather than the stable build (see the
+  # binding above). Measured 2026-11-21 with 2.4 GiB of desktop on the card:
+  # IQ3_XXS 10.87 GiB, prefill 232 t/s on a 7.5k prompt (287 at 2.9k), decode
+  # 27.4 t/s, 15.8-16.1 GiB of VRAM at 16k and at the 32k the tier ships —
+  # llama.cpp sizes the compute buffers from what is free, so the wider window
+  # costs prefill and nothing in memory.
   #
-  #   IQ3_XXS  10.87 GiB: prefill 232 t/s on a 7.5k prompt (287 at 2.9k),
-  #            decode 27.4 t/s, 15.8-16.1 GiB of VRAM at 16k and at the 32k the
-  #            tier ships — llama.cpp sizes the compute buffers from what is
-  #            free, so the wider window costs prefill and nothing in memory.
-  #   Q3_K_XL  12.68 GiB: 834 MiB left for KV and compute, so prefill drops to
-  #            58.6 t/s and decode to 19.2 t/s. Better fidelity (KLD 0.0108 vs
-  #            0.0269 on the publisher's table), and it needs a quiet desktop:
-  #            the tier loads with 66 MiB to spare and a browser tab can push
-  #            it into a spill.
+  # The Q3_K_XL variant left the fleet on 2026-12-05: 834 MiB left for KV and
+  # compute meant prefill 58.6 t/s against 232, and it needed a desktop quiet
+  # enough to load with 66 MiB to spare — a browser tab could spill it.
   #
   # The price is speed, and it is the looped graph, not the card: layers 6-17
   # run three times, so the model costs ~3x the layer compute of a same-size
@@ -104,11 +101,10 @@ let
   # (fleet probe, 2026-11-21). What it buys on the fleet's own tasks:
   # chem 13/13, fp 6.0/6, Lean 7/7 — the top scores in the catalog.
   #
-  # `inkling` is the IQ3 tier on purpose — the prefill is what any prompt over a
-  # few hundred tokens feels, and it is 7x. An agent loop over a 20k prompt is
-  # ~70 s here against ~5.5 min on Q3.
+  # The IQ3 tier is the deliberate pick — the prefill is what any prompt over a
+  # few hundred tokens feels. An agent loop over a 20k prompt is ~70 s here.
   #
-  # `--reasoning-effort low` on both: the template's own knob. At the model's
+  # `--reasoning-effort low`: the template's own knob. At the model's
   # 0.9 default a one-line RU question spent 500 tokens thinking and returned an
   # empty `content`; at `low` the same question answers in ~450 tokens, a third
   # of them thinking.
@@ -117,14 +113,6 @@ let
     model = "inkling-2-mini/Inkling-2-Mini-UD-IQ3_XXS.gguf";
     mmproj = "inkling-2-mini/mmproj-F16.gguf";
     context = 32768;
-    extraArgs = "--flash-attn on --fit off --jinja --reasoning-effort low";
-  };
-
-  inklingQ3 = mkLocalCommand {
-    binary = llamaInkling;
-    model = "inkling-2-mini/Inkling-2-Mini-UD-Q3_K_XL.gguf";
-    mmproj = "inkling-2-mini/mmproj-F16.gguf";
-    context = 16384;
     extraArgs = "--flash-attn on --fit off --jinja --reasoning-effort low";
   };
 
@@ -165,21 +153,6 @@ let
     model = "embed/Qwen3-Embedding-0.6B-Q8_0.gguf";
     context = 8192;
     extraArgs = "--embeddings --pooling last";
-  };
-
-  # OProver-8B (Apache-2.0) — Qwen3-8B continued-pretrained and RL'd on Lean 4
-  # (the OProofs corpus). It is trained for the agentic loop: retrieve verified
-  # proofs, attempt, read the compiler error, repair — so it wants Lean
-  # feedback in the prompt, not a one-shot chat. Q6_K (6.7 GB) fits the card
-  # whole with ~2.5 GiB of q8_0 KV at 32k and scores within 1.5 points of the
-  # 32B (MiniF2F Pass@32 91.8 vs 93.3). The 32B Q4_K_M is 19.8 GB: it does not
-  # fit 16 GB and would decode from RAM, so the 8B is the local pick. Thinking
-  # is off: the prover answers with a whole proof, and the lean bench caps the
-  # reply at 2000 tokens.
-  oprover = mkLocalCommand {
-    model = "oprover/OProver-8B.Q6_K.gguf";
-    context = 32768;
-    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 --reasoning off";
   };
 
   # Qwen3.8-27B abliterated (IQ3_S, ~3.5 bpw) — the quality tier: dense 27B,
@@ -224,38 +197,6 @@ let
     model = "abliterated/Qwen3.8-27B-abliterated-IQ3_S.gguf";
     mmproj = "abliterated/mmproj-qwen38-27b-bf16.gguf";
     context = 16384;
-    extraArgs = "--flash-attn on --fit off --reasoning off --cache-type-k q4_0 --cache-type-v q4_0 --jinja";
-  };
-
-  # Same tier, different quantizer: bartowski's IQ3_M of the orcarouter
-  # uncensored Qwen3.8-27B (13.9 GB file, i.e. ~18% more bits than the IQ3_S
-  # above), kept as the second half of the quant-source comparison. Flags are
-  # identical to `qwen38` except the context: at 32k this file filled the card
-  # to 15.8 of 15.9 GiB next to the desktop and the fim (:8012, removed
-  # 2026-11-17) and reranker (:8013) servers, and the next start then died on allocation —
-  # llama-swap surfaced it as `proxy error: EOF` / 502 on every other request
-  # (observed 2026-11-09). 16k keeps the start reliable and does not touch the
-  # benchmark: the chem and fp prompts are a few hundred tokens.
-  #   llmctl bench chem --models qwen3.8-27b-abliterated,qwen3.8-27b-bartowski
-  # `llmctl unload` before any llama-bench run: two models on the 16 GB card
-  # break the numbers (see the qwen38 comment above).
-  qwen38bart = mkLocalCommand {
-    model = "bartowski/orcarouter_Qwen3.8-27B-Uncensored-IQ3_M.gguf";
-    context = 16384;
-    extraArgs = "--flash-attn on --fit off --reasoning off --cache-type-k q4_0 --cache-type-v q4_0 --jinja";
-  };
-
-  # Third quant of the same tier: unsloth's UD-IQ3_S of the *base* (aligned)
-  # Qwen3.8-27B, 12.0 GB. This is the size-matched control for `qwen38`: same
-  # nominal quant, different quantizer, so a chem/fp delta against the
-  # abliterated IQ3_S is a quantizer signal rather than a bitrate one. The
-  # abliteration is still a confound (unsloth ships no uncensored 27B), which
-  # is why the fleet does not serve it by default. 32k fits here, unlike the
-  # bartowski slot above: measured 15.3 GiB with the desktop, i.e. the same
-  # footprint as `qwen38` for a 1 GB larger file.
-  qwen38unsloth = mkLocalCommand {
-    model = "unsloth/Qwen3.8-27B-UD-IQ3_S.gguf";
-    context = 32768;
     extraArgs = "--flash-attn on --fit off --reasoning off --cache-type-k q4_0 --cache-type-v q4_0 --jinja";
   };
 
@@ -540,17 +481,9 @@ in
         # from /zero is ~20-30 s and the card is tight enough that the tier
         # should not sit on it once the conversation stops.
         (localSlot "inkling-2-mini" inkling 900 "inkling inkling-mini")
-        # The quality variant: same model at Q3_K_XL, 61 t/s prefill. Kept for
-        # the cases where the extra bits matter and the prompt is short; a
-        # browser tab beside it can spill the model into RAM, so it is not the
-        # default.
-        (localSlot "inkling-2-mini-q3" inklingQ3 900 "inkling-q3 inkling-quality")
-        (localSlot "oprover-8b" oprover 600 "oprover prover")
         (localSlot "qwen3.8-27b-abliterated" qwen38 null "qwen3.8 ru commit")
         # Same weights, projector + 16k window: the `vision` tier.
         (localSlot "qwen3.8-27b-vision" qwen38vision 30 "vision vision-27b")
-        (localSlot "qwen3.8-27b-bartowski" qwen38bart null "bart27b bartowski")
-        (localSlot "qwen3.8-27b-unsloth" qwen38unsloth null "unsloth27b ud")
         # The fast commit writer: one message costs a couple of seconds and the
         # 60 s global TTL already covers a second commit in the same session,
         # so the slot sets no TTL of its own — holding ~4 GiB longer would only

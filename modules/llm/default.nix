@@ -75,7 +75,6 @@
 #   | qwen3.8-27b      | Qwen3.8-27B-abliterated IQ3_S (dense)| 32k | 13.8G | 30-36      |
 #   | vision-27b       | same IQ3_S + bf16 mmproj             | 16k | 15.3G | 37.9       |
 #   | inkling-2-mini   | Inkling-2-Mini IQ3_XXS + mmproj      | 32k | 16.0G | 27.4       |
-#   | inkling-2-mini-q3| same weights at Q3_K_XL              | 16k | 16.2G | 19.2       |
 #
 # - `qwen3.8-27b-abliterated` (`ru` alias) is the quality tier: dense 27B at
 #   ~3.5 bpw, the highest bits-per-weight served here. Dense KV is expensive,
@@ -118,8 +117,8 @@
 #   backend then died on allocation, surfacing as `proxy error: EOF`/502), no
 #   chem gain over the same-size unsloth build and 0.4 less fp. Only
 #   bartowski's build is uncensored (the orcarouter finetune); unsloth ships no
-#   abliterated 27B, so the fleet keeps the current IQ3_S — the two alternatives
-#   stay as slots (`bart27b`, `ud`) for re-measuring, not as defaults.
+#   abliterated 27B, so the fleet keeps the current IQ3_S. Both alternatives
+#   left the fleet on 2026-12-05: Qwen4-35B-A3B now covers that tier at 128k.
 # - The game guard matches any argv carrying a `.exe` token, so a command that
 #   names a game file (`pgrep -f RCTClassic.exe`) keeps the guard latched in
 #   "game detected" by itself: it then unloads the backend every 20 s and every
@@ -314,7 +313,7 @@
 #   qwen3-vl-abliterated 8b, qwen3-embedding)
 # - `/zero/ai/llama` — llama.cpp GGUFs: Qwen3.8-27B IQ3_S, the two Inkling
 #   quants with their projector (`inkling-2-mini/`), the Lean prover
-#   (oprover), the OCR tiers and the small specialists. `gyro-coder/` under it
+#   the OCR tiers and the small specialists. `gyro-coder/` under it
 #   carries the Inkling-2-Mini tree (35 GB) that the 24 GB box read over SMB,
 #   plus the `mxfp4/` hardlinks to `/zero/ai/llama/mxfp4` that used to be the
 #   Swift-1.5 pair and the remote gpt-oss-20b. Gyro-Coder 125B left the fleet
