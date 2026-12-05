@@ -61,8 +61,11 @@ CATALOG = {
     # thinking is what carries the cut-off cases, as it does on flash-next, at a
     # tenth of the wall time. Lean is 5/7 under the strict prompt and 3/7
     # without it: the plain prompt lets it drop the `def` preamble and close a
-    # proof twice, and both compile to nothing. The two remaining failures are
-    # real — `rfl` tried on goals it does not hold.
+    # proof twice, and both compile to nothing. Single-shot leaves two real
+    # `rfl` failures on goals it does not hold; feeding the compiler's verdict
+    # back (`--retry 3`, no hints) closes both and lands 7/7 — it is the only
+    # tier where the loop helps (qwen3.8-27b stays at 4/7 over four attempts).
+    # Thinking does not: 5/7 either way, with a new failure mode (empty content).
     "qwen4-35b-a3b": {
         "aliases": ["qwen4", "q4-35b"],
         "role": "Qwen4 35B-A3B agent/vision (local)",
@@ -369,6 +372,16 @@ LEAN_PROMPT_STRICT = """Задача по Lean 4. Доступно только 
 ```lean
 {code}
 ```"""
+
+# The follow-up message of the compiler loop (`--retry`): the only thing the
+# model gets is its own file and the compiler's verdict. No lemma names, no
+# tactic suggestions — the point is repairing code against a checker.
+LEAN_FIX = """Компилятор Lean 4.35 отверг этот файл:
+
+{error}
+
+Верни исправленный файл целиком по тем же правилам: не переписывай ничего,
+кроме доказательства."""
 
 
 # ---------------------------------------------------------------- HTTP helpers
@@ -983,7 +996,7 @@ def _lean_check(lean, task, code, path):
     return True, "ok"
 
 
-def bench_lean(models, strict=True):
+def bench_lean(models, strict=True, think=False, retry=0):
     started = time.time()
     lean = shutil.which("lean")
     if not lean:
@@ -995,7 +1008,18 @@ def bench_lean(models, strict=True):
     print(
         f"\nLean: {len(LEAN_TASKS)} задач, {len(models)} моделей"
         + (" (strict prompt)" if strict else "")
+        + (f", {retry} retries" if retry else "")
+        + (", thinking on" if think else "")
     )
+    # Thinking is off by default: at the 2000-token cap a thinking tier spent
+    # the whole budget on thoughts and returned no code (2/7 against 7/7 with
+    # it off on one tier). `think` raises the cap and leaves the template
+    # alone, which is the only way to measure what the plan is worth. The cap
+    # has to cover the thoughts plus the file, hence 8000.
+    extra = (
+        None if think else {"chat_template_kwargs": {"enable_thinking": False}}
+    )
+    max_tokens = 8000 if think else 2000
     with tempfile.TemporaryDirectory(prefix="llmctl-lean-") as tmp:
         for model in models:
             results[model] = []
@@ -1005,34 +1029,54 @@ def bench_lean(models, strict=True):
                 prompt = prompt_template.format(
                     code=stmt + " := by\n  -- proof\n"
                 )
-                try:
-                    r = chat(
-                        model,
-                        [{"role": "user", "content": prompt}],
-                        max_tokens=2000,
-                        cache=False,
-                        # Thinking has to be off: the cap is 2000 tokens and a
-                        # thinking tier spends all of them on thoughts, so the
-                        # reply carries no code at all (measured: 2/7 with
-                        # thinking on, 7/7 off on a thinking tier). The bench
-                        # grades compiled code, not prose.
-                        extra={
-                            "chat_template_kwargs": {"enable_thinking": False}
-                        },
-                    )
-                    code = _extract_code(r["content"])
-                except Exception as exc:  # noqa: BLE001
-                    print(f"  {label}: FAILED {exc}")
-                    results[model].append(
-                        {"label": label, "ok": False, "error": str(exc)}
-                    )
-                    continue
                 path = os.path.join(tmp, f"{label.split()[0]}.lean")
-                good, msg = _lean_check(lean, (label, stmt), code, path)
+                messages = [{"role": "user", "content": prompt}]
+                good, msg, code, attempts = False, "", "", 0
+                # Single shot unless `retry` asks for the compiler loop: the
+                # reply carries the failed file and the error back, nothing
+                # about the task itself.
+                while attempts <= retry:
+                    attempts += 1
+                    try:
+                        r = chat(
+                            model,
+                            messages,
+                            max_tokens=max_tokens,
+                            cache=False,
+                            extra=extra,
+                        )
+                        # A thinking tier sometimes leaves the file in the
+                        # reasoning channel and an empty content; the code is
+                        # the code wherever it landed.
+                        code = _extract_code(r["content"]) or _extract_code(
+                            r["reasoning"]
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        msg = str(exc)
+                        break
+                    good, msg = _lean_check(lean, (label, stmt), code, path)
+                    if good:
+                        break
+                    messages = messages + [
+                        {"role": "assistant", "content": code},
+                        {
+                            "role": "user",
+                            "content": LEAN_FIX.format(error=msg),
+                        },
+                    ]
                 ok += int(good)
-                print(f"  {label:18s} {'OK ' if good else 'FAIL'}  {msg}")
+                note = f" {msg}" if not good else ""
+                tries = f" [{attempts}x]" if attempts > 1 else ""
+                print(
+                    f"  {label:18s} {'OK ' if good else 'FAIL'}{tries}{note}"
+                )
                 results[model].append(
-                    {"label": label, "ok": good, "detail": msg}
+                    {
+                        "label": label,
+                        "ok": good,
+                        "detail": msg,
+                        "attempts": attempts,
+                    }
                 )
             print(f"  -> {ok}/{len(LEAN_TASKS)}")
             results[model].append({"total": ok, "of": len(LEAN_TASKS)})
@@ -1041,7 +1085,11 @@ def bench_lean(models, strict=True):
         models,
         started,
         results,
-        extra={"prompt": "strict" if strict else "plain"},
+        extra={
+            "prompt": "strict" if strict else "plain",
+            "retry": retry,
+            "think": think,
+        },
     )
     return results
 
@@ -2935,7 +2983,13 @@ def main():
     s.add_argument(
         "--thinking",
         action="store_true",
-        help="fp: оставить раздумья модели (медленно, но честно)",
+        help="fp/lean: оставить раздумья модели (медленно, но честно)",
+    )
+    s.add_argument(
+        "--retry",
+        type=int,
+        default=0,
+        help="lean: сколько раз вернуть ошибку компилятора модели на исправление",
     )
     s.add_argument(
         "--plain",
@@ -2989,7 +3043,12 @@ def main():
         if args.kind in ("chem", "all"):
             bench_chem(models, use_prompt=args.prompt)
         if args.kind in ("lean", "all"):
-            bench_lean(models, strict=not args.plain)
+            bench_lean(
+                models,
+                strict=not args.plain,
+                think=args.thinking,
+                retry=args.retry,
+            )
         if args.kind in ("fp", "all"):
             bench_fp(models, thinking=args.thinking)
         if args.kind == "commit":
