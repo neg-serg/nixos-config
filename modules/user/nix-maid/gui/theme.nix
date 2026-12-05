@@ -183,6 +183,19 @@ in
           gtk-cursor-theme-size=23
           gtk-application-prefer-dark-theme=1
         '';
+
+        # KDE/Qt applications that use KDE's platform theme read the icon theme
+        # from here, not from qt6ct or `QT_QPA_PLATFORMTHEME`; without the group
+        # they resolve icons against hicolor/breeze and stop matching the session.
+        # Managed (read-only) for the same reason as gtk-3.0/settings.ini and
+        # kvantum.kvconfig: a `[Icons] Theme=` written by a settings tool would be
+        # a second source of truth. The KFileDialog view state this file used to
+        # hold is dropped on purpose — Qt dialogs are delegated to the portal
+        # (`standard_dialogs=xdgdesktopportal`) and never read it.
+        ".config/kdeglobals".text = ''
+          [Icons]
+          Theme=${iconTheme}
+        '';
       })
     ]
   );
