@@ -23,9 +23,12 @@
 #   2. web port        : claimed 3000 (verify against the real image EXPOSE).
 #   3. ollama reach    : host ollama binds 127.0.0.1:11434 only. pasta maps one
 #      guest address onto the host loopback (`--map-host-loopback`), so the
-#      container reaches it as 169.254.1.3:11434 without the host opening the
-#      API on any interface (verified 2026-12-05: a loopback-only listener is
-#      reachable there and not via host.containers.internal).
+#      container reaches it as 10.213.0.1:11434 without the host opening the API
+#      on any interface. The mapped address must be a *private* IP literal:
+#      ollama's DNS-rebinding guard (server/routes.go, allowedHost) runs only for
+#      loopback binds and accepts loopback, private and unspecified addresses,
+#      while link-local 169.254.x is rejected — measured 2026-12-05, 169.254.1.3
+#      answered 403 and 10.213.0.1 answered 200.
 #
 # One-time (admin, not per-end-user): the first launch shows a Setup Wizard to
 # pick the Ollama provider + model. There is NO built-in multi-user login — this
@@ -80,9 +83,10 @@ in
     };
     ollamaUrl = lib.mkOption {
       type = lib.types.str;
-      # 169.254.1.3 is the pasta address mapped to the host loopback below, not
-      # a real host address: ollama listens on 127.0.0.1 only.
-      default = "http://169.254.1.3:11434";
+      # 10.213.0.1 is the pasta address mapped to the host loopback below, not a
+      # real host address: ollama listens on 127.0.0.1 only. It is a private
+      # literal because ollama's host guard rejects link-local ones.
+      default = "http://10.213.0.1:11434";
       description = "Base URL of the local ollama service as seen from the container.";
     };
     embeddingModel = lib.mkOption {
@@ -151,7 +155,7 @@ in
           # ... Operation not permitted") and the UI silently loses search.
           exec "$podman" run --name vane \
             -p 127.0.0.1:${toString cfg.port}:${toString cfg.containerPort} \
-            --network "pasta:--map-host-loopback=169.254.1.3" \
+            --network "pasta:--map-host-loopback=10.213.0.1" \
             --cap-drop=ALL \
             --cap-add=CHOWN \
             --cap-add=DAC_OVERRIDE \
