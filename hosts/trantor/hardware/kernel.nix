@@ -99,6 +99,13 @@ in
     "dm_crypt"
     "xts"
     "aesni_intel"
+    # Removable media (CONFIG_EXFAT_FS and CONFIG_UDF_FS, overlay.config
+    # H26/H27): the drivers exist now, but under modules_disabled=1 the
+    # mount-time autoload turns into a silent EPERM — the stick simply never
+    # appears. nls_utf8 is what exFAT needs for its file names.
+    "exfat"
+    "udf"
+    "nls_utf8"
     # snd-usb-audio is NOT pre-loaded: with features.security.lockKernelModules
     # off, modalias autoload brings it in for real gear (the Osmose), while a
     # preload makes systemd-modules-load wait for the onboard ASUS "USB Audio"
