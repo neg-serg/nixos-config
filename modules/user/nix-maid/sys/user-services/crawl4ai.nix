@@ -126,41 +126,19 @@ let
       config.virtualisation.podman.package # rootless container runtime
       pkgs.coreutils # standard utilities for the wrapper's shell
     ];
-    text = ''
-      set -euo pipefail
-
-      CRAWL4AI_API_TOKEN="$(gopass show -o ${tokenEntry})"
-      export CRAWL4AI_API_TOKEN
-
-      # Egress routing for the browser: name the split router, not the SOCKS
-      # proxy. The router decides per SNI; the value is exported so `-e NAME`
-      # copies it into the container without putting it into podman's argv.
-      CRAWL4AI_UPSTREAM_PROXY="http://host.containers.internal:${toString splitProxyPort}"
-      export CRAWL4AI_UPSTREAM_PROXY
-
-      # /execute_js answers 403 unless this flag is set; it also unlocks the
-      # js_code step in /crawl (run page JS before extraction).
-      CRAWL4AI_EXECUTE_JS_ENABLED=true
-      export CRAWL4AI_EXECUTE_JS_ENABLED
-
-      # --shm-size=1g: Chromium needs more than the 64M default for tabs.
-      # --rm: a crash leaves no stopped container behind; systemd restarts the
-      # unit and podman creates a fresh one.
-      #
-      # --http-proxy=false: podman copies the host's http(s)_proxy into the
-      # container, where 127.0.0.1 is the container's own loopback and every
-      # fetch dies with ERR_TUNNEL_CONNECTION_FAILED. The explicit upstream
-      # (CRAWL4AI_UPSTREAM_PROXY, above) points at the split router instead;
-      # the routing decision for rutracker lives there.
-      exec podman run --rm --name crawl4ai \
-        --shm-size=1g \
-        --http-proxy=false \
-        -p 127.0.0.1:11235:11235 \
-        -e CRAWL4AI_API_TOKEN \
-        -e CRAWL4AI_UPSTREAM_PROXY \
-        -e CRAWL4AI_EXECUTE_JS_ENABLED \
-        ${image}
-    '';
+    text =
+      builtins.replaceStrings
+        [
+          "@image@"
+          "@tokenEntry@"
+          "@splitProxyPort@"
+        ]
+        [
+          image
+          tokenEntry
+          (toString splitProxyPort)
+        ]
+        (builtins.readFile ./scripts/crawl4ai-server.sh);
   };
 
   cli = pkgs.writeShellApplication {
@@ -173,79 +151,17 @@ let
       pkgs.systemd # systemctl/journalctl --user for the unit lifecycle
       pkgs.coreutils # standard utilities for the wrapper's shell
     ];
-    text = ''
-      set -euo pipefail
-
-      base="http://127.0.0.1:11235"
-      unit="crawl4ai-server"
-
-      usage() {
-        cat <<'EOF'
-      usage: crawl4ai <command> [args]
-
-        up          start the local server (user unit, podman)
-        down        stop it
-        pull        pull the pinned image (first run only, ~2–3 GB)
-        status      unit state + GET /health
-        logs        follow the unit journal
-        token       print the API token (gopass api/crawl4ai)
-        md URL      POST /md and print the Markdown
-      EOF
-      }
-
-      case "''${1:-}" in
-        up)
-          systemctl --user start "$unit"
-          for _ in {1..40}; do
-            if curl -fsS "$base/health" >/dev/null 2>&1; then
-              echo "crawl4ai ready on $base (playground: $base/playground)"
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "unit started, but $base/health is silent — a first-run image" >&2
-          echo "pull can take minutes: journalctl --user -u $unit -f" >&2
-          exit 1
-          ;;
-        down)
-          systemctl --user stop "$unit"
-          ;;
-        pull)
-          podman pull ${image}
-          ;;
-        status)
-          systemctl --user --no-pager --lines=0 status "$unit" || true
-          echo "---"
-          echo "split proxy: $(systemctl --user is-active crawl4ai-split-proxy 2>/dev/null || true)"
-          curl -fsS "$base/health" || {
-            echo "no answer from $base/health" >&2
-            exit 1
-          }
-          echo
-          ;;
-        logs)
-          journalctl --user -u "$unit" -f
-          ;;
-        token)
-          gopass show -o ${tokenEntry}
-          ;;
-        md)
-          [ -n "''${2:-}" ] || {
-            echo "usage: crawl4ai md URL" >&2
-            exit 2
-          }
-          curl -fsS -X POST "$base/md" \
-            -H "Authorization: Bearer $(gopass show -o ${tokenEntry})" \
-            -H "Content-Type: application/json" \
-            -d "$(jq -cn --arg url "$2" '{url: $url}')" \
-            | jq -r .markdown
-          ;;
-        *)
-          usage
-          exit 2
-          ;;
-      esac
-    '';
+    text =
+      builtins.replaceStrings
+        [
+          "@image@"
+          "@tokenEntry@"
+        ]
+        [
+          image
+          tokenEntry
+        ]
+        (builtins.readFile ./scripts/crawl4ai.sh);
   };
 in
 mkIf enabled {
