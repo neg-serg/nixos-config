@@ -46,6 +46,8 @@
 #
 # - Module: `modules/llm/llama-swap.nix`; the `model` field selects a backend,
 #   one model is resident at a time (16 GB VRAM, ~4 GB of it is the desktop).
+#   The shared tiers are records in `modules/llm/slots.nix` (window, TTL,
+#   aliases, command); the router and the guard proxy both read that file.
 # - Every model the router serves is uncensored: the abliterated Qwen3.8-27B
 #   tiers and the Inkling quants. Aligned weights and the censored ollama
 #   peers refuse too much for this stack.
@@ -61,7 +63,7 @@
 #   (measured 2026-11-11). It moves the disk read, it does not remove it, and
 #   the pages are reclaimable — `llmctl prewarm --check` reports the current
 #   residency without reading anything. The gguf paths come from the live
-#   llama-swap config, so they cannot drift from llama-swap.nix.
+#   llama-swap config, so they cannot drift from slots.nix.
 # - One model is resident at a time, and every local tier fits the 16 GB card
 #   whole now that the 180B streaming tier is gone; the 24 GB tiers are proxied
 #   to the other box.
@@ -414,6 +416,9 @@ in
   imports = neg.importDir {
     dir = ./.;
     includeDirs = true;
+    # Data, not a module: the slot registry shared by llama-swap.nix and
+    # proxy.nix (imported by name there).
+    exclude = [ "slots.nix" ];
   };
   config = lib.mkIf (config.lib.neg.enabled "llm") (
     lib.mkMerge [
