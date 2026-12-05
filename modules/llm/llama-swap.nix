@@ -308,27 +308,6 @@ let
     extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 --reasoning-format deepseek";
   };
 
-  # Qwen3.8-4B (Apache-2.0) — the fast commit writer (opt-in). A
-  # full-parameter distillation of the 180B Qwen3.8 teacher into the
-  # Qwen3.5-4B architecture, so it carries the fleet's style at a 4B budget.
-  # Measured 2026-11-11 with `llmctl bench commit` (nine real diffs, one-shot
-  # example, one model resident): 76.9/90 against 82.6 for the 27B that writes
-  # messages by default, at ~1.3 s per message, ~127 tok/s decode and 2.8 GB
-  # of weights. What keeps it in the fleet is the card it does not take: it
-  # loads next to a running Steam session rather than evicting it, so
-  # `--model commit-4b` still commits while a game holds the GPU.
-  # 16k, not the 32k the bench used: the prompt is bounded by
-  # COMMIT_DIFF_CHARS (24000 characters, ~7k tokens), so 16k holds it plus the
-  # reply with a 2x margin and keeps the tier cheap to swap in.
-  # `--reasoning off` is not cosmetic: the distill thinks by default (its
-  # teacher's chain of thought), and a client that cannot read
-  # `reasoning_content` would wait through thoughts it never sees.
-  qwen38small = mkLocalCommand {
-    model = "commit/Qwen3.8-4B-Q4_K_M.gguf";
-    context = 16384;
-    extraArgs = "--flash-attn on --fit off --reasoning off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
-  };
-
   # Qwen4-35B-A3B (Apache-2.0, 2026-12-04) — the first open Qwen4: 35B MoE with
   # 3B active, plus a 20B n-gram table and a 2B MTP head, 1M native window,
   # vision. The UD-Q4_K_XL file is 33.7 GiB, twice the card, so it is served from
@@ -484,12 +463,6 @@ in
         (localSlot "qwen3.8-27b-abliterated" qwen38 null "qwen3.8 ru commit")
         # Same weights, projector + 16k window: the `vision` tier.
         (localSlot "qwen3.8-27b-vision" qwen38vision 30 "vision vision-27b")
-        # The fast commit writer: one message costs a couple of seconds and the
-        # 60 s global TTL already covers a second commit in the same session,
-        # so the slot sets no TTL of its own — holding ~4 GiB longer would only
-        # starve the chat tiers. The default writer is the 27B (`commit`
-        # alias); this tier answers `--model commit-4b`.
-        (localSlot "qwen3.8-4b" qwen38small null "commit-4b q4b")
         # Qwen4-35B-A3B: the quality/agent tier on the 16 GB card, with the
         # experts and the n-gram table in RAM (see the `qwen4` command above for
         # the measured split). 15 min TTL: a warm mmap load is ~2 s, a cold one
