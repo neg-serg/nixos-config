@@ -92,15 +92,6 @@ CATALOG = {
         "lean": "7/7",
         "fp": "6.0/6",
     },
-    "inkling-2-mini-q3": {
-        "aliases": ["inkling-q3", "inkling-quality"],
-        "role": "26B MoE Q3_K_XL + vision (local, quality, slow prefill)",
-        "ctx": "16k",
-        "size": "13.6 GB",
-        "chem": "-",
-        "lean": "-",
-        "fp": "6.0/6",
-    },
     # The same Qwen3.8-27B weights as the local quality tier, quantized to
     # MXFP4 IQ4_XS and served on the 24 GB card with the 27B projector.
     "qwen3.8-27b-mxfp4": {
@@ -130,24 +121,6 @@ CATALOG = {
         "lean": "-",
         "fp": "-",
     },
-    "qwen3.8-27b-bartowski": {
-        "aliases": ["bart27b", "bartowski"],
-        "role": "dense 27B, bartowski IQ3_M",
-        "ctx": "16k",
-        "size": "13 GB",
-        "chem": "13/13",
-        "lean": "-",
-        "fp": "3.3/6",
-    },
-    "qwen3.8-27b-unsloth": {
-        "aliases": ["unsloth27b", "ud"],
-        "role": "dense 27B, unsloth UD-IQ3_S (base)",
-        "ctx": "32k",
-        "size": "12 GB",
-        "chem": "13/13",
-        "lean": "-",
-        "fp": "4.2/6",
-    },
     "qwen3.8-4b": {
         "aliases": ["commit-4b", "q4b"],
         "role": "4B distill: fast commit writer (opt-in)",
@@ -165,15 +138,6 @@ CATALOG = {
         "size": "7.6 GB",
         "chem": "-",
         "lean": "-",
-        "fp": "-",
-    },
-    "oprover-8b": {
-        "aliases": ["oprover", "prover"],
-        "role": "Lean 4 agentic prover, 8B",
-        "ctx": "32k",
-        "size": "6.7 GB",
-        "chem": "-",
-        "lean": "0/7",
         "fp": "-",
     },
     "falcon-h1-3b": {
@@ -221,29 +185,11 @@ CATALOG = {
         "lean": "-",
         "fp": "-",
     },
-    "holo1.5-3b": {
-        "aliases": ["holo3b", "holo1.5"],
-        "role": "GUI 3B Holo1.5 (Qwen2.5-VL)",
-        "ctx": "16k",
-        "size": "3.0 GB",
-        "chem": "-",
-        "lean": "-",
-        "fp": "-",
-    },
     "gui-owl-4b": {
         "aliases": ["guiowl", "gui-owl"],
         "role": "GUI 4B GUI-Owl-1.5",
         "ctx": "16k",
         "size": "3.0 GB",
-        "chem": "-",
-        "lean": "-",
-        "fp": "-",
-    },
-    "ui-tars-2b": {
-        "aliases": ["uitars2b", "tars2b"],
-        "role": "GUI 2B UI-TARS (fast)",
-        "ctx": "16k",
-        "size": "2.4 GB",
         "chem": "-",
         "lean": "-",
         "fp": "-",
@@ -590,10 +536,7 @@ def print_models():
         "commit = 9 real diffs from this repository (10 points each). "
         "* = fp with the tier's own thinking config; every other fp score has "
         "thinking pinned off for comparability. The qwen tiers repeat exactly "
-        "across runs. The Lean prover (oprover) is "
-        "trained against Mathlib, which this host does not have, so its "
-        "core-only score understates it and is not comparable with the "
-        "general tiers."
+        "across runs."
     )
 
 
@@ -2221,8 +2164,6 @@ COMMIT_DEFAULT_MODEL = "qwen3.8-27b-abliterated"
 # cheap message is wanted. Everything else swaps in COMMIT_DEFAULT_MODEL.
 COMMIT_REUSE = {
     "qwen3.8-27b-abliterated",
-    "qwen3.8-27b-bartowski",
-    "qwen3.8-27b-unsloth",
     "qwen3.8-27b-vision",
 }
 

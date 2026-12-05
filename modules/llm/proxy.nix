@@ -98,13 +98,10 @@ let
     # when the slot itself would reject the request.
     (guardGroup 32768 { } [
       "qwen3.8-27b-abliterated"
-      "qwen3.8-27b-unsloth"
       "inkling-2-mini"
     ])
     (guardGroup 16384 { } [
       "qwen3.8-27b-vision"
-      "qwen3.8-27b-bartowski"
-      "inkling-2-mini-q3"
       "qwen3.8-4b"
     ])
     (guardGroup 32768 { target = "qwen3.8-27b-abliterated"; } [
@@ -112,8 +109,6 @@ let
       "ru"
       "commit"
     ])
-    (guardGroup 16384 { target = "qwen3.8-27b-bartowski"; } [ "bart27b" ])
-    (guardGroup 32768 { target = "qwen3.8-27b-unsloth"; } [ "ud" ])
     # Small tiers: `mini` is the 32k entry point the fleet uses for them, and
     # since 2026-11-21 that is the Inkling IQ3 tier. The `vision` alias moved
     # to the 27B on 2026-11-11 (its slot carries the mmproj); `vision-fast`
@@ -122,7 +117,6 @@ let
       "inkling-mini"
       "mini"
     ])
-    (guardGroup 16384 { target = "inkling-2-mini-q3"; } [ "inkling-q3" ])
     (guardGroup 32768 {
       target = "ornith-1.5-9b";
       single_tool = false;
