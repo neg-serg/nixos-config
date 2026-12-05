@@ -1,6 +1,6 @@
 {
   pkgs,
-  mainFile,
+  pluginsFile,
 }:
 let
   protocol = import ./plugin-load.nix {
@@ -57,8 +57,8 @@ pkgs.runCommand "check-hyprland-plugin-retry"
     # The executable test covers the helper; these assertions pin all three
     # callers to that helper rather than another copied retry loop.
     for caller in hy3Load hymissionLoad hyprcaptureLoad; do
-      grep -F "''${caller}.check" ${mainFile} > /dev/null
-      grep -F "''${caller}.retry" ${mainFile} > /dev/null
+      grep -F "''${caller}.check" ${pluginsFile} > /dev/null
+      grep -F "''${caller}.retry" ${pluginsFile} > /dev/null
     done
     echo "hyprland plugin retry: success-after-retry and timeout passed"
     touch $out
