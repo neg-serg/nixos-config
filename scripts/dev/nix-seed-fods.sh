@@ -151,7 +151,13 @@ mapfile -t missing < <(
     while IFS= read -r line; do
       drv="${line%%.drv:*}.drv"
       header=${line#*.drv:}
-      [[ $header =~ /nix/store/[a-z0-9]{32}-[A-Za-z0-9+._-]+ ]] || continue
+      # The output name may carry a URL query (`?format=TEXT`, `?id=…`) and the
+      # store keeps it, so read the path up to the closing quote: a word-only
+      # class stopped at the `?` and produced a second, never existing output
+      # path for the same derivation. The pattern lives in a variable because a
+      # bare `"` in the `=~` operand breaks the conditional's tokenizer.
+      out_re='/nix/store/[a-z0-9]{32}-[^",]+'
+      [[ $header =~ $out_re ]] || continue
       out=${BASH_REMATCH[0]}
       [ -n "$drv" ] || continue
       if [ -e "$out" ]; then continue; fi
@@ -162,7 +168,13 @@ mapfile -t missing < <(
       if [ -e "$out" ]; then continue; fi
       printf '%s\t%s\n' "$drv" "$out"
     done < "$tmp/hdr-map.tsv"
-  } | sort -u
+  } | sort -u | awk -F'\t' '
+    # One derivation, one output path: the two scans must agree (they read the
+    # same header), and this keeps a future disagreement from becoming a
+    # duplicate build and a duplicate line in the report.
+    { if (!($1 in seen)) { seen[$1] = $2; order[++n] = $1 }
+      else if (length($2) > length(seen[$1])) seen[$1] = $2 }
+    END { for (i = 1; i <= n; i++) printf "%s\t%s\n", order[i], seen[order[i]] }'
 )
 
 if [ "${#missing[@]}" -eq 0 ]; then
@@ -413,7 +425,11 @@ if [ "${#leftovers[@]}" -gt 0 ]; then
   elif [ "${NIX_SEED_UNSANDBOXED:-1}" = 1 ]; then
     say "${#leftovers[@]} derivations get their fetch built with sandbox = false"
     for drv in "${leftovers[@]}"; do
-      if nix build --no-link --option sandbox false --option substitute false "$drv" > "$tmp/err" 2>&1; then
+      # `drv^*`, not the bare `.drv`: `nix build <store path>` treats the argument
+      # as a literal path to realise and prints it back unchanged, so a bare drv
+      # exited 0 without fetching anything and every leftover was reported as
+      # "built". The `^*` selector asks for the derivation's outputs.
+      if nix build --no-link --option sandbox false --option substitute false "$drv^*" > "$tmp/err" 2>&1; then
         ok "built $drv"
         seeded=$((seeded + 1))
       else
