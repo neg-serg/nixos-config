@@ -13,5 +13,5 @@
 # success-after-retry case and a timeout, and pin all three callers to it.
 import ../../modules/user/nix-maid/hyprland/plugin-load-test.nix {
   inherit pkgs;
-  mainFile = ../../modules/user/nix-maid/hyprland/main.nix;
+  pluginsFile = ../../modules/user/nix-maid/hyprland/plugins.nix;
 }
