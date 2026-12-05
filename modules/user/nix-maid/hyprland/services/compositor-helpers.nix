@@ -30,6 +30,20 @@ let
       (r.readFile "modules/user/nix-maid/hyprland/kitty-glass-frost.sh")
   );
 
+  # The lock command every launch path shares: hypridle's lock_cmd, the
+  # pre-sleep unit and Super+Shift+L. The XKB group is forced to `us` before
+  # hyprlock starts, because the lock surface inherits the group of the last
+  # focused window, `kb_options` is empty in hyprland.lua (no key switches it),
+  # and a Latin password typed in the `ru` group is rejected by pam_unix with
+  # no way back: the lock hides the field and offers nothing but the password
+  # (2026-12-05, idle lock: two rejected attempts, the only escape was killing
+  # hyprlock). Group 0 is `us` under the invariant kb_layout = "us,ru".
+  # hyprctl failure must not block the lock, so the reset is best-effort.
+  hyprlockUs = pkgs.writeShellScriptBin "hyprlock-us" ''
+    ${lib.getExe' pkgs.hyprland "hyprctl"} switchxkblayout all 0 >/dev/null 2>&1 || true
+    exec ${lib.getExe' pkgs.hyprlock "hyprlock"} "$@"
+  '';
+
 in
 {
   # Helper scripts for the themed unit files (./glass.nix, ./scratchpad.nix)
@@ -39,12 +53,14 @@ in
       hyprWinList
       scratchpadGeometry
       kittyGlassFrost
+      hyprlockUs
       ;
   };
 
   packages = [
     pkgs.hypridle # idle daemon (runs the lock command below on idle)
     pkgs.hyprlock # session lock screen: black fade, password field (config: hyprlock.conf)
+    hyprlockUs # hyprlock with the XKB group forced to us — the one lock command (see above)
     pkgs.hyprpolkitagent # Polkit authentication agent for Hyprland
     kittyGlassFrost # fallback pane frost (baked wallpaper slice; unused by the launcher)
     pkgs.wayvnc # VNC server for wlroots-based Wayland compositors
