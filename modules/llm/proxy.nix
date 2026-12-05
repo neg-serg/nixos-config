@@ -21,7 +21,7 @@
 #
 # The guards are profile-driven: a model listed in `profiles` gets a context
 # budget and the protocol fix; anything else passes through untouched. The
-# default profile set mirrors the slots in llama-swap.nix, and `mini` is the
+# default profile set comes from ./slots.nix (the shared tier registry), and `mini` is the
 # 32k alias the small tiers should be reached through.
 {
   config,
@@ -31,6 +31,9 @@
 }:
 let
   cfg = config.services.llm-proxy;
+
+  # Slot windows and canonical names: one source shared with llama-swap.nix.
+  slots = import ./slots.nix { inherit pkgs lib; };
 
   # One option of a guard profile: every key is optional and null means "not set
   # here". `defaults` and each `profiles` entry are stripped of nulls before they
@@ -83,74 +86,74 @@ let
   };
   stripNulls = lib.filterAttrs (_: v: v != null);
 
-  # Built-in guards. The `profiles` option holds only the user's side, so these
-  # merge key by key: a host that overrides one field would otherwise replace the
-  # whole profile (NixOS picks a single definition per key when priorities
-  # differ, and ctx/target would silently disappear).
-  #
-  # Most names share one shape: a context window, optionally an upstream target
-  # (aliases) and the opt-in single-tool rule.
-  guardGroup =
-    ctx: extra: names:
-    lib.genAttrs names (_: { inherit ctx; } // extra);
-  builtinProfiles = lib.foldl' (a: b: a // b) { } [
-    # Chat tiers: real windows from llama-swap.nix, so trimming only fires
-    # when the slot itself would reject the request.
-    (guardGroup 32768 { } [
-      "qwen3.8-27b-abliterated"
-      "inkling-2-mini"
-    ])
-    (guardGroup 16384 { } [
-      "qwen3.8-27b-vision"
-    ])
-    (guardGroup 32768 { target = "qwen3.8-27b-abliterated"; } [
-      "qwen3.8"
-      "ru"
-      "commit"
-    ])
-    # Small tiers: `mini` is the 32k entry point the fleet uses for them, and
-    # since 2026-11-21 that is the Inkling IQ3 tier. The `vision` alias moved
-    # to the 27B on 2026-11-11 (its slot carries the mmproj); `vision-fast`
-    # points at ornith-1.5-9b now that the 8B is gone.
-    (guardGroup 32768 { target = "inkling-2-mini"; } [
-      "inkling-mini"
-      "mini"
-    ])
-    (guardGroup 32768 {
-      target = "ornith-1.5-9b";
+  # Which request names get a guard profile and the slot each one resolves to.
+  # The context window and the upstream target come from ./slots.nix, so the
+  # router and the guard cannot disagree about a tier's window; what stays here
+  # is the proxy's own policy (the opt-in single-tool rule) and the curated set
+  # of names — not every llama-swap alias is guarded.
+  guards = {
+    "qwen3.8-27b-abliterated" = {
+      slot = "qwen3.8-27b-abliterated";
+    };
+    "qwen3.8" = {
+      slot = "qwen3.8-27b-abliterated";
+    };
+    "ru" = {
+      slot = "qwen3.8-27b-abliterated";
+    };
+    "commit" = {
+      slot = "qwen3.8-27b-abliterated";
+    };
+    "qwen3.8-27b-vision" = {
+      slot = "qwen3.8-27b-vision";
+    };
+    "vision" = {
+      slot = "qwen3.8-27b-vision";
       single_tool = false;
-    } [ "vision-fast" ])
-    (guardGroup 16384
-      {
-        target = "qwen3.8-27b-vision";
-        single_tool = false;
-      }
-      [
-        "vision"
-        "vision-27b"
-      ]
-    )
-    (guardGroup 65536 { single_tool = false; } [ "falcon-h1-3b" ])
-    (guardGroup 65536 {
-      target = "falcon-h1-3b";
+    };
+    "vision-27b" = {
+      slot = "qwen3.8-27b-vision";
       single_tool = false;
-    } [ "falcon" ])
-    # The commit writer: the slot's real window, so the guard trims only what
-    # the slot itself would reject. `commit` is the 27B's alias (the default
-    # writer, `COMMIT_DEFAULT_MODEL`); the 4B tier left on 2026-12-05.
-    # Qwen4's slot is 131k wide, so the guard only trims what the slot itself
-    # would reject. `qwen4` is the short name the chat tiers use.
-    (guardGroup 131072
-      {
-        target = "qwen4-35b-a3b";
-        single_tool = false;
-      }
-      [
-        "qwen4"
-        "q4-35b"
-      ]
-    )
-  ];
+    };
+    "inkling-2-mini" = {
+      slot = "inkling-2-mini";
+    };
+    "inkling-mini" = {
+      slot = "inkling-2-mini";
+    };
+    "mini" = {
+      slot = "inkling-2-mini";
+    };
+    "vision-fast" = {
+      slot = "ornith-1.5-9b";
+      single_tool = false;
+    };
+    "falcon-h1-3b" = {
+      slot = "falcon-h1-3b";
+      single_tool = false;
+    };
+    "falcon" = {
+      slot = "falcon-h1-3b";
+      single_tool = false;
+    };
+    "qwen4" = {
+      slot = "qwen4-35b-a3b";
+      single_tool = false;
+    };
+    "q4-35b" = {
+      slot = "qwen4-35b-a3b";
+      single_tool = false;
+    };
+  };
+
+  builtinProfiles = lib.mapAttrs (
+    name: guard:
+    {
+      ctx = slots.${guard.slot}.ctx;
+    }
+    // lib.optionalAttrs (name != guard.slot) { target = guard.slot; }
+    // lib.optionalAttrs (guard ? single_tool) { inherit (guard) single_tool; }
+  ) guards;
 
   wireProfiles = lib.mapAttrs (
     name: override: (builtinProfiles.${name} or { }) // stripNulls override
