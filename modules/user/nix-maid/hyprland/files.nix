@@ -61,14 +61,20 @@ in
           # Absolute paths are required: the hypridle user service runs with a
           # minimal PATH (coreutils only), so bare pidof/hyprlock resolve to
           # "command not found" and the screen never locks.
+          #
+          # `hyprlock-us` (compositor-helpers.nix) resets the XKB group to us
+          # before locking: the lock inherits the group of the last focused
+          # window and cannot switch it, so a ru-group lock rejects a Latin
+          # password with no way out. The pidof guard then sees the exec'd
+          # hyprlock and never starts a second instance.
 
           general {
-              lock_cmd = /run/current-system/sw/bin/pidof hyprlock || /run/current-system/sw/bin/hyprlock
+              lock_cmd = /run/current-system/sw/bin/pidof hyprlock || /run/current-system/sw/bin/hyprlock-us
           }
 
           listener {
               timeout = 120
-              on-timeout = /run/current-system/sw/bin/pidof hyprlock || /run/current-system/sw/bin/hyprlock
+              on-timeout = /run/current-system/sw/bin/pidof hyprlock || /run/current-system/sw/bin/hyprlock-us
           }
         '';
 

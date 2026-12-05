@@ -2,6 +2,7 @@
   lib,
   pkgs,
   systemdUser,
+  hyprlockUs,
   ...
 }:
 {
@@ -27,6 +28,8 @@
     # Lock the session before the machine suspends: waking from sleep must
     # always land on the lock screen, not on the desktop. --immediate skips
     # hyprlock's screenshot step, which has nothing to show while sleeping.
+    # hyprlock-us (compositor-helpers.nix) resets the XKB group to us first,
+    # same reason as the idle lock: the lock cannot switch the layout itself.
     hyprlock-sleep = systemdUser.mkUserService {
       description = "Lock the Hyprland session before sleep";
       presets = [ "oneshot" ];
@@ -39,7 +42,7 @@
         # Same login-phase guard as hypridle: nothing to lock on the login screen.
         ConditionPathExists = "!%t/pleamar-login/login-phase";
       };
-      serviceConfig.ExecStart = "${lib.getExe' pkgs.hyprlock "hyprlock"} --immediate";
+      serviceConfig.ExecStart = "${lib.getExe' hyprlockUs "hyprlock-us"} --immediate";
     };
   };
 }
