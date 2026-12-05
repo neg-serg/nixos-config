@@ -39,6 +39,9 @@ let
 
   # The script and the eval gate shell out to git/jq/sed/awk/find/grep, so the
   # oneshot gets an explicit PATH instead of the user manager's minimal one.
+  # openssh is part of that list because aurora is a git+ssh input: the fetcher
+  # spawns ssh, and the timer must not depend on openssh happening to sit in the
+  # ambient PATH.
   bump = pkgs.writeShellApplication {
     name = "flake-bump-own";
     runtimeInputs = [
@@ -51,6 +54,7 @@ let
       pkgs.gawk # the script's --help header
       pkgs.gnugrep # eval gate's file scans
       pkgs.findutils # eval gate's file discovery
+      pkgs.openssh # ssh for the aurora git+ssh fetch
     ];
     text = ''
       exec "${cfg.repo}/scripts/dev/flake-bump-own.sh"${args}
