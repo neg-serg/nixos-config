@@ -13,6 +13,7 @@
   lib,
   config,
   pkgs,
+  inputs,
   ...
 }:
 let
@@ -34,7 +35,10 @@ let
   # speed for keeping most cores free for interactive work (2.05 vs 1.14 s per
   # clip against the 16-thread default); Nice and
   # idle IO below deprioritize what is left.
-  refreshScript = config.lib.neg.path "scripts/dev/music-refresh.sh";
+  # The refresh chain lives in github:neg-serg/music-stack with the rest of
+  # the music-AI operations. The input is pinned, so this is already a store
+  # path; the host keeps no copy of the script.
+  refreshScript = "${inputs.music-stack.outPath}/scripts/music-refresh.sh";
   indexArgs =
     "--quiet --threads 4"
     + lib.optionalString (autoIndex.limit > 0) " --limit ${toString autoIndex.limit}"

@@ -153,8 +153,9 @@
           mkOpt lib.types.str "/zero/ai/music-ai/audio-cpp/audio-flamingo-next-q8_0.gguf"
             ''
               GGUF weights for the `afnext` engine, fetched by
-              scripts/dev/audio-cpp-models.sh (`just audio-cpp-models`), which
-              pins the size and sha256. The runtime itself is pkgs.audio-cpp.
+              `scripts/audio-cpp-models.sh` in github:neg-serg/music-stack
+              (`just audio-cpp-models` here), which pins the size and sha256.
+              The runtime itself is pkgs.audio-cpp.
             '';
         describeDevice =
           mkOpt
@@ -178,12 +179,14 @@
         mtgVenv = mkOpt lib.types.str "/zero/ai/music-ai/venv-mtg" ''
           venv with essentia-tensorflow for the trained MTG tagger
           (music-mtg-tags: Discogs-400 styles, Jamendo mood/theme and
-          instrument heads). Filled by scripts/dev/music-mtg-setup.sh; the
-          shared venv-analysis keeps its plain essentia build untouched.
+          instrument heads). Filled by `scripts/music-mtg-setup.sh` in
+          github:neg-serg/music-stack; the shared venv-analysis keeps its plain
+          essentia build untouched.
         '';
         mtgModels = mkOpt lib.types.str "/zero/ai/music-ai/mtg-models" ''
           EffNet-Discogs backbone and head models for music-mtg-tags, fetched
-          by scripts/dev/music-mtg-models.sh (~25 MB, sha256-pinned mirrors).
+          by `scripts/music-mtg-models.sh` in github:neg-serg/music-stack
+          (~25 MB, sha256-pinned mirrors).
         '';
         # Opt-in background refresh: a systemd user timer re-runs the
         # incremental indexer so new albums get embedded without a manual

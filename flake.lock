@@ -1054,6 +1054,26 @@
         "type": "github"
       }
     },
+    "music-stack": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796575307,
+        "narHash": "sha256-vJ2gUj7Pyjv460M/AD01kozgX/GPf7fzFzo+ItIwChE=",
+        "owner": "neg-serg",
+        "repo": "music-stack",
+        "rev": "ed3cf9a46bbd91d89e8b40787c415e84590146b5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "neg-serg",
+        "repo": "music-stack",
+        "type": "github"
+      }
+    },
     "naersk-package": {
       "inputs": {
         "fenix": "fenix",
@@ -1644,6 +1664,7 @@
         "lusty": "lusty",
         "multiverse": "multiverse",
         "music-ai-libs": "music-ai-libs",
+        "music-stack": "music-stack",
         "neg-pkgs": "neg-pkgs",
         "neovim-nightly": "neovim-nightly",
         "nightjob": "nightjob",

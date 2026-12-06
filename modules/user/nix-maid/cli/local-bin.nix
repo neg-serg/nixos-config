@@ -38,7 +38,7 @@
           # from github:neg-serg/music-ai-libs (`pkgs.neg.music-ai-libs`) —
           # a store path in the system closure, so nix-collect-garbage cannot
           # break these tools the way it broke the venvs' own bin/python
-          # symlinks (2026-10-10, see scripts/dev/fix-music-venvs.sh).
+          # symlinks (2026-10-10, see music-stack scripts/fix-music-venvs.sh).
           "@MUSIC_AI_PY@" = "${pkgs.python312}/bin/python3.12";
           # The packaged midi-transcribe payload; the GPU wrapper runs it with the
           # ROCm torch interpreter and the payload picks the device from torch.

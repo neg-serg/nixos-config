@@ -13,6 +13,11 @@ repo_root := `git rev-parse --show-toplevel 2>/dev/null || pwd`
 # deploy recipes rather than through `just seed`, because a nested `just` needs a
 # writable runtime dir and dies in a sandboxed runner.
 seed_fods := "bash " + repo_root + "/scripts/dev/nix-seed-fods.sh"
+# The music-AI operations (venvs, models, GPU swap, index/tags refresh) live in
+# github:neg-serg/music-stack. The recipes below call the live checkout, so an
+# edit there applies immediately; the weekly timer reads
+# scripts/music-refresh.sh from the pinned flake input instead.
+music_ops := env("HOME") + "/src/nix/music-stack/scripts"
 # Nix flags for the deploy builds and the check gates: pin the client
 # substituter list instead of inheriting it. /etc/nix/nix.conf ends with the
 # installer's `extra-substituters = https://install.determinate.systems/`, which
@@ -481,40 +486,45 @@ cache-pin pin="cachyos":
 cache-pin-apply pin="cachyos":
     nix run ".#cache-pin-{{ pin }}"
 
+# Fail early when the music-stack checkout is missing: every music-* recipe
+# below runs a script from it, and a bare "no such file" says nothing about why.
+music-ops-check:
+    @test -d "{{music_ops}}" || { echo "music-stack checkout missing at ~/src/nix/music-stack (the pinned input still feeds the timer)" >&2; exit 1; }
+
 # Re-point the music-AI venv interpreters after a nix-collect-garbage run (the
 # venvs symlink to store pythons that have no GC root). --check for a read-only
 # status report, --dry-run to preview the actions.
-fix-music-venvs *ARGS:
-    bash "{{repo_root}}/scripts/dev/fix-music-venvs.sh" {{ARGS}}
+fix-music-venvs *ARGS: music-ops-check
+    bash "{{music_ops}}/fix-music-venvs.sh" {{ARGS}}
 
 # Move the music-AI venv from the CUDA torch build to the local ROCm wheel so
 # music-embed/music-tags can use the GPU (torchaudio/torchvision are swapped
-# with it). --check / --dry-run are read-only; see docs/howto/local-music-ai.md.
-music-ai-rocm *ARGS:
-    bash "{{repo_root}}/scripts/dev/music-ai-rocm.sh" {{ARGS}}
+# with it). --check / --dry-run are read-only; the script's header lists the flags.
+music-ai-rocm *ARGS: music-ops-check
+    bash "{{music_ops}}/music-ai-rocm.sh" {{ARGS}}
 
 # Create/fill the trained MTG tagger (venv-mtg with essentia-tensorflow) and
 # fetch its EffNet/head models; --check/--dry-run are read-only. Feeds
 # music-mtg-tags: Discogs-400 styles + Jamendo mood/theme/instrument.
 # audio.cpp model files (Audio Flamingo Next GGUF, ~8.7 GiB).
-audio-cpp-models *ARGS:
-    bash "{{repo_root}}/scripts/dev/audio-cpp-models.sh" {{ARGS}}
+audio-cpp-models *ARGS: music-ops-check
+    bash "{{music_ops}}/audio-cpp-models.sh" {{ARGS}}
 
-music-mtg-setup *ARGS:
-    bash "{{repo_root}}/scripts/dev/music-mtg-setup.sh" {{ARGS}}
+music-mtg-setup *ARGS: music-ops-check
+    bash "{{music_ops}}/music-mtg-setup.sh" {{ARGS}}
 
 # Create/fill the MOSS-Music-8B venv (the model's custom transformers 4.57.1
 # code on CPU torch) and fetch its Instruct bf16 weights (18.1 GiB). There is no
 # ggml port for it, so the moss-music wrapper runs the reference PyTorch code.
-music-moss-setup *ARGS:
-    bash "{{repo_root}}/scripts/dev/moss-music-setup.sh" {{ARGS}}
+music-moss-setup *ARGS: music-ops-check
+    bash "{{music_ops}}/moss-music-setup.sh" {{ARGS}}
 
-music-moss-venv *ARGS:
-    bash "{{repo_root}}/scripts/dev/moss-music-setup.sh" --only venv {{ARGS}}
+music-moss-venv *ARGS: music-ops-check
+    bash "{{music_ops}}/moss-music-setup.sh" --only venv {{ARGS}}
 
 # --set thinking|both also fetches the chain-of-thought variant (18.1 GiB each).
-music-moss-models *ARGS:
-    bash "{{repo_root}}/scripts/dev/moss-music-setup.sh" --only models {{ARGS}}
+music-moss-models *ARGS: music-ops-check
+    bash "{{music_ops}}/moss-music-setup.sh" --only models {{ARGS}}
 
 # Recover the RME HDSPe from a stuck playback DMA: stop the graph, PCIe reset,
 # hardware mixer init, then start the graph. Finds the function by PCI ID even
@@ -526,20 +536,20 @@ hdspe-reset:
 # Install chordotomy (beat-aligned chords, key changes, Roman numerals from a
 # recording) as a uv tool plus its Beat This! weights; --check/--dry-run are
 # read-only. It lives in ~/.local, so no rebuild is needed to use it.
-music-chordotomy-setup *ARGS:
-    bash "{{repo_root}}/scripts/dev/chordotomy-setup.sh" {{ARGS}}
+music-chordotomy-setup *ARGS: music-ops-check
+    bash "{{music_ops}}/chordotomy-setup.sh" {{ARGS}}
 
 # Refresh every derived music artefact in one incremental pass: MERT index ->
 # MTG tags -> mood/genre playlists (the weekly timer runs the same script).
-# --check / --dry-run are read-only; see docs/howto/local-music-ai.md.
-music-refresh *ARGS:
-    bash "{{repo_root}}/scripts/dev/music-refresh.sh" {{ARGS}}
+# --check / --dry-run are read-only; the script's header lists the flags.
+music-refresh *ARGS: music-ops-check
+    bash "{{music_ops}}/music-refresh.sh" {{ARGS}}
 
 # Read-only report on the whole music-AI stack: wrappers, index, tags,
 # playlists, models, venvs, GPU and the refresh timer. Prints a to-do list and
 # exits non-zero when something needs attention.
-music-ai-status *ARGS:
-    bash "{{repo_root}}/scripts/dev/music-ai-status.sh" {{ARGS}}
+music-ai-status *ARGS: music-ops-check
+    bash "{{music_ops}}/music-ai-status.sh" {{ARGS}}
 
 # Write the ML mood (and optionally the Discogs style) into the audio files so
 # players and MPD search see them; dry run unless --apply is passed, and every

@@ -13,8 +13,8 @@
 #
 # PYTHONPATH must point at venv-mtg (essentia-tensorflow) instead of
 # venv-analysis, whose essentia has no TensorflowPredict* classes; create it
-# with scripts/dev/music-mtg-setup.sh, which also fetches the models into
-# $MUSIC_MTG_MODELS via scripts/dev/music-mtg-models.sh.
+# with scripts/music-mtg-setup.sh in github:neg-serg/music-stack, which also
+# fetches the models into $MUSIC_MTG_MODELS via scripts/music-mtg-models.sh.
 set -eu
 
 # Shared interpreter/venv preamble (sets BASE, LIB, PY, SP and exports).
@@ -30,7 +30,7 @@ else
   # --check, --stats and --playlists read files and never import essentia, so
   # a missing venv must not stop them; tagging itself will say what is wrong.
   echo "music-mtg-tags: no essentia-tensorflow venv at $MTG_VENV" >&2
-  echo "music-mtg-tags: tagging needs it — run scripts/dev/music-mtg-setup.sh" >&2
+  echo "music-mtg-tags: tagging needs it — run music-stack scripts/music-mtg-setup.sh" >&2
   PYTHONPATH="$LIB"
 fi
 MUSIC_MTG_MODELS="${MUSIC_MTG_MODELS:-@MUSIC_MTG_MODELS@}"

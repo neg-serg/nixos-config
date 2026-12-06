@@ -48,6 +48,17 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # music-stack — the music-AI environments on /zero: their pins, smoke
+    # tests and the operations scripts (ROCm torch swap, model mirrors, venv
+    # repair, the incremental index/tags/playlists refresh). The host reads
+    # `scripts/music-refresh.sh` from here for the weekly timer; the rest is
+    # manual. Published (`github:neg-serg/music-stack`), so `just bump-own`
+    # covers it; the live checkout stays at `~/src/nix/music-stack`.
+    music-stack = {
+      url = "github:neg-serg/music-stack";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # nixos-music — the SuperCollider live-coding and audio-creation stack:
     # the fake SC source root, the mkScQuark/mkScPlugin builders, fourteen UGen
     # plugins, nineteen sclang quarks, Dirt-Samples, VST hosting (VSTPlugin,

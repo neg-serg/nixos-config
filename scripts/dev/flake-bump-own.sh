@@ -131,6 +131,7 @@ inputs=(
   lusty
   lazytail
   music-ai-libs
+  music-stack
   neg-pkgs
   nightjob
   nix-cache-pin
