@@ -61,7 +61,7 @@ User config management — `apps/`, `cli/`, `gui/`, `web/`, `sys/`, `fun/`.
 - `kernel/` — kernel config, params, sysctls, the SCX scheduler service
 - `net/` — NetworkManager, firewall, VPN (WireGuard, sing-box, AmneziaWG), Ceno
 - `systemd/` — systemd unit overrides
-- `memory/` — KSM deduplication, zram, the swapfile and OOM-policy services
+- `memory/` — zram, the swapfile and OOM-policy services
 - `console/` — kmscon on the autovt VTs and the per-TTY log viewers
 
 ### `dev/`
