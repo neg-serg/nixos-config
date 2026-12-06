@@ -45,6 +45,7 @@
       runtimeInputs = [
         config.nix.package # flake evaluation and nix-store --add-root
         pkgs.coreutils # readlink, rm, head
+        pkgs.jq # parse the batched attrNames and dry-run JSON in status
       ];
       # The file keeps its own shebang so shellcheck can lint it standalone;
       # writeShellApplication adds one, so drop the duplicate here.

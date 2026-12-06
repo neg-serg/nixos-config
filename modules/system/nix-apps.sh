@@ -67,6 +67,33 @@ resolve_attr() {
   return 1
 }
 
+# Flake package attrs, loaded once per `status` run. The old resolver spent up
+# to three `nix eval` calls per root only to learn that the root has no flake
+# attr; on this host all 73 roots are external, so the batch is the whole cost.
+declare -A NIX_APPS_ATTRS=()
+
+load_flake_attrs() {
+  local names name
+  if ! names=$(nix eval --json "$flake#packages.x86_64-linux" --apply builtins.attrNames 2> /dev/null); then
+    printf 'nix-apps: cannot list the flake package attrs; every root will read as external\n' >&2
+    return 0
+  fi
+  while IFS= read -r name; do
+    [ -n "$name" ] && NIX_APPS_ATTRS["$name"]=1
+  done < <(printf '%s' "$names" | jq -r '.[]')
+}
+
+pick_attr() {
+  local name=$1 attr
+  for attr in "$(map_attr "$name")" "$name" "$name-env"; do
+    if [ -n "${NIX_APPS_ATTRS[$attr]:-}" ]; then
+      printf '%s\n' "$attr"
+      return 0
+    fi
+  done
+  return 1
+}
+
 # Iterate all roots as: scope<TAB>name<TAB>path.
 each_root() {
   local dir scope path
@@ -93,19 +120,52 @@ cmd_list() {
 }
 
 cmd_status() {
-  local scope name path target attr want state
+  local scope name path target attr want state roots index
+  local -a attrs=() installables=() paths=()
+  local -A outputs=()
+  roots=$(each_root)
+  load_flake_attrs
+
+  # Resolve every root against the batched attr set, then ask Nix for all
+  # outputs in one dry-run build. Its JSON array follows the installable order,
+  # which is the attrs array order.
+  while IFS=$'\t' read -r scope name path; do
+    [ -n "$name" ] || continue
+    attr=$(pick_attr "$name") || continue
+    attrs+=("$attr")
+    installables+=("$flake#packages.x86_64-linux.$attr")
+  done <<< "$roots"
+  if [ "${#installables[@]}" -gt 0 ]; then
+    mapfile -t paths < <(
+      nix build --dry-run --json --no-link "${installables[@]}" 2> /dev/null \
+        | jq -r '.[].outputs | .out // (to_entries[0].value)'
+    )
+    if [ "${#paths[@]}" -eq "${#attrs[@]}" ]; then
+      for index in "${!attrs[@]}"; do
+        outputs["${attrs[$index]}"]=${paths[$index]}
+      done
+    else
+      # A non-derivation attr drops the whole batch; keep the old per-attr
+      # path for that (rare) tree.
+      for attr in "${attrs[@]}"; do
+        outputs["$attr"]=$(nix eval --raw "$flake#packages.x86_64-linux.$attr.outPath" 2> /dev/null || true)
+      done
+    fi
+  fi
+
   printf '%-26s %-7s %-9s %-34s %s\n' NAME SCOPE STATE PINNED CURRENT
-  each_root | while IFS=$'\t' read -r scope name path; do
+  while IFS=$'\t' read -r scope name path; do
+    [ -n "$name" ] || continue
     target=$(readlink -f "$path" 2> /dev/null || true)
     [ -n "$target" ] || continue
-    if ! attr=$(resolve_attr "$name"); then
+    if ! attr=$(pick_attr "$name"); then
       printf '%-26s %-7s %-9s %-34s %s\n' "$name" "$scope" external "${target##*/}" -
       continue
     fi
-    want=$(nix eval --raw "$flake#$attr.outPath" 2> /dev/null || true)
+    want=${outputs[$attr]:-}
     if [ "$want" = "$target" ]; then state=current; else state=stale; fi
     printf '%-26s %-7s %-9s %-34s %s\n' "$name" "$scope" "$state" "${target##*/}" "${want##*/}"
-  done
+  done <<< "$roots"
 }
 
 # Choose the output that carries bin/<name>, else the first one with bin/,
