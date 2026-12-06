@@ -664,11 +664,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796576178,
-        "narHash": "sha256-8BTg1MpCck36jj2JXublcCWYvXgMHLjQjqk30jKZdl8=",
+        "lastModified": 1796577359,
+        "narHash": "sha256-nQ8Tm4Nk9StWT4757E5qrGahhxPkaD2ZtbJfwimphJA=",
         "owner": "neg-serg",
         "repo": "genlc",
-        "rev": "6497fc3108b5f0f6083b5c1663e7c8e97f3013c1",
+        "rev": "779a2eb1cdccc49db5b8499227288630e02ba78a",
         "type": "github"
       },
       "original": {
