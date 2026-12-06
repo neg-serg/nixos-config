@@ -715,15 +715,23 @@ apps-update *names:
 
 # --- Keyboard (QMK) ---------------------------------------------------------------
 
+# The Wellum keymap, its flasher and the QMK devshell live in their own
+# repository; these recipes run that live checkout, so an edit there applies
+# immediately. The host keeps the QMK udev rules and the plugdev group.
+wellum_repo := env("HOME") + "/src/nix/wellum"
+
 # Build and flash the Wellum keymap onto both Ferris Sweep halves (RP2040)
 wellum:
-    bash "{{repo_root}}/tooling/scripts/qmk-wellum.sh" flash
+    @test -x "{{wellum_repo}}/wellum.sh" || { echo "wellum checkout missing at ~/src/nix/wellum" >&2; exit 1; }
+    bash "{{wellum_repo}}/wellum.sh" flash
 
 # Build the Wellum keymap for the Ferris Sweep without flashing
 wellum-build:
-    bash "{{repo_root}}/tooling/scripts/qmk-wellum.sh" build
+    @test -x "{{wellum_repo}}/wellum.sh" || { echo "wellum checkout missing at ~/src/nix/wellum" >&2; exit 1; }
+    bash "{{wellum_repo}}/wellum.sh" build
 
 # Build and flash the Wellum keymap onto an AVR Pro Micro/Elite-C Sweep
 wellum-avr:
-    WELLUM_CONVERT= bash "{{repo_root}}/tooling/scripts/qmk-wellum.sh" flash
+    @test -x "{{wellum_repo}}/wellum.sh" || { echo "wellum checkout missing at ~/src/nix/wellum" >&2; exit 1; }
+    WELLUM_CONVERT= bash "{{wellum_repo}}/wellum.sh" flash
 

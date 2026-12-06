@@ -64,7 +64,10 @@ machine-specific paths. A new repo gate is not written here — it goes to `chec
 | `flake-bump-own.sh`  | bump neg's own flake inputs, keep the ones that still evaluate, commit the lock          |
 | `nix-seed-fods.sh`   | seed missing fixed-output sources through the SOCKS5 proxy                               |
 | `repo-stats.sh`      | refresh the README "By The Numbers" values                                               |
-| `qmk-wellum.sh`      | install, build and flash the Wellum keymap for the Ferris Sweep                          |
+
+Device tooling that belongs to one device does not live here: the Wellum keymap, its flasher and the
+QMK devshell are their own repository at `~/src/nix/wellum` (the host's `just wellum*` recipes run
+that checkout).
 
 `scripts/tests/` holds the shell self-tests; the flake checks run them, so a driver that stops
 behaving fails `just check` rather than the next rollout.

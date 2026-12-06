@@ -26,7 +26,7 @@ directories — put a new file next to the module that consumes it.
 | `firmware/`     | panel EDID override, MediaTek BT firmware blob                |
 | `git/`          | global gitignore                                              |
 | `gui/`          | Hyprland, MangoHud and Vicinae extension configs              |
-| `hardware/`     | QMK keymap sources, udev rules, kanata remap config           |
+| `hardware/`     | udev rules (incl. QMK) and the kanata remap config            |
 | `herdr/`        | Herdr workspace-manager config and its dsh plugin             |
 | `hyprwhspr/`    | whisper.cpp dictation config                                  |
 | `khal/`         | khal calendar config template (`@TIMEZONE@`)                  |
