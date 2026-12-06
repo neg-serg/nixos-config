@@ -5,14 +5,11 @@ rec {
   # Home files for the primary user, applied via nix-maid (users.users.neg.maid)
 
   # ── Live (writable, instantly-applied) sources ───────────────────────────
-  # Absolute path of the working copy. Pointing a home-file `source` here
-  # instead of at its /nix/store copy makes the deployed link writable AND
-  # turns "edit the repo" into "deployed": the symlink already points at the
-  # file you just edited, so no rebuild/switch is in the loop. Returned as a
-  # *string* on purpose — strings carry no path context, so the file is not
-  # copied into the store and stays editable.
-  # Deliberately the live host path: these links point at the deployed tree,
-  # so a clone used for evaluation does not redirect them.
+  # Absolute path of the working copy: pointing a home-file `source` here instead of at its
+  # /nix/store copy makes the deployed link writable and turns "edit the repo" into
+  # "deployed" — no rebuild/switch in the loop. Returned as a *string* on purpose: strings
+  # carry no path context, so the file is not copied into the store and stays editable.
+  # Deliberately the live host path, so a clone used for evaluation does not redirect them.
   liveRoot = "/etc/nixos";
   live = p: "${liveRoot}/${p}";
 
@@ -20,10 +17,8 @@ rec {
     users.users.neg.maid.file.home = files;
   };
 
-  # Map `names` to home-file entries named `<destDir>/<name>`; `mkValue name`
-  # builds each entry's value. Single home for the
-  # `builtins.listToAttrs (map (name: { name = …; value = …; }))` block that
-  # several modules used to open-code.
+  # Map `names` to home-file entries named `<destDir>/<name>`, `mkValue name` building each
+  # value: single home for the listToAttrs block several modules open-coded.
   mkDirEntries =
     destDir: names: mkValue:
     builtins.listToAttrs (
@@ -40,42 +35,15 @@ rec {
       source = "${sourceDir}/${name}";
     });
 
-  # Sign an out-of-tree kernel module the way kbuild would.
-  #
-  # `modules_install` is where kbuild signs each module and writes the matching
-  # `<mod>.ko.cer`; nixpkgs then concatenates exactly those certificates into
-  # `lib/modules/<ver>/modules.cer` for every entry of `modules.order`
-  # (pkgs/os-specific/linux/kernel/build.nix) and fails with exit 123 when one is
-  # missing. Packages whose installPhase is a bare `install *.ko` never reach
-  # `modules_install`, so the certificate has to be produced explicitly:
-  # kmodigest signs the module in place and leaves the certificate next to it,
-  # which is where the aggregate step looks.
-  #
-  # The hook is `preFixup`, not `postInstall`: `postInstall` is only a hook
-  # *inside* the default installPhase (stdenv's setup.sh calls `runHook
-  # postInstall` there), and the packages that need this — asus-ec-sensors
-  # (pkgs/os-specific/linux/asus-ec-sensors) and snd-hdspe — replace
-  # installPhase wholesale with `install …`, so a postInstall hook never runs and
-  # the certificate is silently never produced. fixupPhase always runs, so
-  # preFixup is reached no matter how installPhase is written.
-  #
-  # `chmod u+w` is not cosmetic: those packages install with `-m444`, and
-  # kmodigest then only writes the `.cer` and leaves the module itself
-  # unsigned — it appends the signature to a writable file (verified: a 0644
-  # copy gains the `~Module signature appended~` trailer, a 0444 one does not)
-  # and exits 0 either way.
-  #
-  # Debug info is stripped before signing, not after: modules are built with
-  # `-g`, and DWARF records the build directory (DW_AT_comp_dir) as a path
-  # under linux-<ver>-dev. Nix turns that string into a store reference, so the
-  # kernel headers tree (~500 MiB) enters the runtime closure of
-  # /run/current-system although the module needs none of it. Stripping must
-  # come first anyway: kmodigest appends the signature to the file tail, and
-  # rewriting the ELF afterwards would drop it.
-  # `dontStrip` is what keeps the signature there at all: otherwise fixupPhase
-  # strips the just-appended trailer straight back off (63370 -> 63136 bytes,
-  # no marker) and the module ships signed-on-paper only. The kernel's own
-  # modules are never stripped either.
+  # Sign an out-of-tree kernel module. nixpkgs concatenates the `<mod>.ko.cer` files written by
+  # `modules_install` into modules.cer and exits 123 if one is missing, so packages whose
+  # installPhase is a bare `install *.ko` get the certificate from kmodigest instead.
+  # preFixup, not postInstall: asus-ec-sensors and snd-hdspe replace installPhase wholesale, so
+  # a postInstall hook never runs. `chmod u+w` first: they install -m444, and kmodigest then
+  # writes only the `.cer` and exits 0 with the module unsigned.
+  # Strip DWARF before signing: DW_AT_comp_dir would pull ~500 MiB of linux-<ver>-dev into the
+  # closure, and the ELF must not be rewritten afterwards (the signature sits at the tail).
+  # `dontStrip` keeps it there: otherwise fixupPhase strips it back off (63370 -> 63136 bytes).
   signKernelModule =
     pkgs: pkg:
     pkg.overrideAttrs (old: {
@@ -91,8 +59,7 @@ rec {
       '';
     });
 
-  # Suffix test — shared by importDir and tree (it used to live inside
-  # importDir only).
+  # Suffix test, shared by importDir and tree.
   hasSuffix =
     suf: s:
     let
@@ -101,27 +68,19 @@ rec {
     in
     sLen >= sufLen && builtins.substring (sLen - sufLen) sufLen s == suf;
 
-  # Import modules from a directory — single replacement for the
-  # `builtins.readDir ./. |> attrNames |> filter |> map` pipeline copied into
-  # every auto-importing default.nix.
-  #
+  # Import modules from a directory — replacement for the readDir/attrNames/filter/map
+  # pipeline copied into every auto-importing default.nix:
   #   importDir { dir = ./.; }                      # flat *.nix files
   #   importDir { dir = ./.; includeDirs = true; }  # + module subdirectories
-  #   importDir { dir = ./.; exclude = [ "x.nix" ]; }
-  #   importDir { dir = ./.; nameFilter = n: n != "games"; }  # drop by name
-  #
-  # default.nix is always dropped (it is the importer itself). With
-  # includeDirs, a subdirectory is imported only when it carries its own
-  # default.nix — data directories (scripts/, mutt-conf/, asset bundles) are
-  # skipped automatically instead of being listed in every caller's exclude.
+  # default.nix is always dropped (it is the importer itself); with includeDirs a subdirectory
+  # is imported only when it carries its own default.nix, so data dirs are skipped.
   importDir =
     {
       dir,
       includeDirs ? false,
       exclude ? [ ],
-      # Entry name -> bool (directories by their plain name, files with the
-      # extension). modules/default.nix passes domainFilter here, so a domain
-      # is dropped by NAME and the caller holds no path list.
+      # Entry name -> bool (directories by plain name, files with the extension).
+      # modules/default.nix passes domainFilter here, so a domain is dropped by NAME.
       nameFilter ? (_: true),
     }:
     let
@@ -148,25 +107,14 @@ rec {
     };
   };
 
-  # tree { dir, extensions ? [ ".nix" ] } — the same directory as an attribute
-  # set keyed by short names: the by-name half of the path story (importDir
-  # above is the import-list half). Callers address a file by name instead of
-  # counting `../..` segments:
-  #
-  #   (tree { dir = ./modules; }).core.default      → …/modules/core/default.nix
-  #   (tree { dir = ./modules; }).core.neg          → …/modules/core/neg.nix
-  #   (tree { dir = ./files; extensions = "any"; }).mpv."hdr-auto-switch"
-  #
-  # Conventions (import-tree/haumea rules, applied to every tree):
-  #   - a directory recurses; its default.nix is exposed as that directory's
-  #     `.default` (not as the whole value, so siblings stay reachable);
-  #   - entries starting with "_" or "." are skipped (private data, hidden files);
-  #   - the matching extension is stripped from the key (with extensions =
-  #     "any" that is simply the last extension: "config.kdl" → "config"); a
-  #     name whose extension is not in the list is kept verbatim, so
-  #     `t."name.ext"` always works too;
-  #   - if two entries would end up under the same key, both keep their full
-  #     names (nothing is silently shadowed).
+  # tree { dir, extensions ? [ ".nix" ] } — the same directory as an attr set keyed by short
+  # names: the by-name half of the path story (importDir is the import-list half), so callers
+  # address a file by name instead of counting `../..` segments.
+  # Conventions (import-tree/haumea rules): a directory recurses and its default.nix becomes
+  # that directory's `.default`, never its whole value, so siblings stay reachable; entries
+  # starting with "_" or "." are skipped; the matching extension is stripped from the key
+  # (with "any", the last one) and an unlisted one is kept verbatim; if two entries want the
+  # same key, both keep their full names, so nothing is silently shadowed.
   tree =
     {
       dir,
@@ -211,9 +159,8 @@ rec {
           path
         else
           let
-            # A directory that carries default.nix keeps BOTH: the entry itself
-            # (`.foo.default`) and its children (`.foo.bar`). Making the default
-            # the whole value of `foo` would hide every sibling module behind it.
+            # A directory that carries default.nix keeps BOTH: the entry (`.foo.default`) and
+            # its children (`.foo.bar`). Making the default the whole value would hide siblings.
             hasDefault = builtins.pathExists (path + "/default.nix");
             sub = tree {
               dir = path;
@@ -237,10 +184,9 @@ rec {
         key = stripExt name;
         value = node name;
       }) (builtins.filter keep (builtins.attrNames entries));
-      # Two entries may want the same key (x.nix + x.sh with extensions =
-      # "any", or a file next to a directory of the same name). Both sides then
-      # keep their full names instead: nothing is dropped, nothing is shadowed,
-      # and the caller gets "nothing named 'x'" plus the real keys in the error.
+      # Two entries may want the same key (x.nix + x.sh with extensions = "any", or a file
+      # next to a directory of the same name). Both keep their full names instead: nothing is
+      # dropped and the caller gets "nothing named 'x'" plus the real keys in the error.
       duplicated = key: builtins.length (builtins.filter (e: e.key == key) keyed) > 1;
     in
     builtins.listToAttrs (
@@ -252,30 +198,20 @@ rec {
       )
     );
 
-  # systemdUser LIB — the per-user systemd unit helpers (lib/systemd-user.nix)
-  # as a factory. Sibling file, resolved here so callers in a top-level `let`
-  # can build it without a relative import and without touching `config`, which
-  # does not exist yet while a module is being collected (using
-  # config.lib.neg.systemdUser there is an infinite recursion).
+  # systemdUser LIB — the per-user unit helpers (lib/systemd-user.nix) as a factory, resolved
+  # here so a top-level `let` needs no relative import and no `config`, which does not exist
+  # while a module is collected (using config.lib.neg.systemdUser there is infinite recursion).
   systemdUser = lib: import ./systemd-user.nix { inherit lib; };
 
-  # jackApp { lib, pkgs, pipewire, mkUserService } — the PipeWire/JACK unit
-  # shapes (port watcher, pw-jack launcher) from lib/jack-app.nix. Takes the
-  # mkUserService it builds on as an argument instead of importing
-  # systemd-user.nix a second time, so both live in one unit-policy world.
+  # jackApp { lib, pkgs, pipewire, mkUserService } — the PipeWire/JACK unit shapes (port
+  # watcher, pw-jack launcher) from lib/jack-app.nix. Takes mkUserService as an argument
+  # instead of importing systemd-user.nix twice, so both share one unit policy.
   jackApp = args: import ./jack-app.nix args;
 
-  # rooted ROOT — the root-anchored resolver for call sites that have no
-  # `config`: a top-level `let`, a host module, a package. `rooted repoRoot`
-  # (or any other root path) answers with the same vocabulary as
-  # config.lib.neg, but needs nothing from the module system:
-  #
-  #   { neg, repoRoot, ... }:
-  #   let r = neg.rooted repoRoot; in
-  #   { … = r.readFile "files/net/firewall-extra.sh"; }
-  #
-  # `tree` / `find` take a repo-relative *string* here (`r.tree { dir = "files";
-  # extensions = "any"; }`), or a path, as everywhere else.
+  # rooted ROOT — the root-anchored resolver for call sites without `config` (a top-level
+  # `let`, a host module, a package): `neg.rooted repoRoot` answers with the config.lib.neg
+  # vocabulary but needs nothing from the module system.
+  # `tree` / `find` take a repo-relative *string* here (`r.tree { dir = "files"; }`) or a path.
   rooted =
     root:
     let
@@ -302,8 +238,7 @@ rec {
     };
 
   # leaves TREE — flatten it to [{ name = <last key>; path = [ <keys> … ]; value = <path>; }],
-  # the index `find` searches. `name` is the final key segment, `path` the full
-  # key chain, so an error message can say exactly where the match was.
+  # the index `find` searches. `path` is the full key chain, so an error can say where it was.
   leaves =
     t:
     builtins.concatLists (
@@ -324,16 +259,15 @@ rec {
       ) (builtins.attrNames t)
     );
 
-  # find TREE "name" — resolve a short name (last key segment, with or without
-  # the ".nix" suffix) to its path. A miss and an ambiguity are both eval errors
-  # that print the candidates, so the fix is a one-line edit:
+  # find TREE "name" — resolve a short name (last key segment, with or without ".nix") to its
+  # path. A miss and an ambiguity are eval errors printing the candidates:
   #
   #   import (find libTree "systemd-user") { inherit lib; }
   find =
     t: name:
     let
-      # "systemd-user", "systemd-user.nix" and "caches.nix" all resolve: the
-      # key drops ".nix", the caller usually types the file name.
+      # "systemd-user" and "systemd-user.nix" both resolve: the key drops ".nix", the caller
+      # usually types the file name.
       hits = builtins.filter (
         leaf: leaf.name == name || leaf.name == "${name}.nix" || "${leaf.name}.nix" == name
       ) (leaves t);
@@ -346,11 +280,9 @@ rec {
     else
       throw "neg.find: '${name}' matches ${toString (builtins.length hits)} entries — ${builtins.concatStringsSep ", " (map at hits)}";
 
-  # fzf parses FZF_*_OPTS values as its own CLI options and treats a '#' at
-  # the start of a token (after whitespace, outside quotes) as a comment that
-  # silently drops the rest of the string — all colors/binds after it vanish
-  # with no error. Guard so an inline '# ...' comment fails evaluation.
-  # (Regression: commit 5cd4942a shipped such a comment inside FZF_DEFAULT_OPTS.)
+  # fzf parses FZF_*_OPTS as its own CLI options and treats a '#' starting a token (after
+  # whitespace, outside quotes) as a comment, silently dropping the rest with no error. Guard
+  # so an inline '# ...' comment fails evaluation (regression: 5cd4942a shipped one).
   hasFzfHashComment =
     s:
     let
@@ -385,7 +317,7 @@ rec {
     else
       value;
 
-  # ЙЦУКЕН hotkey table + generators — single source of truth for Russian-layout
-  # duplicate binds (see lib/ru-keys.nix).
+  # Russian-layout hotkey table + generators: single source of truth for duplicate binds
+  # (see lib/ru-keys.nix).
   ruKeys = import ./ru-keys.nix;
 }
