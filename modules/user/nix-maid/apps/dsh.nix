@@ -5,22 +5,12 @@
 }:
 let
   onDemand = config.lib.neg.onDemand pkgs;
-  # Wrap dsh so it loads DEEPSEEK_API_KEY from the sops secret itself, rather
-  # than relying on shell init — works even from a terminal opened before the
-  # secret was wired (a shell only sources .zshenv at startup).
-  #
-  # The wrapper also arms the free-tier fallbacks declared in llmRows
-  # (the roster in `github:neg-serg/dsh-app`) and checked end-to-end by
-  # `free-llm-check`:
-  #   * ~/.config/dsh/free-llm.env carries the provider keys (KEY=VALUE, mode
-  #     0600, outside the repo). The check script creates the template on
-  #     first run.
-  #   * NODE_USE_ENV_PROXY makes Node's fetch honour the local sing-box HTTP
-  #     inbound. NO_PROXY keeps loopback (llama-swap, ollama) and the primary
-  #     DeepSeek route on a direct path: a dead proxy must not take the daily
-  #     driver down with it.
-  #   * The local routes take no real key; OLLAMA_API_KEY and
-  #     LLAMA_SWAP_API_KEY are dummy credentials the adapters only need set.
+  # Wrap dsh so it loads DEEPSEEK_API_KEY from the sops secret itself rather than
+  # relying on shell init (a shell sources .zshenv only at startup), and arm the
+  # free-tier fallbacks from ~/.config/dsh/free-llm.env (KEY=VALUE, 0600, outside
+  # the repo; `free-llm-check` creates the template). NODE_USE_ENV_PROXY routes
+  # Node's fetch through the local sing-box inbound; NO_PROXY keeps loopback and
+  # DeepSeek direct, and the local routes only need dummy keys.
   dshWrapped = pkgs.writeShellScriptBin "dsh" ''
     export DEEPSEEK_API_KEY="''${DEEPSEEK_API_KEY:-$(cat /run/secrets/deepseek-api 2>/dev/null)}"
     if [ -r "$HOME/.config/dsh/free-llm.env" ]; then

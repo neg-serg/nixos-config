@@ -1,34 +1,7 @@
 # RME HDSPe AIO Pro: hardware mixer init, default PipeWire sink, AES routing.
-#
-# The card runs in the "Pro" profile: 16 non-interleaved S32 channels with a
-# fixed 256-frame period (which is why `default.clock.quantum` is 256 there).
-# snd_hdspe initializes the hardware mixer to zeros, so without
-# `hdspe-init-mixer` everything is silent even though the graph runs.
-#
-# Gotcha: a stuck playback DMA. If the PipeWire graph is rebuilt while a stream
-# is live (seen 2026-11-19: the first client connected to the game-stereo
-# loopback when Steam started), the card can stop its DMA for good. ALSA keeps
-# reporting `state: RUNNING`, but hw_ptr and the card's BUF_PTR/BUF_ID stay
-# frozen and the card replays its last buffer, which is audible as a looping
-# fragment. CamillaDSP then starves ("Capture: waited 1s ... skipping chunk")
-# and the router falls back to the direct loopback -> RME path, but the card is
-# still dead, so the monitors are silent.
-#
-# Reloading snd_hdspe does NOT clear it: the driver comes back, the PCM starts,
-# and the DMA engine never runs. Only a PCIe reset does, and that sequence
-# lives next to this file: `just hdspe-reset` (hdspe/reset-dma.sh) stops the
-# graph, unbinds/resets/rebinds the function, re-inits the hardware mixer and
-# starts the graph again. It finds the function by PCI ID (on trantor
-# 0000:05:00.0, `lspci -d 1d18:`), so it also repairs the state a rejected
-# rebind leaves behind — present but unbound — and a trap starts the graph
-# again when a step fails. The order is not decorative: no client may hold the
-# device across the reset, and the mixer init must follow it, because the
-# driver zeroes the mixer on load.
-#
-# Recovery signs: the card's IRQ fires again and
-# /proc/asound/card0/pcm0p/sub0/status shows hw_ptr advancing at ~48000
-# frames/s. A full power cycle also works; a warm reboot may not, since it
-# re-runs the same driver init that already failed.
+# snd_hdspe initializes the hardware mixer to zeros, so without hdspe-init-mixer
+# everything is silent even though the graph runs. The card uses 16
+# non-interleaved S32 channels with a fixed 256-frame period (hence quantum 256).
 
 {
   lib,
@@ -39,16 +12,13 @@
 let
   cfg = config.hardware.audio.hdspe or { };
 
-  # Set HDSPe hardware mixer levels for ALL output channels at unity gain.
-  # The snd-hdspe driver initializes the mixer to all zeros (silent),
-  # so we need to set "Chn N" controls to 64 (unity) for audio to pass.
+  # Unity gain on the hardware mixer is 64 ("Chn N" controls); the driver zeroes
+  # them on load.
   hdspeMixerScript = pkgs.writeShellScript "hdspe-init-mixer" (
     builtins.readFile (pkgs.replaceVars ./hdspe/init-mixer.sh { alsaUtils = pkgs.alsa-utils; })
   );
 
-  # Set HDSPe pro-audio output as default PipeWire sink
-  # NOTE: uses bare command names (amixer/wpctl/pw-link/sed) — PATH is
-  # set by the systemd service config below via config.services.pipewire.package.
+  # Bare command names: PATH comes from the user service config below.
   hdspeDefaultScript = pkgs.writeShellScript "wpctl-set-hdspe-default" (
     builtins.readFile ./hdspe/set-default.sh
   );
@@ -61,11 +31,13 @@ let
     builtins.readFile (pkgs.replaceVars ./hdspe/aes-wait.sh { pwroute = pkgs.pwroute; })
   );
 
-  # pwroute: switch RME AIO Pro output between an/aes/spdif/phones
-
-  # routing config for pwroute
-
+  # Output choice (an/aes/spdif/phones) per files/media/hdspe-routing.yaml.
   routingYaml = config.lib.neg.path "files/media/hdspe-routing.yaml";
+
+  # Gotcha: a live graph rebuild can wedge the playback DMA for good — ALSA still
+  # reports RUNNING while hw_ptr and BUF_PTR/BUF_ID stay frozen, replaying the last
+  # buffer. Reloading snd_hdspe does not clear it; only `just hdspe-reset`
+  # (hdspe/reset-dma.sh: stop the graph, PCIe reset, re-init mixer, restart) does.
 in
 {
   options.hardware.audio.hdspe = {

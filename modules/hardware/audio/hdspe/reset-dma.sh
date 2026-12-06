@@ -1,41 +1,8 @@
 #!/usr/bin/env bash
-# Recover the RME HDSPe from a stuck playback DMA.
-#
-# Symptom: the card reports `state: RUNNING` while `hw_ptr` and the interrupt
-# counter stay frozen, CamillaDSP starves ("waited 1s but only got 0 of 4096
-# bytes, skipping chunk") and the monitors are silent even though PipeWire is
-# writing the AES ports — measurable on `alsa_output…:monitor_AUX*` while a
-# tone plays. A warm reboot may not clear it; only a PCIe function reset does.
-#
-# Order matters twice: no client may hold the device across the reset, and the
-# mixer init has to follow it, because the driver zeroes the hardware mixer on
-# load (a rebind alone leaves the AES pair silent).
-#
-# This is the tool for a machine that is already broken, so it has to survive
-# its own failures:
-#
-#   * the function is found by PCI ID (1d18:3fc6), not under the driver
-#     directory. A rejected rebind leaves the card present but unbound, and
-#     looking under the driver made that state — the one this script exists to
-#     repair — the one it refused to touch ("no card is bound to snd_hdspe")
-#     while the graph was down;
-#   * sudo is authorised before anything is stopped, so a cancelled password
-#     prompt no longer costs the machine its sound;
-#   * an EXIT trap starts the graph again on every path, including a failed
-#     reset and Ctrl-C;
-#   * the privileged part is this file re-executed as root (`--root-step
-#     <slot>`): every sysfs write is checked, the bind is retried, and driver
-#     reload / function re-enumeration fallbacks run before giving up;
-#   * success means the driver is bound, the ALSA card is back and the mixer is
-#     at unity — not that the last `systemctl` call returned 0.
-#
-# Exit status: 0 recovered; 1 the card is back but the reset did not complete
-# (the DMA may still be stuck, a power cycle is the remaining fix); 2 nothing
-# to recover or the card did not come back. The graph is restored in all three
-# cases.
-#
-# Run as the user, not as root: the graph units are `--user`, and only the PCIe
-# and system-unit steps escalate.
+# Recover the RME HDSPe from a stuck playback DMA: the card reports
+# `state: RUNNING` while `hw_ptr` and the interrupt counter stay frozen, so
+# CamillaDSP starves and the monitors stay silent. Only a PCIe function reset
+# clears it, and the mixer init must follow (the driver zeroes the mixer on load).
 set -euo pipefail
 
 PCI_VENDOR=0x1d18 # RME
@@ -141,13 +108,10 @@ on_exit() {
 }
 
 # The privileged half. Re-executed from this file as root so one sudo prompt
-# covers the whole sequence and a failure can be reported (and retried) inside
-# it, instead of dying between two separate sudo calls.
-#
-# Returns 0 when the function is bound and the reset ran, 3 when it is bound
-# but the reset write failed, 4 when it is not bound (or the input is unusable).
-# The codes are distinct from sudo's own 1 so a failed escalation cannot be
-# mistaken for a recovered card.
+# covers the whole sequence and a failure is reported inside it, rather than
+# dying between two sudo calls. Returns 0 when the function is bound and the
+# reset ran, 3 when it is bound but the reset write failed, 4 when it is not
+# bound (or the input is unusable) — distinct from sudo's own 1.
 root_step() {
   local slot=${1:-} dev drv method attempt i bound=0 reset_ok=1 new_slot
 
@@ -315,6 +279,10 @@ root_step() {
   return 0
 }
 
+# Exit status: 0 recovered; 1 the card is back but the reset did not complete (a
+# power cycle is the remaining fix); 2 nothing to recover or the card did not come
+# back. The graph is restored in all three cases. Run as the user, not root: the
+# graph units are --user, and only the PCIe and system-unit steps escalate.
 main() {
   local slot card rc=0 self bash_bin systemctl_bin i mixer_value
 

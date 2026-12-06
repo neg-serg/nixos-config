@@ -60,13 +60,12 @@ in
 
         # enabled "gui" → features.gui.enable, or false when unset. Sites that
         # previously wrote `or true` (default-on) keep the explicit form.
-        #
+
         # Keep this a plain predicate used inside a value, e.g.
         # `config = lib.mkIf (config.lib.neg.enabled "x") { … }`. Do NOT add a
-        # `gate = path: body: lib.mkIf (config.lib.neg.enabled path) body` and
-        # apply it at module top level: the module's shape would then depend on
-        # `config`, which is evaluated before the config fixpoint exists →
-        # infinite recursion (tried in the gate-adoption refactor, reverted).
+        # `gate = path: body: ...` applied at module top level: the module's shape
+        # would then depend on `config`, evaluated before the config fixpoint
+        # exists → infinite recursion (tried in the gate-adoption refactor).
         enabled =
           path:
           (lib.attrByPath (lib.splitString "." path) { enable = false; } config.features).enable or false;
@@ -97,15 +96,10 @@ in
         # (pleamar-config: modules/shell.nix, shells/picker).
         wallpaperPickerEnabled = enabled "gui" && enabled "gui.wallpaperPicker";
 
-        # Repo-root resolver (`path`, `pathExists`, `readFile`, `tree`, `find`) is
-        # spread in above from the top-level `repo` binding: repoRoot is a real
-        # path, so `repo.path "files/x"` carries Nix path context — used in a
-        # derivation or a home file the target is copied into the store and tracked
-        # as a closure dependency, exactly like the old relative `./../../`
-        # references. It must never become a plain string: strings are not added to
-        # derivation closures and their files can be garbage-collected away.
-        # NB: the leading slash stays inside the same string operand — `path + "/"`
-        # normalizes the trailing slash away and the join breaks.
+        # `repo.*` is spread in above from the top-level binding: repoRoot is a
+        # real path, so `repo.path "files/x"` carries Nix path context and lands
+        # in the closure. Never a plain string: strings are not tracked and can be
+        # garbage-collected. The leading slash stays inside one operand.
 
         # Data index of files/ — the by-name alternative to string literals:
         # `config.lib.neg.files.mpv."hdr-auto-switch"` instead of

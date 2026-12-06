@@ -1,53 +1,33 @@
 ##
 # Module: user/nix-maid/sys/user-services/rollout-watch
-# Purpose: deploy committed changes to the /etc/nixos checkout without a human
-# in the loop. Every `interval` the watcher compares HEAD with the state it last
-# handled, runs the repo's own `just check-fast` gate, builds the host toplevel and
-# hands the verified store path to the root-owned nixos-agent-rollout service
-# (modules/security/agent-switch.nix) — the same path an agent uses by hand in
-# .agent/workflows/rebuild.md, now on a timer. The report goes to ntfy, the
-# desktop and Telegram. Telegram is the one channel the user unit cannot reach
-# on its own: the bot token is root-only (0400), so the watcher queues the
-# message and a root oneshot drains the queue through the shared sender.
-#
-# Why: every change used to end with "now run the switch yourself". The human
-# was the last step of every rollout; the timer removes that step while keeping
-# the gates (clean tree on the deploy branch, `just check-fast`, and the built-path
-# check inside the unit, which still refuses a tree that no longer builds the
-# requested artifact).
-#
-# Gate choice: `just check-fast` (the same check set as `just check`, evaluated
-# and built in parallel) and deliberately not `just lint`. `just check` evaluates
-# every flake output before it builds the checks; the watcher only needs the
-# checks, and `nix-fast-build` skips what a substituter already has. Measured
-# 2026-12-01: 2.84 s `just check` vs 0.12 s `just check-fast` on the same tree.
-# Both substitute: neither proves the toolchain compiles from source — that is
-# `just check-source`, a manual gate. Lint's tool set depends on the caller's PATH — the system
-# rustfmt disagrees with `just lint` about four packages even though the
-# commit passed lint in the author's shell — and a lint failure does not make
-# the system unbootable. Eval and the checks do.
-#
-# Cost, spelled out: anything that can write /etc/nixos can now get root
-# without even asking, because the switch request is written by the timer, not
-# by a human. The gates are `just check-fast` plus the risky-path list, not a
-# signature. Flip features.system.rolloutWatch.enable off (and switch once by
-# hand) to stop it.
-#
-# Behaviour notes:
-#   - only a clean tree on `branch` is deployed; a dirty tree, another branch
-#     or a detached HEAD is left alone and no notification is sent (nothing to
-#     report: the human is working);
-#   - a manual switch, an agent rollout or a rollback between two ticks rebases
-#     the watcher on HEAD instead of fighting it;
-#   - the same HEAD is handled once: a failed check or build is not retried
-#     every tick, only when a new commit arrives;
-#   - state and the logs of the last check/build live in
-#     $XDG_STATE_HOME/nixos-rollout-watch (default ~/.local/state).
-#
-# Key options: features.system.rolloutWatch.{enable,branch,interval,riskyPaths,
-# ntfyUrl,desktopNotify,telegramSender}.
-# Dependencies: features.security.agentSwitch (the unit it triggers), the repo's
-# Justfile (`just check-fast`), config.nix.package.
+# Purpose: every `interval`, deploy committed changes to /etc/nixos: gate with
+# `just check-fast`, build the toplevel, hand the verified store path to the
+# root nixos-agent-rollout unit (modules/security/agent-switch.nix).
+##
+
+# Reports go to ntfy, the desktop and Telegram. Telegram is the one channel the
+# user unit cannot reach itself: the bot token is root-only (0400), so the
+# watcher queues a message and a root oneshot drains it through the sender.
+
+# Gate choice: `just check-fast`, deliberately not `just lint`. The watcher only
+# needs the checks, and `nix-fast-build` skips what a substituter has. Measured
+# 2026-12-01: 2.84 s `just check` vs 0.12 s `just check-fast`. Neither proves a
+# from-source build (that is `just check-source`); a lint failure is not
+# unbootable, an eval failure is.
+
+# Security cost: anything that can write /etc/nixos can now get root without
+# asking, because the switch request comes from the timer, not a human. The
+# gates are `just check-fast` plus the risky-path list, not a signature. Flip
+# features.system.rolloutWatch.enable off (and switch once by hand) to stop it.
+
+# Behaviour: only a clean tree on `branch` is deployed (dirty tree, other branch,
+# detached HEAD: silent no-op); a manual switch or rollback between ticks
+# rebases on HEAD; the same HEAD is handled once; state and the last check/build
+# logs live in $XDG_STATE_HOME/nixos-rollout-watch.
+
+# Options: features.system.rolloutWatch.{enable,branch,interval,riskyPaths,
+# ntfyUrl,desktopNotify,telegramSender}. Needs features.security.agentSwitch,
+# the repo's Justfile and config.nix.package.
 {
   lib,
   config,
@@ -62,13 +42,11 @@ let
     ;
   cfg = config.features.system.rolloutWatch;
 
-  # Telegram delivery needs the bot token, which is a root-only secret (owner
-  # root, mode 0400 in hosts/trantor/telegram.nix): the user-level watcher
-  # cannot call the shared sender. It queues a message into a group-writable
-  # inbox instead, and a path unit starts a root oneshot that drains the queue
-  # through that sender. The only privilege the queue adds is "the desktop user
-  # can send a Telegram message as the bot", which is what any notification
-  # channel already allows.
+  # Telegram needs the bot token, a root-only secret (0400, hosts/trantor/
+  # telegram.nix): the user-level watcher cannot call the shared sender. It
+  # queues into a group-writable inbox and a path unit starts a root oneshot to
+  # drain it. The queue only adds "the desktop user can send as the bot", which
+  # any notification channel already allows.
   telegramEnabled = cfg.telegramSender != null;
   telegramInbox = "/var/lib/nixos-rollout-telegram/inbox";
   telegramUser = config.lib.neg.mainUser;
@@ -97,15 +75,11 @@ let
           cat -- "$1"
       }
 
-      # The path unit fires on every new file; drain whatever is queued and
-      # delete each message even when delivery fails (a failing Telegram must
-      # not turn into an ever-retrying queue).
-      #
-      # Two shapes arrive here: the current one starts with a marker line and
-      # carries an HTML body (bold sections, inline code, an expandable log),
-      # and the pre-2026-11 one is "<title>\n<body>" plain text. Both are
-      # delivered, so a message queued by the previous generation during the
-      # switch that installs this script is not lost.
+      # Drain whatever is queued and delete each message even when delivery
+      # fails: a failing Telegram must not become an ever-retrying queue. Two
+      # shapes arrive: the current marker line + HTML body, and the pre-2026-11
+      # "<title>\n<body>" plain text, kept so a message queued by the previous
+      # generation during the switch that installs this script is not lost.
       shopt -s nullglob
       for msg in "$inbox"/msg-*; do
         if ! content=$(queue_read "$msg"); then
@@ -143,13 +117,10 @@ let
     '';
   };
 
-  # Renders one rollout report in the two shapes the channels need: the HTML
-  # body Telegram parses (a bold title with a status emoji, one bold header per
-  # section, bullet lines with the commit hashes in inline code, the failure log
-  # in an expandable block quotation) and the compact plain body for ntfy and
-  # the desktop toast. Kept as a script file because its escaping has to be
-  # right on its own: a commit subject or a log line with <, & or a quote must
-  # not break the markup.
+  # Renders one report in the two shapes the channels need: the HTML body
+  # Telegram parses and the compact plain body for ntfy and the toast. Its own
+  # file because the escaping must stand alone: a subject or log line with <, &
+  # or a quote must not break the markup.
   reportScript = pkgs.writeShellApplication {
     name = "nixos-rollout-report";
     runtimeInputs = [
@@ -215,18 +186,16 @@ let
 
       # All three channels are best-effort: a dead ntfy, Telegram (the sender
       # egresses through the user socks proxy) or desktop must not change the
-      # rollout outcome. The text is Russian: these messages are read by the
-      # human, unlike the repo's docs and comments.
-      #
+      # rollout outcome. The text is Russian: the human reads these messages,
+      # unlike the repo's docs and comments.
+
       # notify <kind> <title> <priority> <tags> [<section> <text>]...
-      #
-      # kind picks the status emoji (applied, blocked, failed-*); the section
-      # pairs go to nixos-rollout-report, which renders the plain body for ntfy
-      # and the desktop toast and the HTML body for Telegram: "@note" is one
-      # unlabelled line, "Журнал" the expandable log, any other name a bold
-      # header with bullet lines. ntfy and the toast get the body capped, since
-      # both show a summary; Telegram gets all of it, and the sender splits a
-      # message only when it exceeds the Bot API limit.
+      # kind picks the status emoji (applied, blocked, failed-*).
+
+      # Section pairs go to nixos-rollout-report: "@note" is one unlabelled line,
+      # the log key is the expandable log, any other name a bold header with
+      # bullets. ntfy and the toast get the body capped, Telegram gets all of it
+      # and is split only past the Bot API limit.
       notify() {
         local kind=$1 title=$2 prio=$3 tags=$4
         shift 4
@@ -270,14 +239,11 @@ let
         fi
       }
 
-      # The bot token is a root-only secret (owner root, mode 0400), so the
-      # user-level watcher cannot call telegram-send itself. It drops a message
-      # file into a group-writable inbox; the root-owned
-      # nixos-rollout-telegram service is started by a path unit and drains it.
-      # The file is written under a dot name first (the path unit matches
-      # `msg-*`) and renamed, so the drain never sees a half-written message.
-      # The first line marks the body as HTML: an emoji or a bold tag would not
-      # identify it, and the drain must still accept the older plain shape.
+      # The bot token is root-only (0400), so the user-level watcher cannot call
+      # telegram-send itself: it drops a file into a group-writable inbox that
+      # the root nixos-rollout-telegram service drains. Written under a dot name
+      # (the path unit matches `msg-*`) then renamed, so the drain never reads a
+      # half-written message. Line 1 marks the body as HTML.
       publish_telegram() {
         local html=$1
         if [ ! -d "$telegram_inbox" ] || [ ! -w "$telegram_inbox" ]; then
@@ -414,12 +380,10 @@ let
       # parallel evaluation is ~2.2 s (vs ~4.0 s plain). Realise exactly that
       # derivation and assert the output equals the gate's toplevel.
       PATH="${pkgs.jq}/bin:$PATH"
-      # Use the memoized evaluation when available, but do not require it:
-      # the security-regressions VM uses a baseline checkout without
-      # scripts/dev/nixos-eval-gate.sh, and there the plain flake build is the
-      # only correct path. do_build takes the command as arguments and runs it
-      # with proper quoting ("$@"), avoiding both Nix interpolation issues and
-      # Avoids Nix interpolation issues and the array-expansion warnings.
+      # Use the memoized evaluation when available, but do not require it: the
+      # security-regressions VM has a baseline checkout without
+      # scripts/dev/nixos-eval-gate.sh, where the plain flake build is the only
+      # correct path. do_build runs "$@" so quoting survives.
       do_build() {
         if ! "$@" > "$state/build.log" 2>&1; then
           record failed-build
@@ -627,13 +591,11 @@ mkIf cfg.enable ({
     };
     wantedBy = [ "timers.target" ];
   };
-  # Telegram queue: only when a sender is configured. mkIf, not
-  # `optionalAttrs` — the latter forces cfg.telegramSender while the module's
-  # config attrset is being built, which recurses through the host's
-  # `lib.mkIf config.trantor.telegram.enable config.trantor.telegram.sender`.
-  #
-  # The inbox is the only interface between the user-level watcher and the
-  # root-level sender: group-writable by the desktop user, nothing else.
+  # Telegram queue, only when a sender is configured. mkIf, not
+  # `optionalAttrs`: the latter forces cfg.telegramSender while the module's
+  # config attrset is built, which recurses through the host's `lib.mkIf
+  # config.trantor.telegram.enable config.trantor.telegram.sender`. The inbox is
+  # the only interface between the user-level watcher and the root sender.
   systemd.tmpfiles.rules = mkIf telegramEnabled [
     "d /var/lib/nixos-rollout-telegram 0750 root ${telegramGroup} - -"
     "d ${telegramInbox} 0770 root ${telegramGroup} - -"

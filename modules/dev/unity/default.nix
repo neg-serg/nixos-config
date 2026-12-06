@@ -1,46 +1,28 @@
 # Unity Hub / Unity CLI through the local SOCKS5 proxy.
 #
-# Unity Hub is not packaged here: it is installed by hand from the official
-# .deb (`~/opt/unityhub`, started by `run-hub.sh`), and the Hub keeps writing
-# its own copy of the `unity` CLI to `~/.local/bin/unity`. What this module
-# adds is proxy-aware launching:
-#
-#   unityhub-proxy — the Electron Hub (GUI) through the local SOCKS5 proxy
-#   unity-proxy    — the Hub-installed `unity` CLI through the same proxy
-#   a desktop entry for the GUI launcher
-#
-# Proxy environment variables alone are not enough for either of them: the Hub
-# is Chromium, which ignores `http_proxy`/`https_proxy` on Linux (it reads the
-# DE proxy settings instead), and the CLI ships its own network stack. Routing
-# is therefore done by the proxychains LD_PRELOAD hook — the same mechanism the
-# Steam wrapper uses (`modules/user/games/launchers.nix`). The `proxychains4`
-# launcher binary cannot be used here: this build searches /usr/lib, /lib64 for
-# its library, so only an explicit LD_PRELOAD finds the Nix store copy. The CLI
-# additionally gets the usual `*_proxy` variables, which self-contained
-# binaries do honour; the two mechanisms do not fight, because proxychains
-# keeps loopback direct and the SOCKS endpoint is on loopback.
-#
-# Children (Unity Editor, UnityLicensingClient) inherit both, so an Editor
-# started from the Hub reaches packages.unity.com and the license service
-# through the proxy as well.
-#
-# One child needs an extra pin: Unity.Licensing.Client is .NET 7, and .NET opens
-# dual-stack AF_INET6 sockets, so the fake-DNS address proxychains hands back
-# (224.0.0.1) was connected to as ::ffff:224.0.0.1, bypassing the hook and dying
-# with ENETUNREACH — license activation failed with "[1500] Internal Client
-# Error: Network is unreachable". `DOTNET_SYSTEM_NET_DISABLEIPV6=1` forces IPv4
-# sockets, which the hook does rewrite; see the comment at the launcher.
-#
-# The GUI launcher needs a second layer on top: Chromium's network stack issues
-# its connects without going through libc, so the LD_PRELOAD hook never sees it
-# (verified with `ss -tnp`: only the Hub browser process, the `unity` CLI and
-# Unity.Licensing held sockets on 10808, while the in-app auth window failed
-# with ERR_CONNECTION_REFUSED). Hence `--proxy-server=socks5://…` for the
-# Electron side, on top of the hook for everything native.
-#
-# The endpoint is the sing-box SOCKS5 inbound of the `proxy` CLI on
-# 127.0.0.1:10808, so this module is only meaningful
-# with `features.net.proxy.enable`, which owns that service.
+# The Hub is not packaged here: it is installed by hand from the official .deb
+# (`~/opt/unityhub`, started by `run-hub.sh`), and it keeps writing its own
+# `unity` CLI to `~/.local/bin/unity`. This module adds proxy-aware launching:
+# unityhub-proxy (the GUI), unity-proxy (the CLI) and a desktop entry for the Hub.
+
+# Proxy environment variables are not enough: the Hub is Chromium (it ignores
+# `http_proxy`/`https_proxy` on Linux) and the CLI ships its own network stack.
+# Routing goes through the proxychains LD_PRELOAD hook, as in the Steam wrapper
+# (modules/user/games/launchers.nix); the `proxychains4` launcher binary cannot
+# serve because it looks for its library in /usr/lib and /lib64. The CLI also
+# gets the `*_proxy` variables, and children inherit both mechanisms.
+
+# The GUI needs a second layer: Chromium issues its connects without libc, so
+# the hook never sees them (proved with `ss -tnp`), and the in-app auth window
+# failed with ERR_CONNECTION_REFUSED. Hence --proxy-server in the launcher.
+
+# One child needs an extra pin: Unity.Licensing.Client is .NET 7 and connects to
+# proxychains' fake-DNS answer (224.0.0.1) as ::ffff:224.0.0.1, dying with
+# ENETUNREACH ("[1500] Internal Client Error"); see the launcher comment.
+
+# Endpoint: the sing-box SOCKS5 inbound of the `proxy` CLI on 127.0.0.1:10808,
+# so this module is only meaningful with `features.net.proxy.enable`, which owns
+# that service.
 {
   lib,
   config,
@@ -82,22 +64,17 @@ in
         export PROXYCHAINS_QUIET_MODE=1
         export LD_PRELOAD=${preloadLib}''${LD_PRELOAD:+:$LD_PRELOAD}
         # The Hub spawns Unity.Licensing.Client (.NET 7) and it inherits this
-        # environment. .NET opens dual-stack AF_INET6 sockets and connects to
-        # the v4-mapped address even for an A record, so proxychains' fake-DNS
-        # answer (224.0.0.1, see proxy_dns above) reached the kernel as
-        # ::ffff:224.0.0.1 — a multicast target, i.e. ENETUNREACH, which the Hub
-        # surfaced as "[1500] Internal Client Error: Network is unreachable
-        # (license.unity3d.com:443)" and licenses never activated. The hook only
-        # rewrites AF_INET connects, so .NET is pinned to IPv4 sockets here and
-        # the fake address is proxied like any other.
+        # environment. .NET opens dual-stack AF_INET6 sockets and connects to the
+        # v4-mapped address even for an A record, so proxychains' fake-DNS answer
+        # (224.0.0.1) reached the kernel as ::ffff:224.0.0.1 — multicast, i.e.
+        # ENETUNREACH, which the Hub surfaced as "[1500] Internal Client Error:
+        # Network is unreachable". Pin .NET to IPv4 sockets.
         export DOTNET_SYSTEM_NET_DISABLEIPV6=1
-        # The LD_PRELOAD hook covers the Hub's Node/native side (license client,
-        # downloads, Editors it spawns), but Chromium's network stack does not
-        # go through libc connect(), so the in-app auth window ignored it and
-        # died with ERR_CONNECTION_REFUSED (proved by ss: only the browser
-        # process, the CLI and Unity.Licensing had sockets on 10808). Chromium
-        # needs its own proxy: --proxy-server routes the Electron network
-        # service, and SOCKS5 hostnames are resolved on the proxy side.
+        # Chromium's network stack does not go through libc connect(), so the
+        # in-app auth window ignored the hook and died with ERR_CONNECTION_REFUSED
+        # (proved by ss: only the browser process, the CLI and Unity.Licensing had
+        # sockets on 10808). --proxy-server routes the Electron network service;
+        # SOCKS5 hostnames are resolved on the proxy side.
         exec "''${HOME}/opt/unityhub/run-hub.sh" --proxy-server="${proxyUrl}" "$@"
       '')
 

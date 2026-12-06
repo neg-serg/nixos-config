@@ -1,38 +1,7 @@
-##
-# Module: system/net/caddy
-# Purpose: one HTTPS entry point for the LAN-facing web services, so they can
-#          listen on loopback and still be reachable from a phone or another
-#          machine on net1.
-#
-# Why Caddy and not "just bind to the LAN address": every service here speaks
-# plain HTTP with no transport security, and some carry a credential (the dsh
-# Pocket LAN PIN). Caddy terminates TLS with its own local CA, so nothing on
-# the wire is cleartext; the CA certificate is exported below so clients can
-# trust it once instead of clicking through a browser warning every time.
-#
-# Addressing, deliberately by IP and port rather than by name: the household
-# clients resolve `trantor.local` through mDNS, which cannot publish
-# `vane.trantor.local`-style aliases, and a path-prefix layout breaks apps that
-# generate absolute asset URLs. One HTTPS port per service keeps every app at
-# its own origin with no DNS change; `vhosts.<name>.listen` picks the port.
-#
-# Key options: features.net.caddy.{enable,address,basicAuth,vhosts}
-# Dependencies: pkgs.caddy. Reverse-proxy targets are expected to bind loopback.
-#
-# Operating it:
-#   - credentials: `basicAuth` is one `user <bcrypt-hash>` line, taken from
-#     files/net/caddy-basic-auth. The hash is world-readable on purpose (it is
-#     bcrypt of a random 24-character password); the password itself lives in
-#     secrets/caddy-basic-auth.sops.yaml — read it with `sops -d`, never put it
-#     in the repo or in a shell history.
-#   - client trust: import /etc/caddy/root.crt once on the phone or laptop,
-#     otherwise the browser shows the self-signed warning (the link still works).
-#   - adding a site: declare `vhosts.<name> = { listen; upstream; }` in
-#     hosts/trantor/services/policy.nix, keep the upstream on 127.0.0.1, and drop
-#     that service's own firewall port so Caddy is the only path.
-#   - verification: an anonymous request must be 401, an authenticated one 200
-#     (502 means the upstream is down), and
-#     `journalctl -u caddy` for TLS or config errors.
+# One HTTPS entry point for the LAN-facing web services, so they can listen on
+# loopback and still be reachable from a phone. They speak plain HTTP and some
+# carry a credential, so Caddy terminates TLS with its own local CA; the CA
+# certificate is exported below so clients trust it once instead of every time.
 {
   config,
   lib,
@@ -42,12 +11,11 @@
 let
   cfg = config.features.net.caddy;
 
-  # A vhost is the Caddy site address (address:port) plus the upstream it
-  # proxies to. Anything app-specific rides in `extraConfig`.
-  # BCrypt "user hash" line, kept in files/net/caddy-basic-auth: the hash is
-  # derived from a random 24-character password, so publishing it in a
-  # world-readable store path costs nothing (offline cracking of a 24-character
-  # random secret is out of reach) while keeping the password out of /nix.
+  # A vhost is the Caddy site address (address:port) plus the upstream it proxies
+  # to. basicAuthBlock: one `user <bcrypt-hash>` line from
+  # files/net/caddy-basic-auth — bcrypt of a random 24-character password, so a
+  # world-readable store path costs nothing while the password itself stays in
+  # secrets/caddy-basic-auth.sops.yaml (`sops -d`, never in the repo or history).
   basicAuthBlock = lib.optionalString (cfg.basicAuth != "") ''
     basic_auth {
       ${cfg.basicAuth}
@@ -71,6 +39,9 @@ in
 {
   options.features.net.caddy = {
     # `enable` is declared in modules/features/net.nix with the other flags.
+    # Deliberately by IP and port, not by name: household clients resolve
+    # `trantor.local` through mDNS, which cannot publish `vane.trantor.local`
+    # aliases, and a path-prefix layout breaks apps with absolute asset URLs.
     address = lib.mkOption {
       type = lib.types.str;
       default = "127.0.0.1";
@@ -87,6 +58,11 @@ in
       '';
     };
 
+    # Adding a site: declare `vhosts.<name> = { listen; upstream; }` in
+    # hosts/trantor/services/policy.nix, keep the upstream on 127.0.0.1, and drop
+    # that service's own firewall port so Caddy is the only path. Verify: an
+    # anonymous request is 401, an authenticated one 200 (502 = upstream down),
+    # `journalctl -u caddy` for TLS or config errors.
     vhosts = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule {
@@ -120,9 +96,10 @@ in
     };
 
     # The internal CA lives in Caddy's data directory (created at first start);
-    # expose the root certificate at a stable path so a client can import it
-    # once. A tmpfiles symlink, not environment.etc: the file does not exist at
-    # build time and only carries the public half.
+    # expose the root certificate at a stable path so a client imports
+    # /etc/caddy/root.crt once (otherwise the browser shows the self-signed
+    # warning; the link still works). A tmpfiles symlink, not environment.etc:
+    # the file does not exist at build time and carries only the public half.
     systemd.tmpfiles.rules = [
       "L+ /etc/caddy/root.crt - - - - ${config.services.caddy.dataDir}/pki/authorities/local/root.crt"
     ];

@@ -1,34 +1,27 @@
 ##
 # Module: user/nix-maid/sys/user-services/crawl4ai
-# Purpose: run the Crawl4AI server locally, so pages can be turned into
-# LLM-ready Markdown over REST (POST /md, /crawl, /screenshot, /pdf, /execute_js) or MCP
-# (/mcp/sse) without handing the pages to a hosted service. The server is the
-# official container image, rootless podman, bound to 127.0.0.1:11235.
-#
-# Why a user unit: the bearer token lives in gopass (`api/crawl4ai`) and only
-# the user's gpg-agent can decrypt it. A rootful container would need a
-# root-owned plaintext copy, and baking it into the unit would put it in
-# /nix/store (world-readable). The unit therefore runs as the user and reads
-# the token at start.
-#
-# Why no defaultWanted: a user unit starts with the user manager at login,
-# before gpg-agent is unlocked, and user units do not inherit DISPLAY — a
-# locked agent would block on a pinentry nobody can answer and the unit would
-# restart-loop. Start it on demand with `crawl4ai up` from a session where the
-# token can be unlocked.
-#
-# Why a split proxy in front of the crawler: rutracker.org is throttled to
-# ~0.5 kB/s for this IP (Cloudflare), while the host's SOCKS proxy
-# (sing-box-proxy, 127.0.0.1:10808) loads it at full speed. Most other sites
-# are faster direct, and some (lenta.ru) do not work through the proxy exit at
-# all. crawl4ai's egress pinning proxy accepts a single upstream for every
-# browser connection (CRAWL4AI_UPSTREAM_PROXY), and the browser connects to
-# the pinned IP, so the upstream never sees a hostname. The router below
-# (`crawl4ai-split-proxy`, sing-box) sniffs the TLS SNI and sends only
-# rutracker domains through the SOCKS proxy; everything else stays direct.
-# Without it the crawler either cannot load rutracker (direct: navigation
-# times out after 60 s) or loses lenta.ru (global upstream).
-#
+# Purpose: run the official Crawl4AI container (rootless podman, bound to
+# 127.0.0.1:11235), so pages become LLM-ready Markdown over REST (/md, /crawl,
+# /screenshot, /pdf, /execute_js) or MCP (/mcp/sse) instead of a hosted service.
+##
+
+# Why a user unit: the bearer token lives in gopass (`api/crawl4ai`) and only the
+# user's gpg-agent can decrypt it. A rootful container would need a root-owned
+# plaintext copy, and baking it into the unit would put it in the world-readable
+# store. The unit runs as the user and reads the token at start.
+
+# Why no defaultWanted: a user unit starts at login, before gpg-agent is
+# unlocked, and has no DISPLAY — a locked agent would block on a pinentry nobody
+# can answer and the unit would restart-loop. Start it on demand with `crawl4ai
+# up` from a session where the token can be unlocked.
+
+# Why a split proxy: rutracker.org is throttled to ~0.5 kB/s for this IP
+# (Cloudflare) while the host SOCKS proxy (sing-box-proxy, 127.0.0.1:10808)
+# loads it at full speed; most other sites are faster direct, and lenta.ru does
+# not work through the proxy exit at all. crawl4ai's egress proxy takes a single
+# upstream and the browser connects to the pinned IP, so the upstream never sees
+# a hostname: the router sniffs TLS SNI and sends only rutracker via SOCKS.
+
 # The image tag is pinned to the library release. First start pulls ~2–3 GB
 # (`crawl4ai pull` shows progress); afterwards the container starts in seconds.
 {

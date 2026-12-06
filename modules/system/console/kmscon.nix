@@ -1,45 +1,7 @@
-# kmscon: a userspace VT console on KMS/DRM instead of the in-kernel one.
-#
-# What it covers: systemd-logind spawns autovt@ttyN on every VT switch for
-# tty1..NAutoVTs (upstream default 6), and the NixOS kmscon module aliases
-# autovt@ to kmsconvt@, so what appears on tty2-tty6 is kmscon: a real font,
-# full color, UTF-8 glyphs and scrollback, with agetty running inside it.
-#
-# What it deliberately does not cover:
-# - tty1: greetd starts the Hyprland session there and the login screen is a
-#   pleamar lock scene inside that compositor (modules/user/session/greetd.nix).
-#   A console on the same VT would fight it for DRM master. The module only
-#   pulls kmsconvt@tty1 into getty.target when no display manager is enabled,
-#   and greetd sets services.displayManager.enable — so tty1 is untouched.
-# - tty8 and tty10-tty16: the journal viewers of modules/system/console/log-ttys.nix
-#   write to /dev/ttyN and depend on the kernel console painting that output.
-#   kmscon renders into its own framebuffer, so such a write would be
-#   invisible. Those VTs are above NAutoVTs, so logind never spawns kmscon
-#   there.
-#
-# Rendering uses the GL/GBM path (drm3d + gltex) since 2026-11-24, after the
-# software console (drm2d) had been verified working. kmscon itself falls back
-# to drm2d if the GL device cannot be created, and kmsconvt@'s
-# OnFailure=getty@%i.service keeps the VT usable if the whole console fails.
-# Set hwaccel = false to return to the software blit.
-#
-# Console hotkeys (kmscon grabs; session-control is enabled below):
-# - Shift+PgUp/PgDn page the scrollback, Shift+Up/Down scroll one line;
-# - Ctrl+= / Ctrl+- (and the keypad +/-) zoom the font;
-# - Ctrl+Super+Left/Right switch kmscon sessions, Ctrl+Super+Enter opens one,
-#   Ctrl+Super+Backspace closes the current one (session-control);
-# - Ctrl+Alt+F1..F12 switch VTs (kmscon's VT backend);
-# - Alt+Shift and Super+Space toggle the us/ru layout.
-#
-# Video mode: the VT defaults to the last DRM_MODE_TYPE_PREFERRED mode on the
-# connector. DP-2 advertises both 4K240 and 4K60 as preferred, so the console
-# stayed at 60 Hz; the config forces 4K240. The kernel reports the panel's
-# 239.99 Hz mode as vrefresh=240, and kmscon matches that integer exactly.
-#
-# Palette: the console mirrors the default shell theme (variant 1,
-# files/shell/theme/v1/kitty.conf; the shell-theme `current` link is unset, so
-# kitty runs v1). kmscon takes the 16 ANSI slots plus fg/bg — the custom
-# 256-colour ladder, selection and cursor colours have no kmscon equivalent.
+# kmscon: a userspace VT console on KMS/DRM. The NixOS module aliases autovt@ to
+# kmsconvt@, so logind paints tty2-tty6 with kmscon instead of the in-kernel
+# console. tty1 stays greetd's (a console there would fight it for DRM master);
+# tty8 and tty10-tty16 stay the journal viewers', which need the kernel console.
 { config, lib, ... }:
 let
   inherit (lib) mkForce mkIf;
@@ -100,6 +62,9 @@ in
         sb-size = 10000;
 
         # Without this flag kmscon leaves the Ctrl+Super session grabs dead.
+        # Grabs: Shift+PgUp/PgDn and Shift+Up/Down scroll, Ctrl+= / Ctrl+- zoom,
+        # Ctrl+Super+Left/Right switch sessions (Enter opens, Backspace closes),
+        # Ctrl+Alt+F1..F12 switch VTs, Alt+Shift and Super+Space toggle us/ru.
         session-control = true;
 
         # The default zoom-in grab is <Ctrl>Plus, but the grab matcher compares

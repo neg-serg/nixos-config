@@ -22,19 +22,15 @@ in
 {
   options.features.security = {
     # TPM-backed passwordless sudo: a non-exportable SSH key in the TPM
-    # (tpm2-pkcs11, empty PIN) + pam_ssh_agent_auth for `sudo`. Flip on only
-    # AFTER enabling fTPM in UEFI/BIOS — otherwise boot stalls on the tpmrm
-    # device wait. See modules/security/tpm-sudo.nix and modules/security/tpm-sudo.nix.
+    # (tpm2-pkcs11, empty PIN) + pam_ssh_agent_auth for `sudo`. Enable only
+    # after fTPM is on in UEFI, or boot stalls waiting for tpmrm.
+    # See modules/security/tpm-sudo.nix.
     tpmSudo.enable = mkBool "TPM-backed passwordless sudo (tpm2-pkcs11 + pam_ssh_agent_auth)" false;
-    # Lock runtime module loading at boot (nixpkgs security.lockKernelModules
-    # → kernel.modules_disabled=1 right after systemd-modules-load, i.e. after
-    # boot.kernelModules/initrd.kernelModules are in). Everything that must
-    # exist once the lock is on has to be pre-loaded or built-in (=y).
-    # Turned OFF on 2026-09-29 to test hotplug gear live (USB audio/MIDI,
-    # gamepads) — set back to true once the testing is done.
-    # `.enable` matters: `lib.neg.enabled "security.lockKernelModules"` reads
-    # features.security.lockKernelModules.enable — without the suffix the gate
-    # above silently stays false forever (guard: flake/checks.nix feature-flags).
+    # Lock runtime module loading at boot (nixpkgs security.lockKernelModules →
+    # kernel.modules_disabled=1 after systemd-modules-load). Everything needed
+    # afterwards must be pre-loaded or built-in. Off since 2026-09-29 to test
+    # hotplug gear; the last segment must stay `.enable`, or
+    # `lib.neg.enabled` reads false forever (guard: flake/checks/feature-flags.nix).
     lockKernelModules.enable = mkBool "Lock kernel module loading after boot (kernel.modules_disabled=1); requires everything needed to be pre-loaded via boot.kernelModules or built-in" false;
     # Agent-triggered activation of the /etc/nixos flake
     # (modules/security/agent-switch.nix): a root-owned oneshot unit plus a

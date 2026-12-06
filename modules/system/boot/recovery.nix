@@ -1,32 +1,7 @@
-##
-# Module: system/recovery
-# Purpose: self-contained recovery environment carried on the ESP as a UKI, so
-# a broken system can be repaired without booting a separate Live USB. Two entry
-# points: the systemd-boot menu ("NixOS Recovery", sort-key zz-recovery) and a
-# firmware boot entry ("NixOS Recovery", registered with efibootmgr) that loads
-# the same EFI binary directly through systemd-stub.
-#
-# It is deliberately not the system's own initrd: the point is to survive the
-# failures that break the normal boot chain (bad kernel/module update, broken
-# initrd, a toplevel that panics). The image therefore carries its own initramfs
-# with bash, the core/ZFS userspace, the ZFS/spl kernel modules built for the
-# running kernel and the nvme/usb/network drivers, and drops to a root shell as
-# PID 1's child - no systemd, no udev, no root mount.
-#
-# Boot path detail: the UKI lives outside /EFI/Linux on purpose. Files there are
-# auto-discovered by systemd-boot as Type #2 entries, which would duplicate the
-# explicit `recovery.conf` entry and leave its menu position to the sorting
-# rules; an explicit entry keeps the sort key, and the firmware entry can point
-# at the same file.
-#
-# The kernel modules are merged with the ZFS out-of-tree module and depmod'd
-# into one tree; the archive compresses to ~95 MiB (UKI ~110 MiB). The image is
-# rebuilt only when the kernel, the module set or the tool list changes, so
-# unchanged inputs dedupe to the same store path.
-#
-# Key options: features.system.recovery.enable (default true), .pool.
-# Dependencies: systemd-boot on the ESP, efibootmgr for the firmware entry,
-# config.boot.zfs.package (userspace) plus the zfs-kernel module package.
+# Self-contained recovery environment on the ESP as a UKI with two entry points:
+# a systemd-boot menu entry ("NixOS Recovery", sort-key zz-recovery) and a firmware
+# entry loading the same file. It must survive a broken kernel, initrd or toplevel,
+# so it brings its own initramfs and drops to a root shell as PID 1's child.
 {
   lib,
   config,
@@ -229,6 +204,9 @@ in
 lib.mkIf (cfg.enable && config.boot.loader.systemd-boot.enable) {
   system.build.recoveryImage = image;
 
+  # Outside /EFI/Linux on purpose: systemd-boot auto-discovers files there as
+  # Type #2 entries, which would duplicate recovery.conf and leave its menu
+  # position to the sorting rules; the firmware entry points at this path too.
   boot.loader.systemd-boot.extraFiles = {
     "EFI/recovery/nixos-recovery.efi" = image;
   };

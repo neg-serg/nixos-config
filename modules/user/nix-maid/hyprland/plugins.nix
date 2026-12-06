@@ -1,10 +1,8 @@
 # Setup helpers for the Hyprland plugin stack: one `*-setup` binary per plugin
-# plus `hypr-expo`, the on-demand entry point for the workspace overview.
-#
-# They are exported for `main.nix`: the helpers go into
-# `environment.systemPackages`, replace the `@*_setup@` placeholders in
-# `hyprland.lua` and one of them backs the `hyprcapture` user unit. The design
-# notes, upstream links and the test/update procedure live in `./README.md`.
+# plus `hypr-expo`, the on-demand entry point for the workspace overview. They
+# are exported for `main.nix`, which installs them, replaces the `@*_setup@`
+# placeholders in `hyprland.lua` and backs the `hyprcapture` unit with one.
+# Design notes and upstream links: `./README.md`.
 {
   pkgs,
   lib,
@@ -27,27 +25,12 @@ let
   hymissionLoad = pluginLoadFor "^Plugin hymission ";
   hyprcaptureLoad = pluginLoadFor "HyprCapture";
 
-  # hy3 is built by mkHyprlandPlugin against the same compositor revision, so @hy3_setup@ only has
-  # to dlopen it — the layout is selected by `general:layout = "hy3"` in hyprland.lua. hyprspace
-  # stays dropped: its old CCompositor/monitor API no longer matches the current compositor.
-  # A plugin has to be loaded before its config keys exist, and it cannot be
-  # dlopen'd while hyprland.lua is still being parsed — so the .so is loaded from
-  # the session-start hook and the settings (files/gui/hypr/hyprexpo.lua, plain
-  # config keys) are pushed
-  # through `hyprctl eval`. builtins.replaceStrings (not pkgs.replaceVars): files.nix
-  # assigns the lua text to a home-file `.text` entry, which must be a string.
-  # hy3 (i3-style manual tiling). The plugin cannot be dlopen'd while
-  # hyprland.lua is being parsed, so it is loaded from the session-start hook;
-  # the layout itself lives in hyprland.lua (`general:layout = "hy3"`). Until
-  # this helper has run, that name is unknown and Hyprland falls back to
-  # dwindle; the moment the algorithm registers, the compositor re-tiles every
-  # workspace onto hy3 (CWorkspaceAlgoMatcher::registerTiledAlgo ->
-  # updateWorkspaceLayouts). Idempotent, logs every run and polls
-  # `hyprctl plugin list` for up to ~5 s: a load issued while the compositor is
-  # still busy with the login transition does not always stick (the
-  # hyprcapture/hymission lesson). Re-runnable in a live session
-  # (`hy3-setup`), which is also how the layout can be re-selected without a
-  # relogin.
+  # hy3 (i3-style manual tiling): it cannot be dlopen'd while hyprland.lua is
+  # parsed, so the session-start hook loads it; the layout name lives in
+  # hyprland.lua (`general:layout = "hy3"`), and until it registers the
+  # compositor falls back to dwindle, then re-tiles every workspace. Idempotent,
+  # polls `hyprctl plugin list` for ~5 s, re-runnable as `hy3-setup`. hyprspace
+  # stays dropped: its CCompositor/monitor API no longer matches the compositor.
   hy3Setup = pkgs.writeShellScriptBin "hy3-setup" ''
     hyprctl_bin=${lib.getExe' pkgs.hyprland "hyprctl"}
     plugin=${pkgs.hyprlandPlugins.hy3}/lib/libhy3.so
@@ -59,31 +42,12 @@ let
     ${hy3Load.retry}
   '';
 
-  # HyprExpo (workspace overview). `hypr-expo` is the one entry point for the panel
-  # capsule click, the panel IPC and the SUPER+grave bind: evaluating a plugin
-  # namespace that is not registered answers "ok" and does nothing, so the toggle
-  # loads (and configures) the plugin itself whenever it is missing. That case is
-  # real — the plugin is otherwise loaded only by the session-start hook, and a
-  # session that parsed the deployed hyprland.lua while its baked-in
-  # hyprexpo-setup path was already gone (an older generation, a GC run) comes up
-  # with no hyprexpo at all, which made the capsule click look wired while the
-  # overview never appeared.
-  #
-  # `hypr-expo select` is the third mode: the fork does not read mouse buttons on
-  # its own, it only inspects the tile under the pointer when the `select` action is
-  # invoked, so hyprland.lua binds the left button to it. That mode never loads the
-  # plugin (a plain click must not pull one in) — while the overview is closed the
-  # action is a no-op, which is what makes the bind safe.
-  #
-  # hyprexpo-setup keeps its load-then-push semantics (the .so is dlopen'd first,
-  # then files/gui/hypr/hyprexpo.lua is pushed through `hyprctl eval`; re-runnable
-  # in a live session to re-apply the file) and is now a thin wrapper over the same
-  # script. Both go through hyprctl eval rather than a dispatch for the same
-  # reason: the plugin is dlopen'd *after* hyprland.lua is parsed, so
-  # hl.plugin.hyprexpo is nil while that file is read, and in Lua config mode
-  # `hyprctl dispatch hyprexpo:expo toggle` only mangles the name into
-  # `hl.dispatch(hyprexpo:expo toggle)` and dies with "expected a dispatcher"
-  # (reproduced in a nested 0.56.2 instance; see the header of `README.md`).
+  # HyprExpo: `hypr-expo` is the single entry point for the panel capsule, its
+  # IPC and SUPER+grave. Evaluating an unregistered plugin namespace answers "ok"
+  # and does nothing, so `toggle` loads and configures the plugin itself;
+  # `select` (the left button) never loads it and is a no-op while the overview
+  # is closed. hyprexpo-setup is a `push` wrapper. Both use `hyprctl eval`, not a
+  # dispatch: the plugin is dlopen'd after hyprland.lua is parsed.
   hyprExpoLua = pkgs.writeText "hyprexpo.lua" (
     builtins.readFile (config.lib.neg.path "files/gui/hypr/hyprexpo.lua")
   );
@@ -140,12 +104,10 @@ let
               "$hyprctl_bin" plugin load "$plugin" > /dev/null 2>&1 || exit 1
             fi
             # ...and the config is pushed on *every* toggle, not only after a load.
-            # This helper is the only thing that configures the plugin, so a session
-            # that re-initialised it — a compositor reload, a build swapped in for
-            # testing — otherwise opens the overview with the plugin's defaults: the
-            # workspace capsule then looks nothing like the overview a manual
-            # `hypr-expo toggle` gives after a push (the reported "dull mess"). One
-            # eval of hyprexpo.lua is cheap enough to do per click.
+            # This helper is the only thing that configures the plugin, so a
+            # re-initialised plugin (compositor reload, a build swapped in) would
+            # otherwise render with its defaults. One eval of hyprexpo.lua is
+            # cheap enough per click.
             push_config
             "$hyprctl_bin" eval 'hl.plugin.hyprexpo.expo("toggle")'
             ;;
@@ -157,25 +119,15 @@ let
             push_config
             ;;
           select)
-            # Bound to the left button in hyprland.lua: the fork does not read mouse
-            # buttons itself, it only looks at the pointer when this action is invoked.
-            # Deliberately no plugin load here — a plain click must not pull the plugin
-            # in (and the action is a no-op while the overview is closed, so the bind
-            # can sit on the plain button).
-            #
-            # A click that lands on the bar belongs to the shell: the workspace capsule
-            # toggles the overview, and a tile under the bar's position is not what the
-            # pointer is aiming at. Without this split the click both closed the
-            # overview (through the capsule) and jumped to the tile sitting under the
-            # bar — reported as "it switches me to dev again".
-            #
-            # Second half of the same story: the click that *opened* the overview comes
-            # back as a select a few milliseconds later (the release of the capsule click
-            # lands on the overview that is now covering the screen), which selects the
-            # tile under the pointer and closes the overview again — "it opens and returns
-            # back on its own". The toggle branch stamps every toggle in
-            # $XDG_RUNTIME_DIR/hypr-expo-last-toggle; reuse that stamp as a swallow window
-            # so the click that opened the overview can never be read back as a choice.
+            # Bound to the left button in hyprland.lua: the fork does not read
+            # mouse buttons itself, it only inspects the pointer when this action
+            # is invoked. No plugin load here — a plain click must not pull the
+            # plugin in, and the action is a no-op while the overview is closed.
+
+            # A click on the bar belongs to the shell (the capsule toggles the
+            # overview); a tile under the bar is not what the pointer aims at.
+            # The click that *opened* the overview returns as a select
+            # milliseconds later, so the toggle stamp below swallows it.
             stamp="''${XDG_RUNTIME_DIR:-/tmp}/hypr-expo-last-toggle"
             now_ms=$(date +%s%3N)
             prev_ms=$(cat "$stamp" 2> /dev/null || echo 0)
@@ -191,7 +143,7 @@ let
             # .height (PHYSICAL: 2160) and therefore never fired — the capsule click
             # kept selecting the tile under the bar. Take the shell's layer box
             # instead: it is logical and correct for a top or a bottom bar.
-            #
+
             # The shell puts every surface under one namespace ("pleamar") and the
             # overlay levels carry full-screen pleamar layers (drawers, hit-test
             # surfaces), so the namespace alone would mark every cursor position as
@@ -305,16 +257,12 @@ let
     "$hyprctl_bin" plugin load "$plugin" || true
   '';
 
-  # Hymission (Mission-Control overview): load-then-push like hyprexpo/gloview,
-  # plus the load retry used by the other setup helpers. Its PLUGIN_INIT registers the
-  # plugin.hymission.* config keys, the Lua factories
-  # (hl.plugin.hymission.toggle/open/close/stage_*/gesture) and asks for a
-  # config reload, so none of that exists while hyprland.lua is parsed:
-  # files/gui/hypr/hymission.lua is pushed with `hyprctl eval` after the load,
-  # and the binds in hyprland.lua are lazy closures resolving the namespace at
-  # press time. Re-runnable in a live session (`hymission-setup`) — also the way
-  # to re-apply the settings after a compositor reload, which keeps the loaded
-  # plugin but resets its config to the plugin defaults.
+  # Hymission (Mission-Control overview): load-then-push plus the load retry.
+  # PLUGIN_INIT registers plugin.hymission.* keys, the Lua factories and asks for
+  # a config reload, so none of that exists while hyprland.lua is parsed:
+  # files/gui/hypr/hymission.lua is pushed after the load, and the binds are lazy
+  # closures. Re-runnable as `hymission-setup`, also the way to re-apply the
+  # settings after a compositor reload, which resets the plugin config.
   hymissionSetup = pkgs.writeShellScriptBin "hymission-setup" ''
     hyprctl_bin=${lib.getExe' pkgs.hyprland "hyprctl"}
     plugin=${pkgs.hyprlandPlugins.hymission}/lib/libhymission.so
@@ -331,14 +279,11 @@ let
     $(cat ${pkgs.writeText "hymission.lua" (builtins.readFile (config.lib.neg.path "files/gui/hypr/hymission.lua"))})"
   '';
 
-  # HyprCapture (screenshots/recording): loaded with the session target (the
-  # user unit below), not from hyprland.lua. Its PLUGIN_INIT calls
-  # HyprlandAPI::reloadConfig() to register the plugin.hyprcapture.* keys, and a
-  # load issued while hyprland.lua is still being parsed would re-enter the
-  # config parser mid-file; the binds in hyprland.lua are lazy functions, so
-  # they resolve the namespace at press time. Re-runnable in a live session
-  # (`hyprcapture-setup`); the load of an already loaded plugin fails
-  # harmlessly.
+  # HyprCapture (screenshots/recording): loaded with the session target (the user
+  # unit below), not from hyprland.lua. Its PLUGIN_INIT calls reloadConfig() to
+  # register the plugin.hyprcapture.* keys, and a load mid-parse would re-enter
+  # the config parser; the binds are lazy functions. Re-runnable as
+  # `hyprcapture-setup`; a duplicate load fails harmlessly.
   hyprcaptureLua = pkgs.writeText "hyprcapture.lua" (
     builtins.readFile (config.lib.neg.path "files/gui/hypr/hyprcapture.lua")
   );
@@ -365,18 +310,12 @@ let
       exit 0
     fi
 
-    # The plugin (217 MiB with its TFLite runtime and models) is not in the
-    # system closure: the on-demand root below pins the flake attr, and the
-    # retry loop polls `hyprctl plugin list`, so the build happens inside the
-    # same window as the load retries. The package embeds its own
-    # bin/hyprcapture-ui path, which is the same store path the root pins.
-    #
-    # The plugin dlopen's aquamarine/hyprutils out of its own closure, so a pin
-    # built against an older compositor corrupts the running one (2026-11-24:
-    # the aquamarine 0.15.1 plugin loaded into 0.16.0 destroyed the CBackend and
-    # left the compositor wedged on the dead session's poll fds). Resolve the
-    # flake attr on every load so the pin tracks the compositor; the build is a
-    # cache hit unless Hyprland moved.
+    # The plugin is not in the system closure: the on-demand root below pins the
+    # flake attr, and the retry loop polls `hyprctl plugin list`, so the build
+    # happens inside the load-retry window. The plugin dlopen's aquamarine/
+    # hyprutils from its own closure, so a pin built against an older compositor
+    # corrupts the running one (2026-11-24: a 0.15.1 plugin loaded into 0.16.0
+    # destroyed the CBackend). Resolve the attr on every load.
     mkdir -p "$(dirname "$root")"
     out=$(${config.nix.package}/bin/nix build --no-link --print-out-paths "git+file:///etc/nixos#hyprcapture" |
       while IFS= read -r candidate; do

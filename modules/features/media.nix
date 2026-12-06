@@ -2,39 +2,20 @@
 # LAN audio access (MPD + PipeWire)
 # (moved out of the docs tree; keep it in sync with the code it describes)
 #
-#
-# Expose the audio stack to the local network via `features.media.audio.lanAccess.enable`:
-#
-# - **MPD** — `bind_to_address` becomes `any`, so MPD (port 6600) is reachable from LAN clients
-#   (`mpc -h trantor`, mobile MPD apps, etc.). No password — anyone on the LAN can control playback.
-#   Firewall port 6600 was already open.
-# - **PipeWire, receive** — removed. The Pulse-compatible TCP server (:4713) carried no
-#   authentication, so any host on the LAN could capture the microphone and drive the mixer, not
-#   just play audio. Use the one-way RTP sink below, or an SSH/WireGuard tunnel if a network Pulse
-#   client is ever needed again.
-# - **PipeWire, send** — an RTP multicast sink (`libpipewire-module-rtp-sink`, node name `rtp-sink`)
-#   that broadcasts anything routed to it to `224.0.0.56:46000` over the interface set in
-#   `features.media.audio.lanAccess.rtp.interface` (default `net1`). Receive it with e.g. VLC:
-#   `rtp://224.0.0.56:46000`.
-#
-# Example (host):
-#
-#     {
-#       features.media.audio.lanAccess.enable = true;
-#
-#       # RTP multicast interface (only if not net1)
-#       features.media.audio.lanAccess.rtp.interface = "net1";
-#     }
-#
-# Usage notes:
-#
-# - To broadcast a specific app to the LAN: `pw-link <app-output> rtp-sink` or set `rtp-sink` as the
-#   default sink (`wpctl status` to find its id).
-# - Multicast loop is enabled (`net.loop`), so the stream can be tested on this machine too with VLC:
-#   `rtp://224.0.0.56:46000`.
-# - RTP is outgoing UDP multicast — no firewall rule is required.
-# - MPD stays unauthenticated: anyone on the LAN can control playback. PipeWire itself is no longer
-#   reachable from the network.
+
+# `features.media.audio.lanAccess.enable` makes `bind_to_address` `any`, so MPD
+# (port 6600) is reachable from LAN clients — unauthenticated: anyone on the LAN
+# can control playback. Firewall port 6600 was already open.
+
+# PipeWire has no network receiver: the Pulse-compatible TCP server (:4713)
+# carried no authentication, so any host on the LAN could capture the microphone
+# and drive the mixer. Use the one-way RTP sink or an SSH/WireGuard tunnel.
+
+# The send side is an `rtp-sink` multicast to 224.0.0.56:46000 over the
+# configured interface (default net1); listen with `rtp://224.0.0.56:46000` in
+# VLC. Route an app with `pw-link <app-output> rtp-sink` or make `rtp-sink` the
+# default sink (`wpctl status` for the id). RTP is outgoing multicast, so no
+# firewall rule is needed, and `net.loop` lets the stream be tested locally.
 
 {
   lib,
