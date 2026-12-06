@@ -13,7 +13,7 @@ stdenvNoCC.mkDerivation rec {
   # ls-remote` and the authenticated API both answer 404 for v0.0.1, so
   # fetchFromGitHub can only work while a store copy survives. The same tree is
   # republished as a release asset of github:neg-serg/nixos-sources (the pattern
-  # dpkg and mprime already use), and this fetches bytes that exist. The
+  # mprime already uses), and this fetches bytes that exist. The
   # tarball's root directory is the sourceRoot below, so `Alkano-aio/` still
   # lands where installPhase expects it.
   src = fetchurl {

@@ -2,7 +2,6 @@
   # professional audio production environment (DAWs, editors, synths)
   nativeBuildInputs = [
     pkgs.glicol-cli # audio DSL for generative compositions
-    # pkgs.ocenaudio # lightweight waveform editor — commented: fails to build (ocenaudio upstream packaging)
     pkgs.vital # spectral wavetable synth
     pkgs.music.flucoma # FluCoMa — corpus-based UGens for SuperCollider (analysis, ML, transformation)
     pkgs.dexed # DX7-compatible synth

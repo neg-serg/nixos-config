@@ -106,7 +106,6 @@ let
     # in the package), and FluCoMa is a live-coding dependency rather than a
     # system one.
     pkgs.glicol-cli # audio DSL for generative compositions
-    # pkgs.ocenaudio # lightweight waveform editor — commented: fails to build
     pkgs.dexed # DX7-compatible FM synth
     surgeXt # open-source wavetable/VA hybrid synth (VST3/CLAP/LV2) — MPE-capable, built on first use
     renoise # Renoise tracker + Surge XT on LV2/VST3/CLAP paths, both built on first use

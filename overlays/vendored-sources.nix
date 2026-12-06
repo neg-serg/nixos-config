@@ -14,7 +14,7 @@
 # lore.kernel.org URL still answers 403.
 # Build inputs above a few megabytes and snapshots deliberately removed from
 # git are assets of that release, fetched with `fetchurl` under a pinned hash
-# (dpkg below, the vcv-rack dependency tarballs, and mprime in nixos-pkgs).
+# (the vcv-rack dependency tarballs and mprime in nixos-pkgs).
 # Keeping them out of the tree keeps clones small; the release lives on GitHub,
 # which a clone needs anyway.
 # Exception: the licensed Renoise installers are never published — they live
@@ -46,17 +46,6 @@ in
       mkdir -p "$sourceRoot/siginfo"
       tar xzf ${fetchRelease "a2jmidid-siginfo.tar.gz" "sha256-bA+QXr+pSLBmj+qw/LPORCwiQt0ROKt499fTiRNdzuY="} -C "$sourceRoot/siginfo" --strip-components=1
     '';
-  });
-
-  # dpkg: nixpkgs fetches the source from git.launchpad.net (unreachable from
-  # this region); use the official Debian release tarball (has .dist-version,
-  # which get-version needs), republished in the nixos-sources v1 release.
-  # dpkg is needed by ocenaudio and cloudflare-warp to unpack .debs.
-  dpkg = finalPrev.dpkg.overrideAttrs (_: {
-    src = finalPrev.fetchurl {
-      url = "https://github.com/neg-serg/nixos-sources/releases/download/v1/dpkg-1.23.7.tar.xz";
-      hash = "sha256-YP4r5y5fCkuwrHuv87Fpfrxc+qwYhfZmSVIVcal0QK0=";
-    };
   });
 
   # renoise: full licensed release tarball (user's own Renoise 3.5.4 build,
