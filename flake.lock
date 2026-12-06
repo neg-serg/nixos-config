@@ -2233,11 +2233,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796573378,
+        "lastModified": 1796573535,
         "narHash": "sha256-kD9Y3IQnq+MIZN074IgzJQTXet0dANp14ldr4PTPbDc=",
         "owner": "neg-serg",
         "repo": "webstep",
-        "rev": "289bb45900148118196ea4ac69bbe2f9e3087396",
+        "rev": "d36305bd72aea53852f0793a07832fea9703d73c",
         "type": "github"
       },
       "original": {
