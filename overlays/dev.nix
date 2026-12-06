@@ -7,30 +7,21 @@ inputs: _final: prev: {
     checkPhase = ":";
   });
 
-  # The two Nix builds call `prev.callPackage`, not `final`: the package reads
-  # `pkgs.nixDependencies` and the modular nix components, and moving the
-  # fixpoint changed every component derivation even though the output tree is
-  # the same (a 12-minute PGO rebuild). Keep the call shape the packages had
-  # when they lived in this tree.
-  # Candidate Nix build: nixpkgs' Nix + upstream #16244 + the evaluation-speedup
-  # patch stack. Owned by github:neg-serg/nix-optimized (live checkout
-  # ~/src/nix/nix-optimized); this overlay keeps the top-level
-  # `pkgs.nix-eval-patched` / `pkgs.nix-det-pgo` names and builds them against
-  # this package set. Deliberately not wired into `nix.package` — it
-  # is a measurement/candidate artifact, and it lacks Determinate's lazy-trees
-  # (the caveat is in the package's header comment).
+  # Both Nix builds call `prev.callPackage`, not `final`: the packages read
+  # `pkgs.nixDependencies` and the modular components, and moving the fixpoint changed
+  # every derivation (a 12-minute PGO rebuild). Keep the call shape.
+  # nix-eval-patched: nixpkgs' Nix + upstream #16244 + the evaluation-speedup patches,
+  # owned by github:neg-serg/nix-optimized. Deliberately not wired into `nix.package`:
+  # it is a candidate artifact and lacks Determinate's lazy-trees.
   nix-eval-patched = prev.callPackage (inputs.nix-optimized + "/nix-eval-patched/package.nix") { };
 
-  # Determinate Nix 3.23.3 rebuilt with PGO + the five evaluation-speedup
-  # patches their tree accepts (github:neg-serg/nix-optimized). The one
-  # candidate that keeps lazy-trees, so this is what
-  # `features.nix.pgoNix.enable` puts in `nix.package` (off by default;
+  # Determinate Nix 3.23.3 rebuilt with PGO + the five evaluation-speedup patches from
+  # github:neg-serg/nix-optimized; the candidate that keeps lazy-trees, so this is what
+  # `features.nix.pgoNix.enable` puts in `nix.package` (off by default,
   # modules/nix/nix-pgo.nix).
   nix-det-pgo = prev.callPackage (inputs.nix-optimized + "/nix-det-pgo/package.nix") {
     inherit (inputs) nix-src;
   };
-
-  # Reserved for development/toolchain overlays
 
   # Patch pre-commit to add a space before "Skipped" message
   pre-commit = prev.pre-commit.overrideAttrs (old: {
@@ -39,12 +30,9 @@ inputs: _final: prev: {
     '';
   });
 
-  # untangle 1.2.1 (debugpy dep for the nvim python host env): the upstream
-  # GitHub tag was re-pushed, so the archive no longer matches the hash pinned
-  # in nixpkgs 26.05 (fixed-output fetch fails with a hash mismatch every
-  # time). Use the current official archive republished in nixos-sources v1
-  # under a fixed-output pin (version still 1.2.1; the same override is applied
-  # to python3-lto in flake/lib.nix).
+  # untangle 1.2.1: the upstream GitHub tag was re-pushed, so the nixpkgs 26.05 pin fails
+  # with a hash mismatch every time. Use the archive republished in nixos-sources v1 under a
+  # fixed-output pin (the same override is applied to python3-lto in flake/lib.nix).
   python3 = prev.python3.override {
     packageOverrides = _pfinal: pprev: {
       untangle = pprev.untangle.overrideAttrs (_: {
@@ -53,11 +41,9 @@ inputs: _final: prev: {
           hash = "sha256-SLInZXPYcpmNO5ZdQVufMBu2QDt3iSDTW1b/9EBeSLU=";
         };
       });
-      # distutils' own test suite fails under the nix builder with
-      # "RuntimeError: can't start new thread" (concurrent-thread tests). The
-      # package builds fine; disable check so builds are deterministic. Needed
-      # on this python3 instance too (the audio stack's scons/ffado/pipewire
-      # env uses it).
+      # distutils' test suite fails under the nix builder ("can't start new thread");
+      # the package builds fine, so disable check for determinism. Needed on this
+      # python3 instance too, since the audio stack's scons/ffado/pipewire env uses it.
       distutils = pprev.distutils.overrideAttrs (_o: {
         doCheck = false;
         checkPhase = "echo 'distutils tests disabled (can\\'t start new thread)'";
