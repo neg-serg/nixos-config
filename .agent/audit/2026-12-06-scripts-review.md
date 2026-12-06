@@ -1,0 +1,229 @@
+# Script review — what stays, what moves, what dies (2026-12-06)
+
+Status: the lint-driver bug described below is fixed in this session; everything else is a proposal
+awaiting a decision. No deletion or repository move has been made. Measurements were taken on
+trantor on 2026-12-06.
+
+## Baseline
+
+The tree carries ~100 script files and ~13.5k lines, 15 % of the repository:
+
+| group                             | files | lines | what it is                                      |
+| --------------------------------- | ----- | ----- | ----------------------------------------------- |
+| `scripts/dev/`                    | 33    | 4 808 | repo gates, build/deploy/eval helpers, one-offs |
+| `modules/llm/llmctl.py`           | 1     | 2 997 | the host's llama-swap fleet controller          |
+| host glue (modules, hosts, files) | 46    | 5 245 | systemd bodies, audio/net/user helpers          |
+| `local-bin/bin/` launchers        | 20    | 452   | music-AI payload wrappers                       |
+
+Measured costs that decide the "rewrite it in Rust" question:
+
+| measurement                            | value                           | how                                                                                       |
+| -------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| `just lint`, all 13 gates              | **0.5 s**                       | `LINT_TIMING=1 just lint`; python 0.48 s, nix 0.13 s                                      |
+| `bash -c true`                         | 1.4 ms                          | hyperfine, 2 087 runs                                                                     |
+| a 250–1 000-line Bash script, `--help` | 2.5–4.1 ms                      | nix-apps, ksmctl, eval gate                                                               |
+| `llmctl.py --help`                     | 54.9 ms                         | hyperfine, 54 runs (imports + argparse)                                                   |
+| eval gate hit                          | 55 ms tier A, 34 ms tier B      | measured with a temp cache; the default `~/.cache` is not writable in a sandboxed session |
+| eval gate miss                         | ~0.44 s label / ~2.2 s toplevel | same; Nix evaluates 2 232 derivations                                                     |
+| `nix-apps status`, 73 roots            | 3.1 s                           | timed; one `nix eval` per root                                                            |
+| aurora scope feed, 48 kHz              | 0.54 % of one core              | 5.4 ms per second of audio                                                                |
+
+Conclusion: **speed is not a reason to port the remaining scripts to Rust.** The expensive parts are
+Nix evaluation, model inference and the network. Bash startup is 2–4 ms; a Rust binary would save
+1–2 ms of it. The one measurable script-level waste is `nix-apps`, where a CLI loop pays one Nix
+process per root — a batching bug, not a language problem.
+
+## The gate driver was silently passing failures (fixed)
+
+`lint.sh:261` invokes each gate as `"gate_$name" || rc=$?`. Bash suspends `set -e` for the whole
+body of a function called in a `||` list, so a gate's exit status is only its **last** command. In
+practice:
+
+- `statix check` exited 1 on `modules/llm/llama-swap.nix:117` (`models = models;`);
+- `deadnix --fail` exited 1 on the unused `cfg` in `modules/llm/ollama.nix:7`;
+- `lint-guards.sh` succeeded afterwards, so the `nix` gate reported **pass**, and `just lint` said
+  "all 13 gates passed" while printing both errors.
+
+The same mechanism masked a failing `ruff` in `gate_python` whenever `black` passed.
+
+Fix: multi-command gates now return explicitly (`statix … || return $?`, `deadnix … || return $?`,
+`ruff … || return $?`), with a comment at `lint.sh:87` explaining the trap. The two findings were
+fixed (`inherit models;`, unused `cfg` removed), `just lint` is green with the gate actually
+enforcing, and `just check` passed. This is the highest-value outcome of the review: the suite was
+not doing what its own comments claimed.
+
+`check-hyprland-vars.sh:71-75` has the same class of bug from the other side: it counts undefined
+variables and then says "Don't fail - just warn". It reports 0 warnings today; adding `exit 1` is
+free and makes the gate real.
+
+## The rule
+
+A script earns a place in this tree when it is one of:
+
+1. **a test of this repo's own contract** — the lint gates, `build-toplevel`, `eval-gate`, the
+   self-tests. They must version with the tree; an external input would turn every gate edit into a
+   lock bump.
+1. **a unit body or host wiring** — a script rendered by `replaceVars` into a systemd unit, a
+   wrapper that names store paths, a udev helper. It has no other home.
+1. **a payload wrapper** — only while the payload's owner cannot ship the wrapper itself.
+
+Everything else belongs to the subsystem it operates. The music-operations extraction
+(`2026-12-06-music-stack-extraction.md`) is the template: it moved 2 249 lines whose subject was
+`/zero/ai/music-ai`, not the NixOS configuration.
+
+## Verdicts
+
+### A. Repo gates — keep, with four cleanups
+
+The whole suite is 0.5 s. A compiled checker would add a build, a distribution path and a second
+parser for the same tree, and could save at most ~0.4 s. Keep Bash.
+
+| file                             | lines    | verdict                                                                                                              |
+| -------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `lint.sh`                        | 306      | keep; driver bug fixed                                                                                               |
+| `lib.sh`                         | 167      | keep — `repo_root`, asserts, `pmap`                                                                                  |
+| `lint-guards.sh`                 | 189      | keep — grep table + structural awk rules                                                                             |
+| `check-absolute-home.sh`         | 62       | keep; merge candidate with `relative_paths` (optional)                                                               |
+| `check-all-syntax.sh`            | 162      | keep; header claims YAML, no YAML section (21 tracked YAML files unchecked)                                          |
+| `check-doc-links.sh`             | 60       | keep                                                                                                                 |
+| `check-domain-map.sh`            | 66       | keep                                                                                                                 |
+| `check-dsh-sessions.sh` + `.mjs` | 26 + 108 | **move** to `dsh-app`/`dsh-patch`: recipe-only, 11.5 s, reads 1 027 artifacts under `$HOME`                          |
+| `check-hyprland-vars.sh`         | 77       | keep; make it fail (see above)                                                                                       |
+| `check-markdown-language.sh`     | 58       | keep; two of three allowlist paths are dead (`docs/` was removed)                                                    |
+| `check-nix-maid-app-dirs.sh`     | 77       | keep — flake check                                                                                                   |
+| `check-nix-wrapper.sh`           | 83       | keep; asserts the source, not that the shim was deployed as `~/.local/bin/nix`                                       |
+| `check-osh-syntax.sh`            | 67       | keep; merge into `all_syntax` is possible (−67 lines, optional)                                                      |
+| `check-package-annotations.sh`   | 42       | keep                                                                                                                 |
+| `check-relative-paths.sh`        | 85       | keep                                                                                                                 |
+| `check-shell-palette.sh`         | 201      | keep; runs only in the flake check, so a broken `dircolors` passes the commit hook — adding it to lint costs 0.025 s |
+
+`repo-stats.sh` is a false claim: its header says "`just lint` runs --check", while `lint.sh:191`
+records that the gate was removed. `--check` is now reachable only by hand. Decide: wire it back
+(costs an eval and README edits on every move) or delete the `--check` half and the comment.
+
+### B. Repo operations — keep
+
+| file                        | lines     | verdict                                                                                                                                  |
+| --------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `nixos-eval-gate.sh` + test | 967 + 144 | keep; trim only (background `nix --version` in tier A, prune the 234-file/14 MB cache, drop the duplicated `ls-files -s` from `.record`) |
+| `nix-seed-fods.sh`          | 459       | keep in Bash; generic enough to live in its own repo later, but it must call `nix-prefetch-url` for exact `flat`/`nar` semantics         |
+| `flake-bump-own.sh` + test  | 321 + 291 | keep; the 28-name list duplicates `flake.lock`, and the two reject loops are most of the size                                            |
+| `build-toplevel.sh` + test  | 48 + 43   | keep — deploy-critical, tested                                                                                                           |
+| `eval-bench.sh`             | 141       | keep; baseline is 33 days old and measures the plain-eval path agents no longer pay                                                      |
+| `pending-version.sh`        | 75        | keep                                                                                                                                     |
+| `check-lan-https.sh`        | 98        | keep                                                                                                                                     |
+| `repair-rustup-linker.sh`   | 61        | keep until the rustup package stops baking store paths into wrappers                                                                     |
+| `qmk-wellum.sh`             | 108       | keep — keymap sources live under `files/hardware/qmk/`                                                                                   |
+| `steam-rct32.sh`            | 73        | keep; move next to `modules/user/games/`                                                                                                 |
+
+### C. Dead, broken or duplicated — delete
+
+| item                                          | lines    | evidence                                                                                                                                                                                                            |
+| --------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `files/kitty/font_zoom.py`                    | 222      | no reference; `shells.nix:139-140` deploys the live checkout, and `tooling/treefmt.toml:11` says it moved                                                                                                           |
+| `modules/system/memory/ksmctl.sh` + `ksm.nix` | 284 + 35 | no caller, no unit, no recipe; `ksm.nix:8-12` says a permanent ksmd "would scan an empty set"; libvirtd is off (`hosts/trantor/default.nix:129`). Only `run`/`status` are unique; delete rather than port           |
+| `mutt-conf/scripts/mimedump`                  | 421      | wired to `X` (`04-bindings.mutt:28`) but broken on NixOS: `#!/usr/bin/perl` does not exist and `Email::MIME`/`File::HomeDir` are not packaged. Delete the file and the macro, or package Perl and patch the shebang |
+| `hyprland/kitty-glass-frost.sh`               | 201      | installed but explicitly unused by the launcher (`compositor-helpers.nix:21-25`); kept as a one-line fallback. Optional deletion, not dead code                                                                     |
+
+The rollout pair (`rollout-watch.nix` 658 + `rollout-report.sh` 129) is dead on this host — both
+flags are off (`hosts/trantor/default.nix:139`, `:262`) — but it is the mechanism to re-enable. Do
+not delete it in a cleanup; that is a product decision.
+
+### D. Extract to the owning repository
+
+| item                                          | size | target                                              | why                                                                                                                                                                        |
+| --------------------------------------------- | ---- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 20 music-AI launchers + `_music_ai_env.sh`    | 452  | `music-ai-libs` as a parameterised launcher package | payload CLI, host supplies paths; removes 20 files. `_music_ai_env.sh` already centralises the interpreter/venv logic; 14 launchers repeat the same `LD_LIBRARY_PATH` line |
+| `files/media/aurora-scope-feed.py`            | 72   | `aurora` (Rust)                                     | the player's instrument producer; a Rust reader removes Python from the audio path. Speed gain ~0.5 % of a core: ownership, not speed                                      |
+| `hosts/trantor/telegram/send.sh`              | 156  | `telegram-notify` crate                             | the crate already owns the Bot API client (`lib.rs:151-160`) and delegates to this script for tokens, HTML chunking and retries; moving it gives it tests                  |
+| `scripts/dev/check-dsh-sessions.{sh,mjs}`     | 134  | `dsh-app`/`dsh-patch`                               | 11.5 s host diagnostic over `~/.dsh`, not a tree gate                                                                                                                      |
+| `.agent/scripts/*.mjs`                        | 201  | a personal agent-tools repo                         | not NixOS configuration, no caller in the tree                                                                                                                             |
+| `scripts/{upscale-image,ai-upscale-video}.sh` | 261  | `nixos-pkgs` as Bash packages                       | portable CLI tools; the video one is wired to mpv Alt+U, the image one has no caller outside `media.nix`                                                                   |
+
+Do **not** extract `nix-apps`, `nixos-eval-gate`, `nix-seed-fods`, `reset-dma` or the audio loops:
+their content is this host's flake attrs, unit names, PCI IDs or device topology.
+
+### E. Host glue — keep, no rewrite
+
+Unit bodies and session helpers, each named by a `.nix` file that renders it:
+
+- audio: `dsp/{pwout,route,route-headphones}.sh`,
+  `hdspe/{aes-wait,init-mixer,reset-dma,set-default}.sh` (`reset-dma.sh` is 424 lines of recovery
+  procedure);
+- system: `swapfile-ensure.sh`, `net-health/check.sh`, `zapret2/rollout.sh`, `usb-mount.sh`,
+  `dbus/consolidate.sh`, `gpu-oc.sh`, `glm-usbmon-priv.sh`;
+- session/user: `hypr-start.sh`, `pinentry-qt-with-env.sh`, `wallpaper-sync/wl-monitor-watch.sh`,
+  `crawl4ai*.sh`, `mutt_bgrun` + `sync_mail`, `profile-links.sh`, `zsh-config-source.sh`,
+  `fastfetch/{fetch,blizzard.sh}`, `herdr/plugins/dsh/bin/*`, `kitty/tab_bar.py`,
+  `shell/theme/shell-theme.sh`;
+- hosts: `notify/{digest,netops-stale,netops-vpn-watch}.sh`, `hardware/scripts/*`,
+  `files/net/firewall-extra.sh`, `transmission/add-trackers.sh`, `apps/free-llm-check.sh`.
+
+Two real issues hide here:
+
+1. **Three automounters on one udev event** — udisks2 (`hardware/config.nix:24`), devmon (`:27`),
+   udiskie (`session-helpers.nix:22`) and the root `usb-mount` at `/mnt/<label>`. The root mount is
+   the only session-independent path, so it is not redundant, but the actors should be reconciled.
+   Unverified: which one wins a race for one stick; a live insert is needed.
+1. **`nix-apps` is O(roots) in Nix processes** — one `nix eval --raw` per root in `status`
+   (`nix-apps.sh:105`), one `nix build` per launcher in `seed` (`:241`); 73 roots take 3.1 s. Batch
+   with one `nix eval --json` and one multi-installable `nix build`. This is the only measured
+   script-level speedup.
+
+### F. `llmctl.py` — keep in the tree
+
+It is the host's fleet controller (systemd units, `/etc/nixos` git state, measured catalog), and the
+`llm-proxy` split note already decided to keep it. Not a Rust candidate: HTTP, git and prompt
+plumbing, 55 ms startup, one GPU. If touched, split the 3 000-line file into `bench.py`, `commit.py`
+and `fleet.py` and add the missing tests — a Python maintainability fix, not a port.
+
+## Rust: what to port, what not to
+
+The portable helpers are already Rust: `local-bin-*` multicalls, `hwctl`, `music-index-tools`,
+`pwroute`, `wineapps`, `telegram-notify`, `kitty-font-zoom`. What remains is Nix-coupled or a 5-line
+payload wrapper.
+
+| candidate              | verdict                         | reason                                                                                                         |
+| ---------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| lint gates             | no                              | 0.5 s total; a compiled checker adds a build and a second parser                                               |
+| `nixos-eval-gate`      | no                              | cache-key correctness is the product; Nix evaluation is the cost                                               |
+| `nix-seed-fods`        | no                              | must call `nix-prefetch-url` for exact `flat`/`nar` semantics                                                  |
+| `nix-apps`             | no                              | pure `nix` CLI orchestration; batch the calls                                                                  |
+| `ksmctl`               | delete                          | no consumer, no daemon, no state                                                                               |
+| `llmctl`               | no                              | Python is fine; 55 ms is noise next to a model swap                                                            |
+| audio polling loops    | no (for now)                    | a PipeWire-event daemon is a new project, not a port; no measured cost                                         |
+| `telegram/send.sh`     | **yes**, into `telegram-notify` | the crate already owns the client; chunking/retry deserves tests                                               |
+| `aurora-scope-feed.py` | optional, into `aurora`         | ownership; a Rust reader fits the player                                                                       |
+| music launchers        | no                              | each is `exec "$PY" "$LIB/payload.py" "$@"`; a Rust multicall would reimplement argument passing, not the work |
+
+If the goal is a *new* reusable tool, the honest shortlist is `nix-seed-fods` (useful to anyone
+behind a sandboxed proxy) and `nix-apps` (per-app GC roots are a real gap in the Nix CLI). Both are
+medium projects; neither is needed for this host to be clean.
+
+## Phased plan
+
+1. **Fixed today:** lint driver + the two findings it exposed; `just check` passed.
+1. **Delete the dead copies** (no behavior change): `font_zoom.py`, `ksmctl.sh` + `ksm.nix` + its
+   import, `mimedump` + the `X` macro. ~960 lines, one commit. Gate: `just fmt`, `just lint`,
+   `just check` (the module set and mail config change).
+1. **Speed up `nix-apps`**: batch `status`/`seed`. Gate: same output on the current 73 roots and a
+   before/after timing.
+1. **Move `steam-rct32.sh`** next to the games module; update the Justfile path.
+1. **Extract the music launchers** into `music-ai-libs`; host passes option values. Gate:
+   `just music-selftest`, one launcher per interpreter family, `just check`.
+1. **Port `telegram-send`** into `telegram-notify`, keeping a host wrapper for the secret paths.
+   Gate: one message of every notification shape; `just check`.
+1. **Move the aurora feed** into `aurora`; gate: the instrument draws while the player plays.
+1. **Clean stale wiring docs**: `repo-stats` header, `check-all-syntax` YAML claim, the two missing
+   markdown allowlist paths, `tooling/treefmt.toml` claims about deadnix/statix/shellcheck.
+
+Steps 2–4 are local and safe. Steps 5–7 change ownership and need a working session on the target
+subsystem.
+
+## Open decisions
+
+- Delete `ksmctl` (never used) or keep the 60-line `run`/`status` subset as a manual tool?
+- `mimedump`: delete the broken 421-line Perl tool + the `X` macro, or package Perl and repair it?
+- Keep the disabled rollout pair, or retire the mechanism entirely?
+- Reconcile the three automounters? Needs a live USB insert to know the current behavior.
+- Delete the unused `kitty-glass-frost` fallback (201 lines + wrapper) or keep it?
