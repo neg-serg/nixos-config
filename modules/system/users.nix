@@ -57,7 +57,7 @@ with rec {
     opensshAuthorizedKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPKg+t07fFxKPqtDR3rRpvS6Tc9Rrh5yv7fC5GFrBtyK neg@trantor"
+        "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAHRFaO8yklE9dLV3A1LelQv1NDRaI55NTjeE9fT8isESfa6gi4hjWBCNAgFE/H946S7dqUci97FpvPC0hm2+uHAiAACijKOqdlK22HW7AqGB1FtVgsqI8BMPFrj7YxM7yWxhpOksl1pbm3iLGiqljwyxiJa+P6MrK6RH/ykE8+/KcXS9w== serg.zorg@gmail.com"
       ];
       description = "Authorized SSH public keys for the primary user.";
     };
