@@ -47,9 +47,9 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
 | `pkgs.neg.renoise-redux`                                                                             | `nixos-music`                          | the host passes the licensed `renoise-src` path input                                                                                                                      |
 | `pkgs.neg.rsmetrx`, `.tint`, `.genlc`, `.tgchat-rs`, `.telegram-notify`, `.sing-box-proxy`, `.lusty` | one repository per tool                | consumed as the repository's package output; no local recipe                                                                                                               |
 | `pkgs.hyprwhspr`, `pkgs.wallhaven`                                                                   | `vicinae-extensions`                   | the module keeps the package list and the extension symlinks                                                                                                               |
-| `pkgs.neg.music-ai-libs`                                                                             | `music-ai-libs`                        | the launchers and `_music_ai_env.sh` live in the module; the venv/model paths are its substitution values (see below)                                                      |
-| — (no package; `scripts/`)                                                                           | `music-stack`                          | the launchers, the timer and the `features.media.audio.musicTagging.*` options stay here; the host reads `scripts/music-refresh.sh` from the input                         |
-| `pkgs.music.midi-transcribe`                                                                         | `nixos-music`                          | the `midi-transcribe-gpu` wrapper stays here (`venv-denoise`; CPU on this host)                                                                                            |
+| `pkgs.neg.music-ai-libs`                                                                             | `music-ai-libs`                        | the payloads and the launchers (`launchers/`, `launchers.nix`) live there; the host passes interpreter, venv/model and payload values (see below)                          |
+| — (no package; `scripts/`)                                                                           | `music-stack`                          | the timer and the `features.media.audio.musicTagging.*` options stay here; the host reads `scripts/music-refresh.sh` from the input                                        |
+| `pkgs.music.midi-transcribe`                                                                         | `nixos-music`                          | the host passes its payload path to the launcher in `music-ai-libs` (`venv-denoise`; CPU on this host)                                                                     |
 
 ## Hard constraints
 
@@ -80,12 +80,13 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
 
 - The payload libraries (`music_embed`, `music_tags`, `music_mtg`, `music_describe`, `moss_music`,
   `music_analysis`, `music_mt3`, `music_rave`, `music_rave_vc`, `music_roformer`, `music_stems`,
-  `music_transcribe`, `speech_clone`) live in `music-ai-libs` with their stdlib suite. The launchers
-  live in `modules/user/nix-maid/cli/local-bin/bin`: `audio-analysis`, `audio-beats`, `demucs`,
+  `music_transcribe`, `speech_clone`) and the launchers (`audio-analysis`, `audio-beats`, `demucs`,
   `groovae`, `midi-transcribe-gpu`, `moss-music`, `music-describe`, `music-embed`, `music-mtg-tags`,
-  `music-tags`, `pitch-f0`, `rave`, `rave-vc`, `seed-vc`, `stems`, `triposr`, `tts-clone` and
-  `whisperx` run the packaged payloads or a pip venv under `/zero/ai/music-ai`;
-  `modules/user/nix-maid/cli/local-bin.nix` renders `@MUSIC_AI_LIB@` from `pkgs.neg.music-ai-libs`.
+  `music-tags`, `pitch-f0`, `rave`, `rave-vc`, `seed-vc`, `stems`, `triposr`, `tts-clone`,
+  `whisperx`, and the shared `_music_ai_env.sh`) live in `music-ai-libs`. `launchers.nix` renders
+  the scripts; the host passes `musicAiBase` (`/zero/ai/music-ai`), the interpreter, the venv/model
+  paths and `pkgs.neg.music-ai-libs` from `local-bin.nix`, then links the package names into
+  `~/.local/bin`.
 - `basic-pitch`, `song2midi`, `transcribe-high` and `rembg` were removed on 2026-12-03: their pip
   venvs held only the virtualenv shims (and `rembg` had lost `click`). `rave` and `rave-vc` came
   back on 2026-12-04 after `venv-rave311` was rebuilt, `groovae` gained a launcher then, and

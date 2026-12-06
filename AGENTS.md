@@ -106,8 +106,9 @@ Project Structure
 - `modules/` — system modules by domain; feature flags in `modules/features/<domain>.nix`.
 - `hosts/trantor/` — host glue: `hardware.nix`, `networking.nix`, `services/`, the
   notify/telegram units and `unbound-hosts.nix`.
-- `overlays/` — the host package set (domain overlays and `default.nix`); the `~/.local/bin`
-  launchers live under `modules/user/nix-maid/cli/local-bin/`.
+- `overlays/` — the host package set (domain overlays and `default.nix`); the remaining
+  `~/.local/bin` launchers live under `modules/user/nix-maid/cli/local-bin/`, and the music-AI
+  launchers come from `music-ai-libs`.
 - `lib/` — shared helpers (`opts.nix`,
   `neg-helpers.nix`, `systemd-user.nix`, ...); `secrets/` — SOPS; `files/` — config files.
 - `scripts/dev/` — utility scripts; `.agent/workflows/` — step-by-step procedures (no overviews

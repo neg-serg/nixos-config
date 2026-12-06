@@ -38,11 +38,11 @@
     telegram-notify = { url = "github:neg-serg/telegram-notify"; inputs.nixpkgs.follows = "nixpkgs"; };
     sing-box-proxy = { url = "github:neg-serg/sing-box-proxy"; inputs.nixpkgs.follows = "nixpkgs"; };
 
-    # music-ai-libs — the Python payloads behind the music-AI launchers
-    # (embeddings, CLAP tagging, MTG heads, audio-flamingo-next, MOSS). The
-    # launchers, the venv paths, the model directories and the rendered
-    # `_music_ai_env.sh` stay here; the repository owns `lib/` and its stdlib
-    # suite, and the host only points `@MUSIC_AI_LIB@` at the package.
+    # music-ai-libs — the Python payloads and the shell launchers behind the
+    # music-AI tools (embeddings, CLAP tagging, MTG heads, audio-flamingo-next,
+    # MOSS). The repository owns `lib/`, `launchers/` and its stdlib suite; the
+    # host passes the interpreter, venv/model paths and payload path as the
+    # `launchers.nix` arguments.
     music-ai-libs = {
       url = "github:neg-serg/music-ai-libs";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -3,6 +3,7 @@
   config,
   pkgs,
   neg,
+  inputs,
   ...
 }:
 {
@@ -16,50 +17,55 @@
         # not scripts, so they live under files/ and are rendered verbatim.
         filesDir = config.lib.neg.path "files/menu-search";
 
-        # Substitution table for the local-bin scripts. The runtime library dirs
-        # used to be literal /nix/store paths copied into twenty scripts: the
-        # copies went stale on the next nixpkgs bump and fell out of the system
-        # closure (the gcc one had no gc root left at all), so a
-        # `nix-collect-garbage -d` silently broke every script. Keeping them here
-        # means one source of truth, plus a string context that pins the store
-        # paths to whatever consumes the rendered file.
-        substs = {
-          "@GCC_LIB_DIR@" = "${pkgs.gcc.cc.lib}/lib"; # libstdc++/libgomp for the torch wheels
-          "@ZLIB_LIB_DIR@" = "${pkgs.zlib}/lib"; # libz
-          "@ZSTD_LIB_DIR@" = "${pkgs.zstd.out}/lib"; # libzstd (torch >= 2.13 links it)
-          # The music-AI venv tree lives outside the repo; the scripts used to
-          # spell the path out 19 times. Rendered output is unchanged (the
-          # substitution is the same string), so this only moves the one place
-          # that has to know where the tree sits.
-          "@MUSIC_AI_BASE@" = "/zero/ai/music-ai";
-          # Music tagging/embedding wrappers (music-embed, music-tags,
-          # audio-analysis): a nix python is the interpreter, the venv
-          # contributes site-packages over PYTHONPATH, and the payloads come
-          # from github:neg-serg/music-ai-libs (`pkgs.neg.music-ai-libs`) —
-          # a store path in the system closure, so nix-collect-garbage cannot
-          # break these tools the way it broke the venvs' own bin/python
-          # symlinks (2026-10-10, see music-stack scripts/fix-music-venvs.sh).
-          "@MUSIC_AI_PY@" = "${pkgs.python312}/bin/python3.12";
-          # The packaged midi-transcribe payload; the GPU wrapper runs it with the
-          # ROCm torch interpreter and the payload picks the device from torch.
-          "@MIDI_TRANSCRIBE_PAYLOAD@" = "${pkgs.music.midi-transcribe-payload}/lib/midi-transcribe";
-          "@MUSIC_AI_LIB@" = "${pkgs.neg.music-ai-libs}/lib";
-          "@MUSIC_AI_HF_HOME@" = config.features.media.audio.musicTagging.hfHome;
-          # Trained MTG tagger (music-mtg-tags): its own venv, because
-          # venv-analysis carries a plain essentia without the
-          # TensorflowPredict* classes, plus the pinned model directory.
-          "@MUSIC_MTG_VENV@" = config.features.media.audio.musicTagging.mtgVenv;
-          "@MUSIC_MTG_MODELS@" = config.features.media.audio.musicTagging.mtgModels;
-          # Music Flamingo 8B audio LLM behind music-describe: model id (or a
-          # local directory) and the device the wrapper defaults to.
-          "@MUSIC_DESCRIBE_MODEL@" = config.features.media.audio.musicTagging.describeModel;
-          "@MUSIC_DESCRIBE_DEVICE@" = config.features.media.audio.musicTagging.describeDevice;
-          "@MUSIC_DESCRIBE_ENGINE@" = config.features.media.audio.musicTagging.describeEngine;
-          "@MUSIC_AFNEXT_MODEL@" = config.features.media.audio.musicTagging.describeGpuModel;
+        # The music-AI launchers are a package in github:neg-serg/music-ai-libs:
+        # the repository owns the scripts and their interpreter/venv preamble,
+        # while the values below stay host options. The package renders the
+        # scripts at build time; here they are only linked into ~/.local/bin.
+        musicLaunchers = pkgs.callPackage (inputs.music-ai-libs + "/launchers.nix") {
+          musicAiLibs = pkgs.neg.music-ai-libs;
+          python = pkgs.python312;
+          midiTranscribePayload = pkgs.music.midi-transcribe-payload;
+          gccLibDir = "${pkgs.gcc.cc.lib}/lib"; # libstdc++/libgomp for the torch wheels
+          zlibLibDir = "${pkgs.zlib}/lib"; # libz
+          zstdLibDir = "${pkgs.zstd.out}/lib"; # libzstd (torch >= 2.13 links it)
+          musicAiBase = "/zero/ai/music-ai";
+          hfHome = config.features.media.audio.musicTagging.hfHome;
+          mtgVenv = config.features.media.audio.musicTagging.mtgVenv;
+          mtgModels = config.features.media.audio.musicTagging.mtgModels;
+          describeModel = config.features.media.audio.musicTagging.describeModel;
+          describeDevice = config.features.media.audio.musicTagging.describeDevice;
+          describeEngine = config.features.media.audio.musicTagging.describeEngine;
+          describeGpuModel = config.features.media.audio.musicTagging.describeGpuModel;
         };
-        subst = lib.replaceStrings (builtins.attrNames substs) (builtins.attrValues substs);
 
-        # 1. Scripts from ./local-bin/bin
+        # The user-facing names the package installs. `_music_ai_env.sh` stays
+        # in the package: each launcher sources it by its rendered store path,
+        # so it needs no entry of its own in ~/.local/bin.
+        musicNames = [
+          "audio-analysis"
+          "audio-beats"
+          "demucs"
+          "groovae"
+          "midi-transcribe-gpu"
+          "moss-music"
+          "music-describe"
+          "music-embed"
+          "music-mtg-tags"
+          "music-tags"
+          "pitch-f0"
+          "rave"
+          "rave-vc"
+          "seed-vc"
+          "stems"
+          "triposr"
+          "tts-clone"
+          "whisperx"
+        ];
+        musicEntries = neg.mkDirEntries ".local/bin" musicNames (name: {
+          source = "${musicLaunchers}/bin/${name}";
+        });
+
+        # 1. Scripts still kept in this tree (the nix wrapper, the neru menu).
         # We filter for regular files.
         binFiles =
           if builtins.pathExists binDir then
@@ -72,13 +78,14 @@
         # discards those auto entries; their values are never forced).
         autoEntries = neg.mkDirEntries ".local/bin" (builtins.attrNames binFiles) (name: {
           executable = true;
-          text = subst (builtins.readFile (binDir + "/${name}"));
+          text = builtins.readFile (binDir + "/${name}");
         });
 
         # 2. Special cases (Substitutions)
 
       in
       autoEntries
+      // musicEntries
       // {
         # The standalone package pins its Python interpreter; no source copy or
         # PYTHONPATH substitution is needed in this module.
