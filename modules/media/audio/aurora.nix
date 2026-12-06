@@ -39,8 +39,8 @@ let
   # The live instrument's producer. The `spectroscope` plugin draws whatever
   # `$XDG_RUNTIME_DIR/aurora-scope` carries — a text pipe of decimal samples — and nothing else on
   # this machine writes it, which is why the plugin used to stand there dead. `pw-record` captures
-  # the monitor of the sink MPD is pinned to (`game-stereo`, modules/servers/mpd), the script turns
-  # f32 frames into that text. The rate is spelled twice on purpose: the samples are produced at
+  # the monitor of the sink MPD is pinned to (`game-stereo`, modules/servers/mpd), the feed binary
+  # turns f32 frames into that text. The rate is spelled twice on purpose: the samples are produced at
   # this rate, while the player's own fallback would be MPD's `audio:` line, which describes the
   # stream the daemon decodes rather than the monitor this captures.
   scopeRate = 48000;
@@ -52,7 +52,7 @@ let
     [ -p "$fifo" ] || { rm -f "$fifo"; mkfifo -m 0600 "$fifo"; }
     exec ${lib.getExe' pkgs.pipewire "pw-record"} --target game-stereo \
       --rate ${toString scopeRate} --channels 1 --format f32 - \
-      | exec ${lib.getExe pkgs.python3} ${config.lib.neg.path "files/media/aurora-scope-feed.py"} "$fifo"
+      | exec ${lib.getExe' pkgs.neg.aurora "aurora-scope-feed"} "$fifo"
   '';
   aurora-focus = pkgs.writeShellScriptBin "aurora-focus" ''
     set -eu
