@@ -1,13 +1,7 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
-  inputs,
-  self,
-  mkOkCheck,
   mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # ── nix-maid app directory guard ───────────────────────────────────
 # modules/user/nix-maid/apps/default.nix imports sibling directories via

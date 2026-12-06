@@ -24,7 +24,7 @@ let
       self
       ;
   };
-  checkLib = import ./lib.nix { inherit pkgs nixpkgs mkSpecialArgs; };
+  checkLib = import ./lib.nix { inherit pkgs mkSpecialArgs; };
 
   isCheck =
     name: type:

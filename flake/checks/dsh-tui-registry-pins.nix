@@ -1,13 +1,8 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
-  inputs,
   self,
-  mkOkCheck,
   mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # ── dsh-TUI registry pins ──────────────────────────────────────────
 # SEC-002: the host patches the external caretaker's three `latest` lookups

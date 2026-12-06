@@ -6,12 +6,9 @@
 # the real hosts use.
 {
   pkgs,
-  nixpkgs,
   mkSpecialArgs,
 }:
 let
-  inherit (nixpkgs) lib;
-
   # Module arguments for the evalModules-based checks, built by the same
   # function the real hosts use (flake/nixos.nix mkSpecialArgs). The previous
   # hand-kept copy had drifted: no `opts` and a raw `self` as `filteredSource`.
@@ -54,35 +51,11 @@ let
         touch $out
       '';
 
-  # Both read-only text guards scan the same immutable snapshot. Keeping real
-  # directories (rather than symlinks that find would skip) preserves scanning
-  # without copying these trees into each check's TMPDIR.
-  textCheckSource =
-    let
-      rootPrefix = (toString ../../.) + "/";
-    in
-    builtins.path {
-      name = "neg-text-check-source";
-      path = ../../.;
-      filter =
-        path: _type:
-        let
-          relative = lib.removePrefix rootPrefix (toString path);
-        in
-        lib.any (dir: relative == dir || lib.hasPrefix (dir + "/") relative) [
-          "modules"
-          "hosts"
-          "overlays"
-          "lib"
-        ];
-    };
-
 in
 {
   inherit
     mkStubArgs
     mkOkCheck
     mkScriptCheck
-    textCheckSource
     ;
 }

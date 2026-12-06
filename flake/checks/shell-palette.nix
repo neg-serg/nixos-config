@@ -1,13 +1,7 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
-  inputs,
-  self,
-  mkOkCheck,
   mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # The shell palette gate feeds the dircolors file to the real parsers as well
 # as comparing the two colour tables. A line they reject — a bare `bashrc` or

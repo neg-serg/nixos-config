@@ -1,13 +1,7 @@
 {
-  pkgs,
-  lib,
   nixpkgs,
-  inputs,
-  self,
   mkOkCheck,
-  mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # ── disabledModules guard ─────────────────────────────────────────
 # nixpkgs matches an entry against module keys as a string and silently

@@ -1,13 +1,8 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
   inputs,
-  self,
-  mkOkCheck,
   mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # ── switch patch guard ─────────────────────────────────────────────
 # The patched switch binary and this guard now ship from

@@ -1,13 +1,6 @@
 {
-  pkgs,
-  lib,
-  nixpkgs,
-  inputs,
-  self,
   mkOkCheck,
-  mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # ── neg-helpers by-name resolver guard ─────────────────────────────
 # neg.tree / neg.find back the "address a file by name" convention, and

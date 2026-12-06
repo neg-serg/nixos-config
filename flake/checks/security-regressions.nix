@@ -1,13 +1,7 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
-  inputs,
-  self,
-  mkOkCheck,
   mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # ── security regression gates ─────────────────────────────────────
 # The static half: firewall scope and the argv/queue contracts of the

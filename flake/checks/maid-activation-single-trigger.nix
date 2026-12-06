@@ -1,13 +1,7 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
-  inputs,
   self,
-  mkOkCheck,
-  mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # A changed all-maid has one switch trigger. The upstream system unit remains
 # enabled for boot, while the user unit keeps its normal restart triggers.

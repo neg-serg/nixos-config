@@ -1,13 +1,6 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
-  inputs,
-  self,
-  mkOkCheck,
-  mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # Execute the shared retry helper against a fake hyprctl, including a
 # success-after-retry case and a timeout, and pin all three callers to it.

@@ -1,13 +1,8 @@
 {
-  pkgs,
   lib,
-  nixpkgs,
-  inputs,
-  self,
   mkOkCheck,
-  mkScriptCheck,
   mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # ── feature flag guard ─────────────────────────────────────────────
 # `lib.neg.enabled "<path>"` reads features.<path>.enable; a path no module

@@ -1,13 +1,6 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
-  inputs,
-  self,
-  mkOkCheck,
-  mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # lib/package-checks.nix gates alias generation on package availability; a
 # renamed package silently drops the alias (btm -> bottom was exactly that).

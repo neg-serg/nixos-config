@@ -1,13 +1,8 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
-  inputs,
   self,
-  mkOkCheck,
   mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 let
   gameGuard =

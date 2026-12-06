@@ -1,13 +1,7 @@
 {
   pkgs,
-  lib,
-  nixpkgs,
-  inputs,
-  self,
-  mkOkCheck,
   mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # A failed disable write must still be followed by a re-enable. This is the
 # ENODEV path taken when the xHCI controller dies while the GLM adapter is

@@ -1,13 +1,6 @@
 {
-  pkgs,
-  lib,
-  nixpkgs,
-  inputs,
-  self,
-  mkOkCheck,
   mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # ── nix wrapper guard ──────────────────────────────────────────────
 # modules/user/nix-maid/cli/local-bin/bin/nix is the ~/.local/bin shim that keeps `nix …` usable

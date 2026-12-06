@@ -1,13 +1,8 @@
 {
-  pkgs,
   lib,
-  nixpkgs,
-  inputs,
   self,
-  mkOkCheck,
   mkScriptCheck,
-  mkStubArgs,
-  textCheckSource,
+  ...
 }:
 # Neovim must not fall back to ./nvim.log when the state log is inaccessible.
 # Use the configured log destination and a read-only state file to reproduce
