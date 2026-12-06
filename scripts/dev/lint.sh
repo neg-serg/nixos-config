@@ -217,8 +217,15 @@ declare -A GATE_PATHS=(
 )
 
 gate_changed() {
-  # Unquoted on purpose: the pattern string is a list of pathspecs.
-  git diff HEAD --name-only -- ${GATE_PATHS[$1]} | head -1 | grep -q .
+  # The pattern string is a space-separated list of pathspecs, split into an
+  # array on purpose. Expanding it unquoted made the shell glob it against the
+  # repository root: `*.nix` became the two pathspecs `flake.nix init.nix`, so
+  # every nix file below the root stopped counting as a change and the nix gate
+  # skipped on exactly the commits that touched a module or a check (found
+  # 2026-12-06 on a commit that only edited flake/checks/*.nix).
+  local -a specs
+  read -r -a specs <<< "${GATE_PATHS[$1]}"
+  git diff HEAD --name-only -- "${specs[@]}" | head -1 | grep -q .
 }
 
 # ── runner ───────────────────────────────────────────────────────────────────
