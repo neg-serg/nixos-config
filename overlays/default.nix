@@ -106,6 +106,10 @@ slimChunks
         # github:neg-serg/nightjob; the wrapper PATH is the repository's, so the
         # session's hyprctl/llmctl stay behind it.
         nightjob = final.callPackage (inputs.nightjob + "/package.nix") { }; # nightjob: overnight GPU jobs with a VRAM budget and a report
+        # Local GUI agent loop (plan, act, verify) over the llama-swap fleet,
+        # owned by github:neg-serg/webstep; the wrapper PATH carries the
+        # interpreter and wl-copy, so CUL and hyprctl stay with the session.
+        webstep = final.callPackage (inputs.webstep + "/package.nix") { }; # webstep: GUI agent loop driving one window
         # The player and its catalogue CLI are the aurora repository's own recipe
         # (`nix/package.nix`), built against this package set — the same
         # `callPackage` line as llm-proxy above.

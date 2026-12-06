@@ -1668,6 +1668,7 @@
         "tint": "tint",
         "vicinae-extensions": "vicinae-extensions",
         "waylandar": "waylandar",
+        "webstep": "webstep",
         "wl": "wl"
       }
     },
@@ -2222,6 +2223,26 @@
         "owner": "samjoshuadud",
         "repo": "waylandar",
         "rev": "b46d5c348f846ca489071f2d271312ea35c019b4",
+        "type": "github"
+      }
+    },
+    "webstep": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796573378,
+        "narHash": "sha256-kD9Y3IQnq+MIZN074IgzJQTXet0dANp14ldr4PTPbDc=",
+        "owner": "neg-serg",
+        "repo": "webstep",
+        "rev": "289bb45900148118196ea4ac69bbe2f9e3087396",
+        "type": "github"
+      },
+      "original": {
+        "owner": "neg-serg",
+        "repo": "webstep",
         "type": "github"
       }
     },

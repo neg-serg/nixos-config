@@ -144,6 +144,7 @@ inputs=(
   tgchat-rs
   tint
   vicinae-extensions
+  webstep
   wl
 )
 # Opt-in: the bump is cheap, the switch after it is not.

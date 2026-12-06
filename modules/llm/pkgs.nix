@@ -28,5 +28,6 @@ in
       attr = "stable-diffusion-cpp";
     }) # T2I via Vulkan (RADV), built on demand; models in /zero/ai/image
     llmctl # local llama-swap control: status, model switching, chem/lean benches
+    pkgs.neg.webstep # GUI agent loop driving one window through the fleet (github:neg-serg/webstep)
   ];
 }

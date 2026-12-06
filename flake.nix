@@ -119,6 +119,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # webstep — the local GUI agent loop (plan, act, verify) that drives one
+    # window through computer-use-linux. The loop, its safety gates and the CLI
+    # moved with it; the host keeps the models it calls (`modules/llm/gui.nix`)
+    # and installs `pkgs.neg.webstep`.
+    webstep = {
+      url = "github:neg-serg/webstep";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # nix-optimized — the evaluation-speedup work for the Nix this host runs:
     # the patched upstream build and the PGO build of Determinate Nix. The
     # packages were developed in packages/ and moved to their own repository so
