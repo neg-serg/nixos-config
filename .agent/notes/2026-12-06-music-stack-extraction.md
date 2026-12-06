@@ -78,9 +78,12 @@ of the PipeWire/MPD/aurora/hardware plumbing. Those are host integration, not st
 
 ## Gaps to fix later
 
-1. **The `venv-analysis` / `venv-mtg` / `venv-moss` environments are still documented by the scripts
-   only.** The `envs/<tool>/{env.conf,requirements.txt,setup.sh,smoke.sh}` convention covers the
-   five older environments; folding the three newer ones in is a cleanup in the new repository.
+1. ~~The `venv-analysis` / `venv-mtg` / `venv-moss` environments are still documented by the scripts
+   only.~~ Closed the same day (`8b9088c`): each has an `envs/<tool>/` entry with `env.conf`, the
+   measured requirements dump, a smoke test and a README; `./status.sh` now reports seven
+   environments and passes for all of them. There is no `setup.sh` for these three on purpose —
+   their runtime comes from a non-PyPI source and the same pass fetches the weights, so the script
+   in `scripts/` is the only recipe.
 1. **The `music` lint gate still builds `.#music-index-tools` and `.#music-ai-libs` on every commit.**
    Both are inputs and the build is a store hit in practice, so it stays for now.
 1. **`docs/` is local-only and gitignored here**, so the old `docs/howto/local-music-ai.md`
