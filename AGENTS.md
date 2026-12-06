@@ -145,6 +145,11 @@ General guidance
 - Document behavior where it lives: module header comments, `mkOption` descriptions, and comments
   next to non-obvious code (the why, invariants, gotchas) in English. `.agent/workflows/` holds
   procedures only; fold single-module knowledge into the code.
+- Keep comments short: a header is at most ~4 lines, a block at most ~6, and a comment that restates
+  the next line is deleted. No narrative history, no benchmark or model tables, no design essays —
+  keep the invariant, the exact command, the upstream reference and the number a decision depends
+  on. A stale comment (a path, a recipe, a count that no longer exists) is worse than none: check
+  it with `rg` before keeping it.
 - Before committing: `just fmt`, `just lint`, `just check`; never commit unformatted or failing
   changes (which gate applies to which change is in "Committing"). The `commit-msg` hook enforces
   an ASCII subject with a `[scope] ` prefix.
