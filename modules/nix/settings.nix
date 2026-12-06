@@ -223,7 +223,7 @@ in
   #   - Sandboxed *builds* still get no network at all: they run in a private
   #     network namespace, and nixpkgs' `impureEnvVars` are filled from this
   #     daemon environment, not the caller's. Blocked sources are seeded
-  #     client-side by `scripts/dev/nix-seed-fods.sh` (`just seed`).
+  #     client-side by `tooling/scripts/nix-seed-fods.sh` (`just seed`).
   #   - If `sing-box-proxy` (user service, started at login) is down, daemon
   #     fetches fail instead of falling back to a direct connection that cannot
   #     work anyway. `no_proxy` keeps loopback and the LAN direct.

@@ -11,14 +11,14 @@ Communication language (hard rule)
   in doubt: Russian for chat, English for docs.
 - Code comments (Nix, Lua, Bash, Rust, ...) and commit messages are English only: an English
   imperative subject and an English body.
-- `just lint` runs the `markdown-language` gate (`scripts/dev/devchecks/`) over git-visible `*.md`
+- `just lint` runs the `markdown-language` gate (`tooling/checks/devchecks/`) over git-visible `*.md`
   and rejects CJK and Cyrillic; three glyph-example files are allowlisted. Keep docs English.
 
 Scope
 
 - Applies to the entire `/etc/nixos` tree. Prefer the existing structure (`modules/`, `hosts/`,
   `modules/user/nix-maid/`) and the surrounding style.
-- Nested `AGENTS.md` files exist under `modules/`, `overlays/`, `scripts/`, `secrets/`,
+- Nested `AGENTS.md` files exist under `modules/`, `overlays/`, `secrets/`,
   `secrets/home/`, `hosts/`. Read the nearest one before touching that subtree; nested rules win
   where they conflict with this file.
 
@@ -111,8 +111,9 @@ Project Structure
   launchers come from `music-stack/libs`.
 - `lib/` — shared helpers (`opts.nix`,
   `neg-helpers.nix`, `systemd-user.nix`, ...); `secrets/` — SOPS; `files/` — config files.
-- `scripts/dev/` — utility scripts; `.agent/workflows/` — step-by-step procedures (no overviews
-  or generated maps); `.githooks/` — hooks (`just hooks-enable`, currently enabled).
+- `tooling/` — linters/formatters (`config/`), the repo gates and their tests (`checks/`), and the
+  build/eval/maintenance helpers (`scripts/`); `.agent/workflows/` — step-by-step procedures (no
+  overviews or generated maps); `.githooks/` — hooks (`just hooks-enable`, currently enabled).
 - `result`, `nix/` and `viz/` are gitignored build/local outputs — never commit them.
 - The pleamar shell is its own repo, consumed as a `git+file:` input on
   `~/src/nix/pleamar-config`: scene links are live, module/worker code needs a commit plus
@@ -208,7 +209,7 @@ Builds and substitution
   `cache.nixos.org`. `just check` and `just check-fast` still pass the option; it is one warning
   line, not a failure. Deploy targets substitute.
 - The same trust boundary means `--option sandbox false` is ignored for the login user:
-  `scripts/dev/nix-seed-fods.sh` (behind `just seed`) detects that and prints the `sudo env
+  `tooling/scripts/nix-seed-fods.sh` (behind `just seed`) detects that and prints the `sudo env
   http_proxy=... nix build --option sandbox false` line to run for a fixed-output derivation whose
   fetch only works on the host network.
 - `just check-source` and `just flag` pass `--option substitute false`; `just check`, `check-fast`
@@ -218,10 +219,10 @@ Builds and substitution
   `sd`/`just`), all compiled here after a nixpkgs bump. Use `just check-source` for the deliberate
   from-scratch proof and whenever the proxy is down (stalled lookups cost minutes).
 - Sandboxed builds have no network: prefetch blocked sources with `just seed`
-  (`scripts/dev/nix-seed-fods.sh`).
+  (`tooling/scripts/nix-seed-fods.sh`).
 - In a sandboxed agent session bare `nix` works through `modules/user/nix-maid/cli/local-bin/bin/nix` →
   `~/.local/bin/nix`, which keeps the fetcher cache writable; outside a sandbox it is a
-  passthrough. Guard: the `nix-wrapper` gate in `scripts/dev/devchecks/` (flake check
+  passthrough. Guard: the `nix-wrapper` gate in `tooling/checks/devchecks/` (flake check
   `nix-wrapper-guard`).
 
 Privileges

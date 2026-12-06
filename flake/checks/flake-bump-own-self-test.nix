@@ -13,5 +13,5 @@ mkScriptCheck "flake-bump-own-self-test"
     pkgs.jq
   ]
   ''
-    bash ${../../scripts/dev}/flake-bump-own.test.sh
+    bash ${../../tooling/scripts}/tests/flake-bump-own.test.sh
   ''

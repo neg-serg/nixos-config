@@ -4,7 +4,7 @@
 # whatever the terminal says it is, so `ls`, zsh completion and the syntax theme
 # drifted apart as soon as the palette changed. The same hex roles drive
 # files/shell/zsh-native-syntax/neg.ini, whose [file-extensions] table mirrors
-# this one — the `shell-palette` gate (scripts/dev/devchecks) compares the two.
+# this one — the `shell-palette` gate (tooling/checks/devchecks) compares the two.
 #
 # Palette source: https://github.com/neg-serg/neg.nvim (lua/neg/palette.lua).
 #   dirs ops3 · links dlim · plain text norm · dim files dbng · temp/backup dbng

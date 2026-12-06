@@ -3,7 +3,7 @@
 # fixture lock, fake nix and fake tier-B gate make every scenario hermetic.
 set -uo pipefail
 
-SOURCE_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+SOURCE_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 . "$SOURCE_DIR/lib.sh"
 
 TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/flake-bump-own-test.XXXXXX")
@@ -130,11 +130,11 @@ chmod +x "$TEST_TMP/fake-eval"
 new_repo() {
   local name=$1
   REPO="$TEST_TMP/$name"
-  mkdir -p "$REPO/scripts/dev" "$REPO/test-bin"
-  cp "$SOURCE_DIR/flake-bump-own.sh" "$SOURCE_DIR/lib.sh" "$REPO/scripts/dev/"
-  cp "$TEST_TMP/fake-eval" "$REPO/scripts/dev/nixos-eval-gate.sh"
+  mkdir -p "$REPO/tooling/scripts" "$REPO/test-bin"
+  cp "$SOURCE_DIR/flake-bump-own.sh" "$SOURCE_DIR/lib.sh" "$REPO/tooling/scripts/"
+  cp "$TEST_TMP/fake-eval" "$REPO/tooling/scripts/nixos-eval-gate.sh"
   cp "$TEST_TMP/fake-bin/nix" "$REPO/test-bin/nix"
-  chmod +x "$REPO/scripts/dev/flake-bump-own.sh" "$REPO/scripts/dev/nixos-eval-gate.sh"
+  chmod +x "$REPO/tooling/scripts/flake-bump-own.sh" "$REPO/tooling/scripts/nixos-eval-gate.sh"
   cat > "$REPO/flake.lock" << EOF
 {
   "nodes": {
@@ -151,7 +151,7 @@ EOF
   git -C "$REPO" config user.name Test
   git -C "$REPO" config user.email test@example.invalid
   git -C "$REPO" config core.hooksPath /dev/null
-  git -C "$REPO" add flake.lock scripts test-bin
+  git -C "$REPO" add flake.lock tooling test-bin
   git -C "$REPO" commit -q -m fixture
   INITIAL_HEAD=$(git -C "$REPO" rev-parse HEAD)
 }
@@ -169,7 +169,7 @@ run_bump() {
       FAKE_EVAL_FAIL_INPUT="${FAKE_EVAL_FAIL_INPUT:-}" \
       FAKE_BUILD_LOG="$REPO/build.log" \
       FAKE_BUILD_FAIL="${FAKE_BUILD_FAIL:-0}" \
-      bash "$REPO/scripts/dev/flake-bump-own.sh" "$@"
+      bash "$REPO/tooling/scripts/flake-bump-own.sh" "$@"
   ) > "$REPO/output.log" 2>&1
   RUN_STATUS=$?
 }

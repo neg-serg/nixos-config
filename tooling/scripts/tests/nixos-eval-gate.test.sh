@@ -3,9 +3,10 @@
 # one standard answer set share one live evaluation and one proof record.
 set -uo pipefail
 
-SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-# shellcheck source=lib.sh
-. "$SCRIPT_DIR/lib.sh"
+TESTS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SCRIPTS_DIR=$(dirname "$TESTS_DIR")
+# shellcheck source=../lib.sh
+. "$SCRIPTS_DIR/lib.sh"
 
 TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/eval-gate-cache.XXXXXXXX") || exit 1
 trap 'rm -rf "$TEST_TMP"' EXIT
@@ -13,12 +14,12 @@ REPO="$TEST_TMP/repo"
 CACHE="$TEST_TMP/cache"
 COUNT="$TEST_TMP/eval-count"
 ANSWER='{"drvPath":"/nix/store/test.drv","label":"test-label","name":"test-system","system":"x86_64-linux","toplevel":"/nix/store/test-system"}'
-mkdir -p "$REPO/scripts/dev/eval-gate" "$CACHE"
-cp "$SCRIPT_DIR/nixos-eval-gate.sh" "$REPO/scripts/dev/nixos-eval-gate.sh"
-# The entry sources scripts/dev/eval-gate/*.sh from its own directory, so the
+mkdir -p "$REPO/tooling/scripts/eval-gate" "$CACHE"
+cp "$SCRIPTS_DIR/nixos-eval-gate.sh" "$REPO/tooling/scripts/nixos-eval-gate.sh"
+# The entry sources tooling/scripts/eval-gate/*.sh from its own directory, so the
 # scratch repo needs the same layout; copying only the entry would fail on a
 # missing source with a misleading evaluation error.
-cp "$SCRIPT_DIR"/eval-gate/*.sh "$REPO/scripts/dev/eval-gate/"
+cp "$SCRIPTS_DIR"/eval-gate/*.sh "$REPO/tooling/scripts/eval-gate/"
 printf '{ }\n' > "$REPO/flake.nix"
 printf '%s\n' "$ANSWER" > "$TEST_TMP/answer.json"
 printf '0\n' > "$COUNT"
@@ -41,7 +42,7 @@ case " $* " in
   *) printf '/nix/store/test.drv\n' ;;
 esac
 EOF
-chmod +x "$TEST_TMP/nix" "$REPO/scripts/dev/nixos-eval-gate.sh"
+chmod +x "$TEST_TMP/nix" "$REPO/tooling/scripts/nixos-eval-gate.sh"
 git -C "$REPO" init -q
 git -C "$REPO" config user.name Test
 git -C "$REPO" config user.email test@example.invalid
@@ -53,7 +54,7 @@ export FAKE_ANSWER="$TEST_TMP/answer.json"
 export EVAL_GATE_CACHE_DIR="$CACHE"
 export EVAL_GATE_PARALLEL=off
 export NIX="$TEST_TMP/nix"
-GATE="$REPO/scripts/dev/nixos-eval-gate.sh"
+GATE="$REPO/tooling/scripts/nixos-eval-gate.sh"
 run_gate() {
   rc=0
   GATE_OUTPUT=$(bash "$GATE" "$@") || rc=$?

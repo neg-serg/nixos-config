@@ -18,6 +18,6 @@ mkScriptCheck "nix-wrapper" [ pkgs.python3 ] ''
   mkdir -p "$TMPDIR/repo/modules/user/nix-maid/cli/local-bin/bin"
   cp ${../../modules/user/nix-maid/cli/local-bin/bin/nix} \
     "$TMPDIR/repo/modules/user/nix-maid/cli/local-bin/bin/nix"
-  PYTHONPATH=${../../scripts/dev} PYTHONDONTWRITEBYTECODE=1 \
+  PYTHONPATH=${../../tooling/checks} PYTHONDONTWRITEBYTECODE=1 \
     python3 -m devchecks nix-wrapper --root "$TMPDIR/repo"
 ''

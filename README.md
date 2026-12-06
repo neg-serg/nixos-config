@@ -240,8 +240,7 @@ flowchart LR
 ├── 📂 overlays/                      # 🎁 Host package set: domain overlays, slimming, fixes
 ├── 📂 files/                         # 📝 Static config files (one directory per consumer)
 ├── 📂 lib/                           # 🧰 Shared helpers and their tests
-├── 📂 scripts/dev/                   # 🔧 Lint gates and dev utilities
-├── 📂 tooling/                       # 🛠️ Lint/format configs (treefmt, statix, selene, ruff)
+├── 📂 tooling/                       # 🛠️ Gates, checks, build helpers and tool configs
 └── 📂 secrets/                       # 🔑 SOPS-encrypted secrets
 ```
 
@@ -507,7 +506,7 @@ Rust launcher wrapper in `rust-pkgs/game/`:
 |----------|-------------|
 | 📖 [Workflows](.agent/workflows/) | Step-by-step change recipes |
 | 💬 [Package Annotations](modules/) | Inline comments |
-| 🔧 [CI Scripts](scripts/dev/) | Development tools |
+| 🔧 [Tooling](tooling/) | Gates, checks and the build helpers |
 
 ---
 

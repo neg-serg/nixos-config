@@ -14,8 +14,8 @@ just fmt     # Format code
 
 ## Knobs
 
-`just lint` is `scripts/dev/lint.sh`: the gates run concurrently and their output is replayed in a
-fixed order, so a green run still reads top-to-bottom. Five knobs, all environment variables:
+`just lint` is `tooling/scripts/lint.sh`: the gates run concurrently and their output is replayed in
+a fixed order, so a green run still reads top-to-bottom. Five knobs, all environment variables:
 
 - `LINT_JOBS` — gates in flight (default `nproc`);
 - `PMAP_JOBS` — files per gate for the checkers that fan out (default `LINT_JOBS/2`, clamped to
@@ -44,9 +44,9 @@ A failure is reported per gate and does not cancel the others; the summary names
 and the exit status is 1. To reproduce one gate in isolation or force a serial run:
 
 ```bash
-LINT_JOBS=1 bash scripts/dev/lint.sh                 # one gate at a time
-PYTHONPATH=scripts/dev python3 -m devchecks all-syntax   # a single gate
-PYTHONPATH=scripts/dev python3 -m devchecks --list       # the gate names
+LINT_JOBS=1 bash tooling/scripts/lint.sh                 # one gate at a time
+PYTHONPATH=tooling/checks python3 -m devchecks all-syntax   # a single gate
+PYTHONPATH=tooling/checks python3 -m devchecks --list       # the gate names
 ```
 
 ## Available Checks

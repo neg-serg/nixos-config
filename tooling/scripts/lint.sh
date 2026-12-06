@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The `just lint` suite: every repo gate, run concurrently; a failing gate does not cancel the
 # others and a missing tool is a skip, not a failure. A gate is a `devcheck <name>` call into
-# `scripts/dev/devchecks/` or an external linter; GATES is the ordered table, replayed in order.
+# `tooling/checks/devchecks/` or an external linter; GATES is the ordered table, replayed in order.
 # Knobs: LINT_JOBS, PMAP_JOBS, LINT_TIMING=1, LINT_COLOR=always|never (NO_COLOR wins).
 # Usage: lint.sh [--changed] [repo-root]
 set -euo pipefail
@@ -19,7 +19,7 @@ cd "$REPO_ROOT"
 # The `check-*` scripts are one stdlib-only package, callable as
 # `python3 -m devchecks <gate> --root <repo>`, so the same call works here and inside a
 # flake-check sandbox. PYTHONPATH is set per call: the other tools must not inherit it.
-PYTHONPATH_DEV="$REPO_ROOT/scripts/dev"
+PYTHONPATH_DEV="$REPO_ROOT/tooling/checks"
 
 devcheck() {
   local gate=$1
@@ -83,7 +83,7 @@ export PMAP_JOBS
 # failures are swallowed by the command that follows.
 
 gate_nix() {
-  statix check -c tooling/statix.toml -- . || return $?
+  statix check -c tooling/config/statix.toml -- . || return $?
   deadnix --fail . || return $?
   # Repo-wide Nix anti-patterns (with-pkgs forms, ExecStart file/dir mutations,
   # bare `with lib`, hand-rolled restart policies). Rule list:
@@ -95,7 +95,7 @@ gate_python() {
   # ruff first, then black: the explicit return keeps black's success from
   # masking a ruff failure. (The runner's `||` context disables `set -e`.)
   if git ls-files -- '*.py' > /dev/null 2>&1; then
-    ruff check "${ruff_colour[@]}" --config tooling/pyproject.toml -- . || return $?
+    ruff check "${ruff_colour[@]}" --config tooling/config/pyproject.toml -- . || return $?
     # Feed Black an explicit file list (one process, no per-directory discovery): same
     # checks, ~90 ms less tree walking here. Exclude kitty and the local nix/ dump.
     git ls-files --cached --others --exclude-standard -z -- '*.py' \
@@ -105,7 +105,7 @@ gate_python() {
         esac
         [ -f "$file" ] && printf '%s\0' "$file"
       done \
-      | xargs -0 -r black --check --line-length 79 --config tooling/pyproject.toml
+      | xargs -0 -r black --check --line-length 79 --config tooling/config/pyproject.toml
   fi
 }
 
@@ -124,7 +124,7 @@ gate_toml() {
 gate_lua() {
   # Lua (non-nvim; nvim is a vendored config)
   if command -v selene > /dev/null 2>&1; then
-    selene "${selene_colour[@]}" --config tooling/selene.toml files/gui files/mpv
+    selene "${selene_colour[@]}" --config tooling/config/selene.toml files/gui files/mpv
   else
     printf '%s\n' "${c_warn}selene not found — skipping Lua lint${c_reset}"
   fi
@@ -208,7 +208,7 @@ declare -A GATE_PATHS=(
   [markdown_language]='*.md'
   [all_syntax]='*.lua *.luau *.js *.json *.jsonc *.toml *.css *.sh *.bash'
   [annotations]='modules/*'
-  [devchecks]='scripts/dev/*.py'
+  [devchecks]='tooling/checks/*.py'
 )
 
 gate_changed() {

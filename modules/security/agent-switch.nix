@@ -133,10 +133,10 @@ let
       # deliberate — the gate's memo under ~/.cache is user-writable, so a
       # planted entry could name any store path as `expected` (~2-4 s).
       PATH="${pkgs.jq}/bin:$PATH"
-      if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
+      if [ -x "$repo/tooling/scripts/nixos-eval-gate.sh" ]; then
         json=$(setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \
           env HOME="${mainHome}" XDG_CACHE_HOME="${mainHome}/.cache" \
-          bash "$repo/scripts/dev/nixos-eval-gate.sh" --no-cache --drv --json)
+          bash "$repo/tooling/scripts/nixos-eval-gate.sh" --no-cache --drv --json)
         current=$(jq -r '.toplevel' <<<"$json")
       else
         current=$(setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \

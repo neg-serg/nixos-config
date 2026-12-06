@@ -18,6 +18,6 @@ mkScriptCheck "nix-maid-app-dirs" [ pkgs.python3 ] ''
   mkdir -p "$TMPDIR/repo/modules/user/nix-maid" "$TMPDIR/repo/lib"
   cp -r ${../../modules/user/nix-maid/apps} "$TMPDIR/repo/modules/user/nix-maid/apps"
   cp ${../../lib/neg-helpers.nix} "$TMPDIR/repo/lib/neg-helpers.nix"
-  PYTHONPATH=${../../scripts/dev} PYTHONDONTWRITEBYTECODE=1 \
+  PYTHONPATH=${../../tooling/checks} PYTHONDONTWRITEBYTECODE=1 \
     python3 -m devchecks nix-maid-app-dirs --root "$TMPDIR/repo"
 ''

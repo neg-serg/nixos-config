@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for the scripts/dev gates. Source it; never execute it.
+# Shared helpers for the tooling/scripts gates. Source it; never execute it.
 # Source after `set -uo pipefail`: the counters and $rc are globals by design.
 #
 # The per-file fan-out that used to live here as `pmap` moved into the Python

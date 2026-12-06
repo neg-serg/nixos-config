@@ -9,10 +9,10 @@ set tempdir := "/tmp"
 # Repository root for the repo-wide recipes. Every recipe run evaluates this
 # backtick, so it falls back to the invocation dir when not in a git repo.
 repo_root := `git rev-parse --show-toplevel 2>/dev/null || pwd`
-# Shared invocation of scripts/dev/nix-seed-fods.sh: called directly from the
+# Shared invocation of tooling/scripts/nix-seed-fods.sh: called directly from the
 # deploy recipes rather than through `just seed`, because a nested `just` needs a
 # writable runtime dir and dies in a sandboxed runner.
-seed_fods := "bash " + repo_root + "/scripts/dev/nix-seed-fods.sh"
+seed_fods := "bash " + repo_root + "/tooling/scripts/nix-seed-fods.sh"
 # The music-AI operations (venvs, models, GPU swap, index/tags refresh) live in
 # github:neg-serg/music-stack. The recipes below call the live checkout, so an
 # edit there applies immediately; the weekly timer reads
@@ -73,7 +73,7 @@ deploy host="trantor": pleamar-sync hooks-ensure
     set -euo pipefail
 
     # Build system closure with network tuning
-    bash "{{repo_root}}/scripts/dev/build-toplevel.sh" "{{repo_root}}" "{{ host }}"
+    bash "{{repo_root}}/tooling/scripts/build-toplevel.sh" "{{repo_root}}" "{{ host }}"
     out="$(readlink -f result)"
 
     # Activate through the same narrow polkit path as `just agent-switch`:
@@ -92,7 +92,7 @@ deploy-debug host="trantor": hooks-ensure
 
     # Use the same memoized evaluation and artifact assertion as the normal
     # deploy, but ask rom for its full logs and Nix's verbose output.
-    bash "{{repo_root}}/scripts/dev/build-toplevel.sh" "{{repo_root}}" "{{ host }}" --verbose
+    bash "{{repo_root}}/tooling/scripts/build-toplevel.sh" "{{repo_root}}" "{{ host }}" --verbose
     out="$(readlink -f result)"
 
     # Activate through the same narrow polkit path as `just agent-switch`:
@@ -170,7 +170,7 @@ switch-sudo host="trantor": hooks-ensure
 
     # Build as the user: the private input is fetched with this user's key and
     # ssh config, and substitution stays on like in every deploy target.
-    bash "{{repo_root}}/scripts/dev/build-toplevel.sh" "{{repo_root}}" "{{ host }}"
+    bash "{{repo_root}}/tooling/scripts/build-toplevel.sh" "{{repo_root}}" "{{ host }}"
     out="$(readlink -f result)"
 
     # Only the two steps below are root's: the profile directory is root-owned
@@ -338,7 +338,7 @@ check-eval:
 # checks them any more: the numbers are decorative, and the pre-commit gate that
 # compared them turned every moved file into a README edit.
 stats:
-    bash "{{repo_root}}/scripts/dev/repo-stats.sh" "{{repo_root}}"
+    bash "{{repo_root}}/tooling/scripts/repo-stats.sh" "{{repo_root}}"
 
 # Commit the pending tree with a message written by the local model
 # (`llmctl commit`): message and commit in one step, tracked changes only.
@@ -350,7 +350,7 @@ stats:
 commit *args:
     python3 "{{repo_root}}/modules/llm/llmctl.py" commit --repo "{{repo_root}}" {{args}}
 
-# Every repo gate in one pass. scripts/dev/lint.sh runs them concurrently and
+# Every repo gate in one pass. tooling/scripts/lint.sh runs them concurrently and
 # replays their output in a fixed table order, so the report reads
 # top-to-bottom like the serial suite while the work overlaps: LINT_JOBS gates
 # in flight (default nproc), PMAP_JOBS per-gate fan-out for the checkers that
@@ -359,7 +359,7 @@ commit *args:
 # `--changed` additionally skips gates whose covered file types did not change
 # vs HEAD (staged + unstaged); without it the suite checks the whole tree.
 lint *ARGS:
-    bash "{{repo_root}}/scripts/dev/lint.sh" {{ ARGS }}
+    bash "{{repo_root}}/tooling/scripts/lint.sh" {{ ARGS }}
 
 # Resolve repo paths by name (see lib/README.md → Which resolver, where):
 #   just paths keys files --any  what to write in Nix for files/…
@@ -420,7 +420,7 @@ music-selftest:
 
 # Check that all packages in environment.systemPackages have inline annotations
 lint-annotations:
-    PYTHONPATH="{{repo_root}}/scripts/dev" PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH="{{repo_root}}/tooling/checks" PYTHONDONTWRITEBYTECODE=1 \
       python3 -m devchecks annotations --root "{{repo_root}}"
 
 # Fail early when the dsh-app checkout is missing: the session-format
@@ -454,7 +454,7 @@ update:
 # weekly with --allow-skip.
 # Usage: just bump-own [--all] [--no-commit] [--allow-skip]
 bump-own *ARGS:
-    bash "{{repo_root}}/scripts/dev/flake-bump-own.sh" {{ARGS}}
+    bash "{{repo_root}}/tooling/scripts/flake-bump-own.sh" {{ARGS}}
 
 # Search a nix-cache-pin pin for binary-cache hits without touching the tree.
 # The CLI edits ./flake.nix of the flake it runs in, so run this from the repo
@@ -584,7 +584,7 @@ flag flag-path="features.cli.yazi.enable":
 # proof record each answer was stored with.
 # Two memoized eval tiers: label (fast) and toplevel drvPath (--drv)
 eval-gate *ARGS:
-    bash "{{repo_root}}/scripts/dev/nixos-eval-gate.sh" {{ARGS}}
+    bash "{{repo_root}}/tooling/scripts/nixos-eval-gate.sh" {{ARGS}}
 
 # Regenerate hosts/trantor/unbound-hosts.nix from the local entries plus pinned
 # malw-hosts.txt / malw-hosts-allow.txt snapshots in nixos-sources v1.
@@ -717,13 +717,13 @@ apps-update *names:
 
 # Build and flash the Wellum keymap onto both Ferris Sweep halves (RP2040)
 wellum:
-    bash "{{repo_root}}/scripts/dev/qmk-wellum.sh" flash
+    bash "{{repo_root}}/tooling/scripts/qmk-wellum.sh" flash
 
 # Build the Wellum keymap for the Ferris Sweep without flashing
 wellum-build:
-    bash "{{repo_root}}/scripts/dev/qmk-wellum.sh" build
+    bash "{{repo_root}}/tooling/scripts/qmk-wellum.sh" build
 
 # Build and flash the Wellum keymap onto an AVR Pro Micro/Elite-C Sweep
 wellum-avr:
-    WELLUM_CONVERT= bash "{{repo_root}}/scripts/dev/qmk-wellum.sh" flash
+    WELLUM_CONVERT= bash "{{repo_root}}/tooling/scripts/qmk-wellum.sh" flash
 

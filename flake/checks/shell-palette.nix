@@ -16,6 +16,6 @@ mkScriptCheck "shell-palette" [ pkgs.uutils-coreutils-noprefix pkgs.python3 ] ''
   cp -r ${../../files/shell/zsh-native-syntax} "$TMPDIR/repo/files/shell/zsh-native-syntax"
   DIRCOLORS_PARSERS="${pkgs.coreutils}/bin/dircolors:${pkgs.uutils-coreutils-noprefix}/bin/dircolors" \
     DIRCOLORS_PARSERS_REQUIRED=1 \
-    PYTHONPATH=${../../scripts/dev} PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=${../../tooling/checks} PYTHONDONTWRITEBYTECODE=1 \
     python3 -m devchecks shell-palette --root "$TMPDIR/repo"
 ''

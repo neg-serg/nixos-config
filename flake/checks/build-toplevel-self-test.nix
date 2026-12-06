@@ -4,5 +4,5 @@
   ...
 }:
 mkScriptCheck "build-toplevel-self-test" [ pkgs.jq ] ''
-  bash ${../../scripts/dev}/build-toplevel.test.sh
+  bash ${../../tooling/scripts}/tests/build-toplevel.test.sh
 ''

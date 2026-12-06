@@ -7,8 +7,8 @@
 -- disagree with the gates.
 
 local root = vim.g.project_dir or vim.fn.getcwd()
-local pyproject = root .. "/tooling/pyproject.toml"
-local selene = root .. "/tooling/selene.toml"
+local pyproject = root .. "/tooling/config/pyproject.toml"
+local selene = root .. "/tooling/config/selene.toml"
 
 local ok_lint, lint = pcall(require, "lint")
 if ok_lint then

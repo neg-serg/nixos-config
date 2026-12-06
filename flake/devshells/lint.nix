@@ -14,7 +14,7 @@
     pkgs.black # Python code formatter
     pkgs.ruff # Python linter
     pkgs.python3 # for YAML/TOML syntax checks and the devchecks gates
-    pkgs.python3Packages.pytest # test suite behind scripts/dev/devchecks
+    pkgs.python3Packages.pytest # test suite behind tooling/checks/devchecks
     pkgs.python3Packages.pyyaml # YAML syntax check
     # Lua
     pkgs.stylua # Lua formatter

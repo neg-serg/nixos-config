@@ -10,8 +10,8 @@ every gate stayed green.
 Every section discovers its files through `git ls-files` (dropping ones
 deleted in the working tree), warns and skips when its parser is not
 installed, and keeps going after a failure so one run reports every broken
-file. This is a port of `scripts/dev/check-all-syntax.sh`; the section list,
-the report lines and the exit status are unchanged.
+file. The section list, the report lines and the exit status are the ones the
+former shell gate had.
 """
 
 from __future__ import annotations

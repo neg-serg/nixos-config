@@ -37,7 +37,7 @@ options = [
   "--line-length",
   "79",
   "--config",
-  "tooling/pyproject.toml",
+  "tooling/config/pyproject.toml",
 ]
 includes = ["**/*.py"]
 
@@ -51,4 +51,4 @@ includes = ["**/*.md", "**/*.mdown", "**/*.markdown", "**/*.mdx"]
 [formatter.taplo]
 command = "taplo"
 options = ["fmt"]
-includes = ["*.toml", "tooling/*.toml"]
+includes = ["*.toml", "tooling/config/*.toml"]

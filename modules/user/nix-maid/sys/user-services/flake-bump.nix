@@ -1,6 +1,6 @@
 ##
 # Module: user/nix-maid/sys/user-services/flake-bump — run
-# scripts/dev/flake-bump-own.sh weekly: it bumps the flake inputs of neg's own
+# tooling/scripts/flake-bump-own.sh weekly: it bumps the flake inputs of neg's own
 # repositories, keeps only the bumps whose toplevel eval passes (aurora's
 # package must also build) and commits flake.lock locally, never pushes.
 ##
@@ -52,7 +52,7 @@ let
       pkgs.openssh # ssh for the aurora git+ssh fetch
     ];
     text = ''
-      exec "${cfg.repo}/scripts/dev/flake-bump-own.sh"${args}
+      exec "${cfg.repo}/tooling/scripts/flake-bump-own.sh"${args}
     '';
   };
 in

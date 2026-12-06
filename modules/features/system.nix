@@ -95,7 +95,7 @@
 
     # Weekly bump of the flake inputs that point at neg's own repositories. The
     # user timer (modules/user/nix-maid/sys/user-services/flake-bump.nix) runs
-    # scripts/dev/flake-bump-own.sh, which commits flake.lock without pushing;
+    # tooling/scripts/flake-bump-own.sh, which commits flake.lock without pushing;
     # rollout-watch reports that commit and stops because the lock is manual-only.
     # Activation needs `just switch-sudo`. Off by default: the timer turns "weekly"
     # into local commits with no human in the loop, so enabling it is a trust
@@ -148,9 +148,9 @@
     # The artifact gate: the CLI and the modules that compute its eval cache
     # keys. A change to either can make the gate accept what it used to refuse,
     # which is the point of verifying an artifact before the switch.
-    "scripts/dev/nixos-eval-gate.sh"
-    "scripts/dev/eval-gate/"
-    "scripts/dev/flake-bump-own.sh"
+    "tooling/scripts/nixos-eval-gate.sh"
+    "tooling/scripts/eval-gate/"
+    "tooling/scripts/flake-bump-own.sh"
     "Justfile"
     "flake.lock"
   ];

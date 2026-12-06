@@ -4,7 +4,7 @@ set -euo pipefail
 # Wellum keymap for the Ferris Sweep: install the keymap into a QMK firmware
 # checkout, compile it, and flash both halves.
 #
-# Usage: scripts/dev/qmk-wellum.sh [build|flash]   (default: flash)
+# Usage: tooling/scripts/qmk-wellum.sh [build|flash]   (default: flash)
 #
 # Environment:
 #   QMK_HOME            QMK firmware checkout (default: ~/src/qmk_firmware).

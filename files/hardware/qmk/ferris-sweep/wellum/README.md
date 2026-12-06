@@ -30,7 +30,7 @@ detection), producing `.build/ferris_sweep_wellum_rp2040_ce.uf2`. Overrides:
 - `just wellum-avr` (or `WELLUM_CONVERT=`) for an AVR Pro Micro/Elite-C build; add
   `WELLUM_BOOTLOADER=dfu` for an Elite-C.
 
-`just wellum-build` stops after compiling. Everything runs through `scripts/dev/qmk-wellum.sh`,
+`just wellum-build` stops after compiling. Everything runs through `tooling/scripts/qmk-wellum.sh`,
 which uses the pinned QMK devshell from this repo and `$QMK_HOME` (default `~/src/qmk_firmware`).
 Flashing prompts for each half's bootloader (BOOTSEL on RP2040, reset button or bootmagic on the Pro
 Micro) and waits for the device.

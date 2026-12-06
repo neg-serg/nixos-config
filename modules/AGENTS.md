@@ -25,7 +25,7 @@ Guidelines
   `wireplumber`). Your own `serviceConfig` key wins over the preset, so
   `presets = [ "restartOnFailure" ]; serviceConfig = { RestartSec = 3; }` keeps the shared policy
   and tunes only the delay. A raw `Restart = "on-failure"` inside `systemd.user.services` is
-  rejected by the `restart-preset` rule of the `guards` gate (`scripts/dev/devchecks/`; system-level
-  `systemd.services` are out of its scope).
+  rejected by the `restart-preset` rule of the `guards` gate (`tooling/checks/devchecks/`;
+  system-level `systemd.services` are out of its scope).
 - Prefer feature flags for host-specific tweaks; keep secrets out of modules (source from `secrets/`
   imports instead).

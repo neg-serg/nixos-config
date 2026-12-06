@@ -42,7 +42,7 @@ in
       cd "$repo_root"
       tmp_conf=$(mktemp)
       trap 'rm -f "$tmp_conf"' EXIT
-      cp ${../tooling/treefmt.toml} "$tmp_conf"
+      cp ${../tooling/config/treefmt.toml} "$tmp_conf"
       exec treefmt --config-file "$tmp_conf" --tree-root "$repo_root" "$@"
     '';
   };

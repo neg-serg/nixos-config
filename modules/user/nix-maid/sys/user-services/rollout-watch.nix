@@ -382,7 +382,7 @@ let
       PATH="${pkgs.jq}/bin:$PATH"
       # Use the memoized evaluation when available, but do not require it: the
       # security-regressions VM has a baseline checkout without
-      # scripts/dev/nixos-eval-gate.sh, where the plain flake build is the only
+      # tooling/scripts/nixos-eval-gate.sh, where the plain flake build is the only
       # correct path. do_build runs "$@" so quoting survives.
       do_build() {
         if ! "$@" > "$state/build.log" 2>&1; then
@@ -399,8 +399,8 @@ let
       # modules/user/nix-maid/sys/nix.nix normally pins it too; this flag keeps
       # the watcher correct before that config is installed and on a scratch
       # checkout.
-      if [ -x "$repo/scripts/dev/nixos-eval-gate.sh" ]; then
-        if ! json=$(bash "$repo/scripts/dev/nixos-eval-gate.sh" --drv --json 2> "$state/build.log") ||
+      if [ -x "$repo/tooling/scripts/nixos-eval-gate.sh" ]; then
+        if ! json=$(bash "$repo/tooling/scripts/nixos-eval-gate.sh" --drv --json 2> "$state/build.log") ||
           ! drv=$(jq -r '.drvPath' <<<"$json" 2>> "$state/build.log") ||
           ! expected=$(jq -r '.toplevel' <<<"$json" 2>> "$state/build.log"); then
           record failed-build
