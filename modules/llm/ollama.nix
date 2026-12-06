@@ -4,7 +4,6 @@
   ...
 }:
 let
-  cfg = config.services.ollama;
   enabled = config.lib.neg.enabled "llm";
 in
 {

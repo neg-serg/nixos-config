@@ -114,7 +114,7 @@ in
       # One row per slot, built from modules/llm/slots.nix: this host's tiers
       # run a local `cmd`, the remote ones add the ssh stop command and the
       # proxy endpoint. The per-slot data and rationale live in that file.
-      models = models;
+      inherit models;
     };
   };
 

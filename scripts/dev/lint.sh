@@ -83,10 +83,17 @@ fi
 export PMAP_JOBS
 
 # ── the gates ────────────────────────────────────────────────────────────────
+#
+# Every gate is invoked as `"gate_$name" || rc=$?` by the runner below. Bash
+# suspends `set -e` for the whole body of a function called in that context, so
+# a failing command inside a gate is only visible if it is the function's last
+# one. Multi-command gates must therefore return explicitly (`|| return $?`);
+# without it `statix`/`deadnix`/`ruff` failures were swallowed by the command
+# that followed them.
 
 gate_nix() {
-  statix check -c tooling/statix.toml -- .
-  deadnix --fail .
+  statix check -c tooling/statix.toml -- . || return $?
+  deadnix --fail . || return $?
   # Repo-wide Nix anti-patterns (with-pkgs forms, ExecStart file/dir mutations,
   # bare `with lib`). Rule list and env gates:
   #   bash scripts/dev/lint-guards.sh --list
@@ -94,10 +101,10 @@ gate_nix() {
 }
 
 gate_python() {
-  # ruff first, then black: under `set -e` a failing ruff aborts the gate, so
-  # black's success cannot mask it.
+  # ruff first, then black: the explicit return keeps black's success from
+  # masking a ruff failure. (The runner's `||` context disables `set -e`.)
   if git ls-files -- '*.py' > /dev/null 2>&1; then
-    ruff check "${ruff_colour[@]}" --config tooling/pyproject.toml -- .
+    ruff check "${ruff_colour[@]}" --config tooling/pyproject.toml -- . || return $?
     # Feed Black an explicit file list instead of letting it walk the tree
     # (one process, no per-directory discovery): keeps the same checks but
     # avoids ~90 ms of tree walking on this host. Exclude kitty and the local
