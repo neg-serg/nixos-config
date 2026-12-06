@@ -179,7 +179,11 @@ if [[ -z "$SKIP_DESCRIBE" && "$DESCRIBE_LIMIT" -gt 0 ]]; then
     # A parser fix heals the cache without paying for the model again: this
     # rewrites only the tag records whose stored answer the current parser
     # reads. It runs before the batch so the batch's skip keys see the update.
-    steps+=("reparse:$describe_tool --reparse --out $MF_TAGS")
+    # --drop-empty clears rows no parser can fill (the answer was prose): they
+    # only hide their track from every later pass. A dropped track gets one more
+    # description attempt, and an answer that is still unparsable is recorded in
+    # the skip sidecar instead of a fresh useless row (music-ai-libs 36d98e5).
+    steps+=("reparse:$describe_tool --reparse --drop-empty --out $MF_TAGS")
     steps+=("describe:$describe_tool --tags --quiet --dir $MUSIC_DIR --out $MF_TAGS --limit $DESCRIBE_LIMIT --exclude '$DESCRIBE_EXCLUDE'")
   else
     steps+=("describe:MISSING")

@@ -43,7 +43,9 @@ let
   # timer only embeds and never spends minutes per track on descriptions. A file
   # the stack cannot describe is recorded in ~/.cache/music-describe/tags.failed.jsonl
   # and skipped on later passes, so one bad track no longer fails the step and
-  # makes Restart=on-failure rerun the whole chain every RestartSec (2026-11-22);
+  # makes Restart=on-failure rerun the whole chain every RestartSec (2026-11-22).
+  # An answer the parser cannot turn into tags lands there too, so a prose answer
+  # cannot hide its track behind a cache row that will never be healed.
   # samples/ is excluded by the script — they are not tracks.
   describeArgs = lib.optionalString (
     autoIndex.describeLimit > 0
