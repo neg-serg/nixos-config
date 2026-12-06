@@ -15,7 +15,6 @@
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen?style=for-the-badge&logo=github)](https://github.com/neg-serg/nixos-config)
 [![NixOS](https://img.shields.io/badge/NixOS-26.11-5277C3?style=for-the-badge&logo=nixos&logoColor=white)](https://nixos.org)
 [![Hyprland](https://img.shields.io/badge/Hyprland-Dynamic_Tiling-00D9FF?style=for-the-badge&logo=wayland&logoColor=white)](https://hyprland.org)
-[![Commits](https://img.shields.io/badge/commits-5200+-FF6B35?style=for-the-badge&logo=git&logoColor=white)](https://github.com/neg-serg/nixos-config/commits)
 [![Stars](https://img.shields.io/github/stars/neg-serg/nixos-config?style=for-the-badge&logo=github)](https://github.com/neg-serg/nixos-config/stargazers)
 
 ---
@@ -26,7 +25,6 @@
 
 - [✨ Highlights](#-highlights)
 - [🚀 Quick Start](#-quick-start)
-- [📊 Project Statistics](#-project-statistics)
 - [🏗️ Architecture](#-architecture)
 - [🎯 Key Features](#-key-features)
 - [🗂️ Module Categories](#-module-categories)
@@ -50,9 +48,9 @@
 - 🚄 **Blazingly Fast Builds** - Optimized evaluation with module archiving
 - 🎮 **Gaming-First Design** - CPU isolation, low-latency optimizations, VRR support
 - 🔧 **Developer Paradise** - Multi-language support (Rust, C++, Python), AI tools
-- 🎨 **Beautiful Hyprland** - 18 workspaces, 8 scratchpads, custom pleamar shell
-- 📦 **148 Custom Packages** - Tailored tools for productivity and performance
-- 🧩 **Modular Architecture** - 25 domain modules with feature flags, 558 Nix files
+- 🎨 **Beautiful Hyprland** - semantic workspaces on hy3, scratchpads, custom pleamar shell
+- 📦 **On-Demand Packages** - stock tools exposed as flake attrs, built by a launcher on first use instead of sitting in the system closure
+- 🧩 **Modular Architecture** - domain modules with feature flags
 - 🔄 **Local Gates** - pre-commit hook (`just lint`) plus `nix flake check -L`; no CI service runs this repo
 
 ---
@@ -71,25 +69,6 @@ just switch-sudo trantor
 
 > [!NOTE]
 > Replace `trantor` with your hostname if you're setting up a different machine.
-
----
-
-## 📊 Project Statistics
-
-<div align="center">
-
-### 📈 By The Numbers
-
-| 📁 Category | 🔢 Count | 📊 Progress |
-|-------------|----------|-------------|
-| **Module Domains** | 26 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
-| **Nix Files** | 491 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
-| **Custom Packages** | 148 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
-| **Module Files** | 377 | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
-
-| **Total Commits** | 5200+ | ![](https://geps.dev/progress/100?dangerColor=800000&warningColor=ff9900&successColor=006600) |
-
-</div>
 
 ---
 
@@ -481,22 +460,19 @@ Quick-access overlays for common applications:
 
 ## 🛠️ Custom Packages
 
-**148 Custom Packages** exposed by the flake — selected highlights:
+The flake exports a flat package set (see [`flake/packages.nix`](flake/packages.nix)), and it
+mixes three different things:
 
-### 🎮 Game
-Rust launcher wrapper in `rust-pkgs/game/`:
-- `game-run` - CPU isolation wrapper with gamescope presets
-### 🎵 Media
-- `rustmission` - Transmission TUI
+- **On-demand roots** named after stock nixpkgs packages (`.#gh`, `.#yazi`, `.#wine`, …). No
+  recipe lives here: the attr exists so a module launcher can `nix build .#<attr>` on first use and
+  register a GC root, keeping that closure out of every system generation.
+- **Own packages** re-exported as `pkgs.neg.*`. Their recipes sit in the `neg-pkgs` input, not in
+  this tree; [`overlays/AGENTS.md`](overlays/AGENTS.md) plus the own inputs in
+  [`flake.nix`](flake.nix) are the authoritative list of those repositories.
+- **Compositions** assembled here: `speech-stack`, `fastfetch` (ZFS-enabled), `stable-diffusion-cpp`
+  (Vulkan), `hyprcapture` and `telegram-desktop-proxy`.
 
-### 💻 Productivity
-- `two_percent` - Optimized fuzzy finder (skim fork)
-- `duf` - Better `df` with plain style
-- `comma` - Nix `,command` wrapper
-- `pretty-printer` - CLI formatting utility
-
-> [!NOTE]
-> See [`flake/packages.nix`](flake/packages.nix) for the complete list.
+To add one, follow [`add-custom-package.md`](.agent/workflows/add-custom-package.md).
 
 ---
 
@@ -560,7 +536,7 @@ Special thanks to:
 
 ### 🌟 Star this repo if you find it useful!
 
-**Last Updated:** November 2026 • **Version:** 26.11 • **Commits:** 5200+
+**Last Updated:** November 2026 • **Version:** 26.11
 
 Made with ❤️ and ☕ by [neg-serg](https://github.com/neg-serg)
 

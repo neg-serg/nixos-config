@@ -179,7 +179,7 @@ gate_devchecks() {
 # Four gates left the suite: music (it built two pinned inputs on every commit; their own CI
 # covers it and `just music-selftest` stays manual), shell_palette (the `shell-palette` flake
 # check runs both dircolors parsers, which is the failure that bit), repo_stats (only compared
-# README counts; `just stats` still prints them) and osh_syntax (folded into all_syntax).
+# README counts, which the README no longer carries) and osh_syntax (folded into all_syntax).
 GATES=(
   nix
   python

@@ -334,12 +334,6 @@ check-fast:
 check-eval:
     nix flake check --no-build
 
-# Print the counts advertised by README's "Project Statistics" table. Nothing
-# checks them any more: the numbers are decorative, and the pre-commit gate that
-# compared them turned every moved file into a README edit.
-stats:
-    bash "{{repo_root}}/tooling/scripts/repo-stats.sh" "{{repo_root}}"
-
 # Commit the pending tree with a message written by the local model
 # (`llmctl commit`): message and commit in one step, tracked changes only.
 # The writer is the 27B; `--model` names another tier explicitly.

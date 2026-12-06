@@ -63,7 +63,6 @@ machine-specific paths. A new repo gate is not written here — it goes to `chec
 | `nixos-eval-gate.sh` | memoize the two `nix eval` answers an agent loop asks for (`eval-gate/` holds the seams) |
 | `flake-bump-own.sh`  | bump neg's own flake inputs, keep the ones that still evaluate, commit the lock          |
 | `nix-seed-fods.sh`   | seed missing fixed-output sources through the SOCKS5 proxy                               |
-| `repo-stats.sh`      | refresh the README "By The Numbers" values                                               |
 
 Device tooling that belongs to one device does not live here: the Wellum keymap, its flasher and the
 QMK devshell are `github:neg-serg/wellum`, checked out at `~/src/nix/wellum`. The host's
