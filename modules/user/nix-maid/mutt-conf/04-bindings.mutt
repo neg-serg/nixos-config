@@ -25,8 +25,6 @@ bind attach <return> view-mailcap
 
 bind attach,browser,pager,index ZZ exit
 
-macro index,pager X "|$XDG_CONFIG_HOME/mutt/scripts/mimedump"
-
 macro index gw '<sync-mailbox><enter-command>source $XDG_CONFIG_HOME/mutt/profiles/home.mutt<enter><change-folder>=gmail/INBOX<enter>'
 macro index gu '<change-vfolder>notmuch://?query=tag:gmail-inbox and tag:unread and not tag:spam<enter>' "Go to Unread"
 macro index gt '<change-vfolder>notmuch://?query=date:today and tag:gmail-inbox and not tag:spam<enter>' "Go to Today"
