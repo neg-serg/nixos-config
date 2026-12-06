@@ -53,6 +53,16 @@ fails, LocalSend stays reachable on any LAN — stayed the same and is still ass
   anything else. `just stats` still prints the numbers; they are decorative, and the table was
   updated one last time (Nix Files 491).
 
+## Follow-up, same day: the warning wall and the last duplicate
+
+- **Every check was a nine-argument function that used two of them.** The files were split out of a
+  single attrset, and each one kept the full argument list, so `deadnix` printed ~20 warning blocks
+  on every commit. All 21 files now declare what they use plus `...` (the aggregator still passes the
+  full set); `lib.nix`'s `textCheckSource` existed only for the four deleted text guards and is gone.
+- **`music` left the lint suite** (14 → 13 gates): it ran `just music-selftest`, which builds
+  `.#music-index-tools` and `.#music-ai-libs` and runs their selftests before every commit — the same
+  suites both repositories run in their own CI. `just music-selftest` stays as a manual recipe.
+
 ## The rule for the next check
 
 A flake check exists only when all three hold:

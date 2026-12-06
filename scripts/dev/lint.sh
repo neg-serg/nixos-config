@@ -134,17 +134,6 @@ gate_lua() {
   fi
 }
 
-gate_music() {
-  # Music index/similar payloads: offline stub-embedder selftests (no
-  # torch/model/venv), skipped with a notice when python3 is missing — same
-  # style as the rustfmt/selene gates.
-  if command -v python3 > /dev/null 2>&1; then
-    just music-selftest
-  else
-    printf '%s\n' "${c_warn}python3 not found — skipping music payload selftest${c_reset}"
-  fi
-}
-
 gate_hyprland_vars() {
   bash "$REPO_ROOT/scripts/dev/check-hyprland-vars.sh" "$REPO_ROOT"
 }
@@ -184,7 +173,11 @@ gate_annotations() {
 }
 
 # Ordered gate table. Order is the report order; execution is concurrent.
-# Two gates left the suite:
+# Three gates left the suite:
+#   music          it ran `just music-selftest`, which builds two pinned inputs
+#                  and runs their selftests on every commit — a check the two
+#                  repositories already run in their own CI. `just music-selftest`
+#                  stays as a manual recipe;
 #   shell_palette  the flake check `shell-palette` is the stronger version — it
 #                  runs the file through both dircolors parsers (coreutils and
 #                  uutils), which is the failure that actually bit;
@@ -196,7 +189,6 @@ GATES=(
   python
   toml
   lua
-  music
   hyprland_vars
   relative_paths
   absolute_home
@@ -216,7 +208,6 @@ declare -A GATE_PATHS=(
   [python]='*.py'
   [toml]='*.toml'
   [lua]='*.lua *.luau'
-  [music]='*music*'
   [hyprland_vars]='*hypr*'
   [doc_links]='*.md'
   [markdown_language]='*.md'

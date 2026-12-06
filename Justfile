@@ -394,7 +394,9 @@ paths *ARGS:
 
 # Offline self-checks for the music tooling. Index/similar are Rust binaries
 # (stub embedder, no torch/model/venv); the describe payload is still Python and
-# needs a numpy-capable interpreter. Called from `lint`.
+# needs a numpy-capable interpreter. Manual on purpose: the two owning
+# repositories run the same suites in their own CI, so `just lint` no longer
+# pays two Nix builds before every commit.
 music-selftest:
     #!/usr/bin/env bash
     # The index/similar self-checks are the Rust `music-index`/`music-similar`
