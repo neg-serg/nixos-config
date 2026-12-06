@@ -1804,11 +1804,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796333614,
-        "narHash": "sha256-YZukDiZ2P3TG61RcJK/Rt1JxEVYczc0934xWuzhWqJE=",
+        "lastModified": 1796575439,
+        "narHash": "sha256-eDbwTT7TuuaD0D8Fqzd9pYp4QBvXp8ijOGoSPkW2qM0=",
         "owner": "neg-serg",
         "repo": "rust-pkgs",
-        "rev": "dc8b2b7ed8d370e722d6bd9feae8ca0740205371",
+        "rev": "f2b2548bd513845f585e47a4b491dd496e38d25e",
         "type": "github"
       },
       "original": {
