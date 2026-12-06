@@ -38,6 +38,22 @@ in
   boot.kernelModules.none = lib.mkForce false;
 
   security = {
+    # Linux audit, here for one reason: attributing SIGKILL. An unexplained kill
+    # of a long-running job (music-index, 2026-12-06 04:50:25) leaves no trace
+    # anywhere else — the kernel ring buffer held no OOM record, systemd-oomd
+    # logged nothing and the journal only says "Killed". These rules name the
+    # sender (pid, comm, uid) of every SIGKILL, so `ausearch -k sigkill` answers
+    # who killed what. auditd writes /var/log/audit/audit.log, so the journal
+    # does not grow; `security.audit.enable` comes with the daemon.
+    auditd.enable = true;
+    audit.rules = [
+      "-a always,exit -F arch=b64 -S kill -F a1=9 -k sigkill"
+      "-a always,exit -F arch=b64 -S tgkill -F a2=9 -k sigkill"
+      # 32-bit compat (Wine, the Steam runtime): kill(2) is syscall 37 there.
+      "-a always,exit -F arch=b32 -S kill -F a1=9 -k sigkill"
+      "-a always,exit -F arch=b32 -S tgkill -F a2=9 -k sigkill"
+    ];
+
     apparmor = {
       enable = true;
       killUnconfinedConfinables = false;
