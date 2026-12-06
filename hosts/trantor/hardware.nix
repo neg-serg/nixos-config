@@ -85,8 +85,8 @@ in
   # ZRAM: zstd compressor (Zen 5 has hw-accelerated zstd, better ratio than lzo-rle)
   # SCX BPF scheduler — V-Cache CCD aware, replaces isolcpus
   features.optimization.enable = true;
-  # ROCm compute (amdkfd + clr/rocm-smi userspace); training tooling via
-  # features.dev.ai.rocm (nightjob; torch is a pip venv, not a Nix package)
+  # ROCm compute (amdkfd + clr/rocm-smi userspace); rocm-smi comes from
+  # features.dev.ai.rocm (torch is a pip venv, not a Nix package)
   features.hardware.amdgpu.rocm.enable = true;
   # SteamVR async reprojection: Steam's bwrap user namespace cannot grant
   # CAP_SYS_NICE to vrcompositor, so lift amdgpu's high-priority-context check

@@ -79,9 +79,6 @@ slimChunks
         rag-search = final.callPackage (inputs.rag-search + "/package.nix") { };
         # Focused Kitty font-zoom CLI; the watcher stays a live-linked checkout.
         kitty-font-zoom = final.callPackage (inputs.kitty-font-zoom + "/package.nix") { };
-        # Unattended GPU jobs: VRAM preflight, systemd runner and report
-        # (github:neg-serg/nightjob); the wrapper PATH is the repository's.
-        nightjob = final.callPackage (inputs.nightjob + "/package.nix") { }; # nightjob: overnight GPU jobs with a VRAM budget and a report
         # Local GUI agent loop (plan, act, verify) over the llama-swap fleet, owned by
         # github:neg-serg/webstep; the wrapper PATH carries the interpreter and wl-copy.
         webstep = final.callPackage (inputs.webstep + "/package.nix") { }; # webstep: GUI agent loop driving one window

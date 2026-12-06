@@ -1133,26 +1133,6 @@
         "type": "github"
       }
     },
-    "nightjob": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796220907,
-        "narHash": "sha256-Q9XiQ8AQ257eS0qCTcIsbYLEm0t69MNFwvY2BIRi2rQ=",
-        "owner": "neg-serg",
-        "repo": "nightjob",
-        "rev": "a51e00e3cd576802665d5311942269be46ca2b77",
-        "type": "github"
-      },
-      "original": {
-        "owner": "neg-serg",
-        "repo": "nightjob",
-        "type": "github"
-      }
-    },
     "nix-bundle": {
       "inputs": {
         "nixpkgs": [
@@ -1625,7 +1605,6 @@
         "music-stack": "music-stack",
         "neg-pkgs": "neg-pkgs",
         "neovim-nightly": "neovim-nightly",
-        "nightjob": "nightjob",
         "nix-cache-pin": "nix-cache-pin",
         "nix-cachyos-kernel": "nix-cachyos-kernel",
         "nix-maid": "nix-maid",

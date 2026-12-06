@@ -107,7 +107,6 @@ inputs=(
   lazytail
   music-stack
   neg-pkgs
-  nightjob
   nix-cache-pin
   nixos-music
   rag-search

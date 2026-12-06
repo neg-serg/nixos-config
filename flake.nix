@@ -111,15 +111,6 @@
       inputs.rust-pkgs.follows = "rust-pkgs";
     };
 
-    # nightjob — the unattended GPU job runner (VRAM preflight, transient
-    # systemd unit with a deadline, ROCm sampler, morning report). Its wrapper
-    # PATH and its stdlib test suite moved with it; the host keeps the
-    # `features.dev.ai.rocm` flag and installs `pkgs.neg.nightjob`.
-    nightjob = {
-      url = "github:neg-serg/nightjob";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # webstep — the local GUI agent loop (plan, act, verify) that drives one
     # window through computer-use-linux. The loop, its safety gates and the CLI
     # moved with it; the host keeps the models it calls (`modules/llm/gui.nix`)

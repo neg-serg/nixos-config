@@ -35,9 +35,8 @@ Flake outputs for the on-demand packages (`nix build .#<name>`) are composed in
 No package recipe lives here. A third-party fetch-and-wrap recipe lives in
 `github:neg-serg/nixos-pkgs`; own code lives in its own repository (`rust-pkgs`, `aurora`,
 `aurora-plugins`, `dsh-app`, `dsh-plugins`, `genlc`, `lazytail`, `llm-proxy`, `music-stack`,
-`nightjob`, `nix-optimized`, `nixos-music`, `rsmetrx`, `sing-box-proxy`, `telegram-notify`,
-`tgchat-rs`, `tint`, `vicinae-extensions`, `wl`). `overlays/AGENTS.md` maps each moved package set
-to its owner.
+`nix-optimized`, `nixos-music`, `rsmetrx`, `sing-box-proxy`, `telegram-notify`, `tgchat-rs`, `tint`,
+`vicinae-extensions`, `wl`). `overlays/AGENTS.md` maps each moved package set to its owner.
 
 What stays: the host-wide fixes in `overlays/` (including the patches for packages this tree pins
 itself). The one recipe that needs a machine-local input, `renoise-redux`, lives in `nixos-music`;
