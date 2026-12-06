@@ -71,7 +71,7 @@ done
 if [[ $errors -gt 0 ]]; then
   echo ""
   echo "Found $errors undefined variable(s)"
-  # Don't fail - just warn
+  exit 1
 fi
 
 echo "Hyprland variable check complete!"
