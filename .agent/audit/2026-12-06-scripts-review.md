@@ -1,8 +1,8 @@
 # Script review — what stays, what moves, what dies (2026-12-06)
 
-Status: the lint-driver bug is fixed, the `telegram-send` move is done and `nix-apps status` is
-batched in this session; the remaining deletions and extractions are proposals awaiting a decision.
-Measurements were taken on trantor on 2026-12-06.
+Status: the lint-driver bug is fixed, the `telegram-send` and music-launcher moves are done and
+`nix-apps status` is batched in this session; the remaining deletions and extractions are proposals
+awaiting a decision. Measurements were taken on trantor on 2026-12-06.
 
 ## Baseline
 
@@ -140,14 +140,14 @@ not delete it in a cleanup; that is a product decision.
 
 ### D. Extract to the owning repository
 
-| item                                          | size | target                                              | why                                                                                                                                                                        |
-| --------------------------------------------- | ---- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 20 music-AI launchers + `_music_ai_env.sh`    | 452  | `music-ai-libs` as a parameterised launcher package | payload CLI, host supplies paths; removes 20 files. `_music_ai_env.sh` already centralises the interpreter/venv logic; 14 launchers repeat the same `LD_LIBRARY_PATH` line |
-| `files/media/aurora-scope-feed.py`            | 72   | `aurora` (Rust)                                     | the player's instrument producer; a Rust reader removes Python from the audio path. Speed gain ~0.5 % of a core: ownership, not speed                                      |
-| `hosts/trantor/telegram/send.sh`              | 156  | `telegram-notify` crate                             | **done**: moved to `src/send.rs` (commit `3d9ca76`); the host wrapper keeps only the secret paths                                                                          |
-| `scripts/dev/check-dsh-sessions.{sh,mjs}`     | 134  | `dsh-app`/`dsh-patch`                               | 11.5 s host diagnostic over `~/.dsh`, not a tree gate                                                                                                                      |
-| `.agent/scripts/*.mjs`                        | 201  | a personal agent-tools repo                         | not NixOS configuration, no caller in the tree                                                                                                                             |
-| `scripts/{upscale-image,ai-upscale-video}.sh` | 261  | `nixos-pkgs` as Bash packages                       | portable CLI tools; the video one is wired to mpv Alt+U, the image one has no caller outside `media.nix`                                                                   |
+| item                                          | size | target                                              | why                                                                                                                                                 |
+| --------------------------------------------- | ---- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 18 music-AI launchers + `_music_ai_env.sh`    | 452  | `music-ai-libs` as a parameterised launcher package | **done**: `launchers/` + `launchers.nix` (commit `b34b50f`); host passes the venv/model values and links the names into `~/.local/bin` (`cabe4e3f`) |
+| `files/media/aurora-scope-feed.py`            | 72   | `aurora` (Rust)                                     | the player's instrument producer; a Rust reader removes Python from the audio path. Speed gain ~0.5 % of a core: ownership, not speed               |
+| `hosts/trantor/telegram/send.sh`              | 156  | `telegram-notify` crate                             | **done**: moved to `src/send.rs` (commit `3d9ca76`); the host wrapper keeps only the secret paths                                                   |
+| `scripts/dev/check-dsh-sessions.{sh,mjs}`     | 134  | `dsh-app`/`dsh-patch`                               | 11.5 s host diagnostic over `~/.dsh`, not a tree gate                                                                                               |
+| `.agent/scripts/*.mjs`                        | 201  | a personal agent-tools repo                         | not NixOS configuration, no caller in the tree                                                                                                      |
+| `scripts/{upscale-image,ai-upscale-video}.sh` | 261  | `nixos-pkgs` as Bash packages                       | portable CLI tools; the video one is wired to mpv Alt+U, the image one has no caller outside `media.nix`                                            |
 
 Do **not** extract `nix-apps`, `nixos-eval-gate`, `nix-seed-fods`, `reset-dma` or the audio loops:
 their content is this host's flake attrs, unit names, PCI IDs or device topology.
@@ -220,8 +220,9 @@ medium projects; neither is needed for this host to be clean.
 1. **Speed up `nix-apps`**: batch `status`/`seed`. **Done for `status`** (`b11ef310`): identical
    output on the 73 roots, 38.6 s → 2.9 s cold / 0.7 s warm.
 1. **Move `steam-rct32.sh`** next to the games module; update the Justfile path.
-1. **Extract the music launchers** into `music-ai-libs`; host passes option values. Gate:
-   `just music-selftest`, one launcher per interpreter family, `just check`.
+1. **Extract the music launchers** into `music-ai-libs`; host passes option values. **Done**
+   (`b34b50f`, host `cabe4e3f`): 12 of 18 rendered scripts are byte-identical, the six that source
+   the preamble differ only in its store path; `just check` and the toplevel build pass.
 1. **Port `telegram-send`** into `telegram-notify`, keeping a host wrapper for the secret paths.
    **Done** (commit `3d9ca76`); `just check` passed and `security-regressions` greps the new source.
 1. **Move the aurora feed** into `aurora`; gate: the instrument draws while the player plays.
