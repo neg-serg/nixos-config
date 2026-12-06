@@ -12,7 +12,7 @@ Communication language (hard rule)
 - Code comments (Nix, Lua, Bash, Rust, ...) and commit messages are English only: an English
   imperative subject and an English body.
 - `just lint` runs the `markdown-language` gate (`tooling/checks/devchecks/`) over git-visible `*.md`
-  and rejects CJK and Cyrillic; three glyph-example files are allowlisted. Keep docs English.
+  and rejects CJK and Cyrillic; one glyph-example file is allowlisted. Keep docs English.
 
 Scope
 

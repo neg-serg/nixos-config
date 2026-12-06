@@ -35,7 +35,7 @@ def test_cjk_is_named_chinese(tree, capsys):
 
 
 def test_glyph_example_file_is_allowlisted(tree, capsys):
-    tree.write("docs/howto/hotkeys-ru-layout.md", "# Keys\n\n| я | z |\n")
+    tree.write(".agent/upstream-fix/verification.md", "# Keys\n\n| я | z |\n")
     tree.commit()
 
     assert language.run(tree.repo) == 0

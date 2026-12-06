@@ -1,9 +1,8 @@
 """Guard: Markdown is English-only — no Cyrillic, no CJK.
 
 Policy (hard rule, see AGENTS.md): documentation is English-only, and there are
-no `*.ru.md` variants either. Three files are allowlisted because they carry
-glyphs as *content examples* (keyboard-layout tables, a UTF-8 test corpus);
-prose in them is still English.
+no `*.ru.md` variants either. One file is allowlisted because it carries glyphs
+as *content examples* (a UTF-8 test corpus); prose in it is still English.
 """
 
 from __future__ import annotations
@@ -17,8 +16,6 @@ from ..repo import Repo
 CYRILLIC = "[\u0400-\u04ff]"
 CJK = "[\u4e00-\u9fff]"
 GLYPH_ALLOWLIST = {
-    "docs/howto/hotkeys-ru-layout.md",
-    "docs/howto/swayimg-hotkeys.md",
     ".agent/upstream-fix/verification.md",
 }
 
