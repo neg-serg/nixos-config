@@ -45,13 +45,14 @@ focus_pane_down = ["prefix+j", "alt+j"]
 focus_pane_up = ["prefix+k", "alt+k"]
 focus_pane_right = ["prefix+l", "alt+l"]
 
-# Scrollback and copy — Herdr owns the pane history now that kitty keeps none
-# (files/kitty/kitty.conf: scrollback_lines 0). `edit_scrollback` writes the
-# focused pane's buffer to a temp file and opens $EDITOR on it;
-# `copy_mode` is tmux-style: h/j/k/l, w/b/e and W/B/E, {/}, PageUp/PageDown,
-# ctrl+u/ctrl+d, `/` and `?` literal search with n/N, v or Space to select,
-# y or Enter to copy. The second chord on each action is the mnemonic twin
-# (y = yank, alt+e = editor) and stays clear of kitty's kitty_mod namespace.
+# Scrollback and copy — Herdr owns the pane history; kitty keeps only a short
+# buffer for plain shells (files/kitty/kitty.conf: scrollback_lines 5000).
+# `edit_scrollback` writes the focused pane's buffer to a temp file and opens
+# $EDITOR on it; `copy_mode` is tmux-style: h/j/k/l, w/b/e and W/B/E, {/},
+# PageUp/PageDown, ctrl+u/ctrl+d, `/` and `?` literal search with n/N, v or
+# Space to select, y or Enter to copy. The second chord on each action is the
+# mnemonic twin (y = yank, alt+e = editor) and stays clear of kitty's kitty_mod
+# namespace.
 edit_scrollback = ["prefix+e", "prefix+alt+e"]
 copy_mode = ["prefix+[", "prefix+y"]
 
