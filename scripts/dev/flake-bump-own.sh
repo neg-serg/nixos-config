@@ -105,7 +105,6 @@ inputs=(
   llm-proxy
   lusty
   lazytail
-  music-ai-libs
   music-stack
   neg-pkgs
   nightjob
