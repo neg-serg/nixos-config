@@ -1,133 +1,29 @@
 #!/usr/bin/env bash
 # Memoize the two `nix eval` answers an agent loop asks for, keyed on a hash of
-# the files the evaluation actually reads.
+# what evaluation actually reads.
 #
-# Why: `nix eval --raw .#…toplevel.drvPath` costs ~9-10 s here (2232 instantiated
-# derivations, 3.1 GiB peak), while `…config.system.nixos.label` costs ~0.5-1.3 s
-# because it evaluates the module tree without instantiating pkgs. Nix's own eval cache
-# cannot help either way: /etc/nixos is a *dirty* worktree most of the time, so
-# the eval fingerprint changes on every call and nothing is ever a hit. Both
-# answers are pure functions of the tree, so they are memoized on content hashes.
+# Why: a toplevel drvPath eval costs ~9 s, the label ~1 s, and Nix's own eval
+# cache never hits — /etc/nixos is dirty most of the time, so its fingerprint
+# moves on every call. Both answers are pure functions of the tree.
 #
-# Tier A (default, `just eval-gate`): config.system.nixos.label, the "does the
-#   configuration still evaluate" answer for fast feedback after an edit.
-#   Key = SHA-256 over the EVALUATION INPUT SET only:
-#     - format tag, tier, attr, `nix --version`, resolved repo root;
-#     - `git rev-parse HEAD`;
-#     - the input path list: `*.nix` (tracked, staged and untracked), `flake.lock`
-#       and every non-Nix file a `.nix` file names literally, discovered per run
-#       from `readFile|fileContents|fromJSON|pathExists|readDir|neg.path|…` call
-#       sites (`files/hardware/udev/*.rules`, `files/herdr/config.toml`,
-#       `secrets/*.sops.yaml`, …);
-#     - `git status --porcelain=v1 -z` and `git diff HEAD --binary` restricted to
-#       that path list — the content of every changed input, binary included;
-#     - the content hash of untracked input files, plus the executable bit (it is
-#       part of the store path Nix copies);
-#     - the name listing (tracked + untracked) of every directory the `.nix`
-#       corpus hands to `readDir`/`tree`/`find`/`pathExists`.
-#   So editing a doc, a QML/`.plm` scene or a picture is a HIT (that content is
-#   never read during evaluation), while editing any `.nix` file, `flake.lock` or
-#   read-in data file is a miss.
+# Tier A (`just eval-gate`): the label, keyed on the evaluation input set —
+# every `*.nix`, `flake.lock`, the non-Nix files a `.nix` names literally, plus
+# git status/diff restricted to exactly that set. Editing a doc, a QML scene or
+# a picture is a hit; editing any input is a miss.
+# Tier B (`--drv`, before a rollout): the toplevel drvPath, keyed on the WHOLE
+# tree. Deliberately conservative: static discovery cannot prove it sees every
+# read, and an under-keyed cache would serve a stale drvPath.
 #
-# Tier B (`--drv`, before a rollout): …toplevel.drvPath. Its key is the WHOLE tree.
-#   The host disables preserveFlake, so the old `self.outPath` activation is not
-#   the reason here. Whole-tree keying is deliberately conservative: static input
-#   discovery cannot rule out dynamic or external evaluation reads, and an
-#   under-keyed cache would serve a stale drvPath. A narrower key requires an
-#   evaluation dependency proof and a new key format, not just a comment change.
+# Honesty rules, both tiers: a hit is the stored output of a live eval of
+# exactly that state; anything unhashable falls through to a real eval with a
+# note on stderr; ignored files are in neither key (the flake source drops
+# them). Tier A's known blind spot is a non-Nix content read whose path is
+# computed at eval time — nothing in this tree does that (every `readFile`
+# target is literal), and tier B covers it when it matters for a rollout.
 #
-#   The tree key is built from git's own content addresses rather than a fresh
-#   digest of every file, for the same reason the proof record stores blob OIDs:
-#   hashing the content the caller already asked git about costs more than the
-#   answer it protects. Per key section:
-#     head    — `git rev-parse HEAD`;
-#     index   — `git ls-files -s -z`: mode + blob OID + path for every tracked
-#               path, i.e. the content address git keeps for each file, which *is*
-#               the working tree content for every path status calls clean;
-#     status  — `git status --porcelain=v2 -z -uall --no-renames`: the change set
-#               itself (additions, deletions, type changes, stage state);
-#     wtfiles/wtexec/wtids — for every path status calls dirty or untracked, in
-#               status order: the path, one exec-bit character, and one blob OID
-#               of its RAW bytes from a single `git hash-object --no-filters
-#               --stdin-paths` run (one process per tree instead of one per file).
-#               The worktree mode in porcelain v2 carries the exec bit, so a
-#               mode-only change moves the key without re-reading anything;
-#     wtlinks — symlinks by target text (`hash-object` would follow them);
-#     wtgone  — paths the working tree no longer has.
-#   `git diff HEAD --binary` is gone on purpose: its entire information content is
-#   a function of (HEAD content, working-tree content), and both sides are pinned
-#   above by OID, so it could only ever restate the key — while costing 45% of it
-#   (measured on a 1600-path dirty tree: 71 ms of the 156 ms of v3 key material,
-#   against 1 ms for `ls-files -s` and 23 ms for the whole hash-object batch).
-#   Equally conservative: a blob OID moves iff the content moves, the exec bit and
-#   the symlink target ride along as their own fields, and the path sets come from
-#   the same `git status` the v3 key hashed verbatim. Earlier layouts remain isolated
-#   by `KEY_FORMAT`; v5 additionally shares one standard answer across output modes.
-#
-# Tier-B evaluation shape: `--option eval-cores` alone buys nothing for
-#   `nix eval --raw …drvPath` — the executor is created and shuts down with zero
-#   work items, because only three call sites ever fan out (value-to-json.cc,
-#   search.cc, flake-schemas.cc) and print.cc has none. Evaluation does
-#   parallelise when the *expression* fans out, through Determinate's
-#   undocumented two-argument `builtins.parallel` (`parallel a b` forces `a`
-#   concurrently and returns `b`), so tier B now evaluates
-#     cs: let c = cs.trantor
-#         in builtins.parallel (map (p: p.drvPath)
-#                                  c.config.environment.systemPackages)
-#                               c.config.system.build.toplevel.drvPath
-#   Bare `nix eval`, one warm cache, 4 interleaved runs (median / min): plain
-#   shape 8.44 s / 8.35 s, this shape 3.45 s / 3.31 s = 2.4x. End to end the gate
-#   goes 9.00 s / 8.74 s -> 3.72 s / 3.67 s (5 interleaved runs of each), and a
-#   cache hit is now 29 ms on a clean tree and 76 ms with ~1700 dirty paths (v4
-#   key, 5+ runs each; the v3 key cost 445 ms on the same dirty tree). Core count comes
-#   from TIER_B_CORES below. The primop exists only in Determinate builds, so it
-#   is probed once (`builtins ? parallel`) before the first tier-B evaluation and
-#   the gate falls back to the plain shape when it is missing: it must never fail
-#   because of a Determinate-only primop, and it must never claim the fast path.
-#   Parallelism is a *forcing order*, not an input — it is not part of the cache
-#   key, so both shapes share one key space and the self-test asserts the key and
-#   the answer are byte-identical either way.
-#
-# One call, many answers: the standard tier-B evaluation returns
-# {label, drvPath, toplevel, name, system} as canonical JSON at no extra cost
-# (spike: label alone 0.46 s, drvPath alone 9.09 s, all five together 9.08 s).
-# `--field NAME`, plain `--drv` and `--json` are only renderings of that answer;
-# v5 keys all of them by the tree/config, not by the requested representation.
-# Tier A stays the cheap label path; every tier-B run forces the system.
-#
-# Proof record: every cache write also stores `<key>.record` beside the answer —
-# tier, stored selector, attr, evaluation shape, `nix --version`, HEAD, the answer,
-# the timestamp, `git ls-files -s` for the tree and the exact key material the
-# answer was derived from. A canonical tier-B record says `selector json` and
-# retains all five fields even when the first caller requested only drvPath.
-# A wrong-looking answer can therefore be re-derived by hand without guessing
-# which inputs the cache believed in. `--verbose` prints it. This is the cheapest insurance against the one failure class that
-#   matters here: a confident stale answer.
-#
-# This gate is the final architecture for eval latency, not a stopgap: a
-#   spike costed an incremental eval server and rejected it — locality is zero
-#   (a one-option module edit still pays the full ~9 s, and the flake source path
-#   is not stable even for identical bytes). The honesty rules below are what
-#   carries the design, so they are not negotiable for a faster number.
-#
-# Honesty rules (both tiers):
-#   - a hit is the stored output of a live eval of exactly that state, so it is
-#     equal to a live eval by construction; the self-test proves it per run;
-#   - anything that cannot be hashed falls through to a real eval with a note on
-#     stderr instead of caching: git fails, an input is unreadable or is neither a
-#     regular file nor a symlink nor a directory, an untracked directory cannot be
-#     listed, a changed path carries a newline (the batched `git hash-object
-#     --stdin-paths` is line-based and cannot express it), or no cache directory
-#     is writable;
-#   - ignored files are out of both keys on purpose: the flake source copy drops
-#     them, so they cannot reach evaluation.
-# Known blind spot of the tier-A key: a non-Nix *content* read whose path is
-# computed at eval time (a name produced by `readDir` rather than written in the
-# source). Changing which files are read always moves the key, since the deciding
-# `.nix` file is hashed; only the content of such an already-enumerated file could
-# go unnoticed. Nothing in this tree does that today (every `readFile` target is a
-# literal path, see `collect_inputs`), and the whole-tree tier-B key covers the
-# case when it matters for a rollout.
+# The key layout and the cost of each choice are documented where they are
+# built (`eval-gate/tree.sh`, `eval-gate/cache.sh`); the self-test asserts the
+# properties above on every run.
 #
 # Usage: nixos-eval-gate.sh [--drv] [--no-cache] [--verbose] [--print-key]
 #                            [--field NAME | --json] [attr]

@@ -1,23 +1,18 @@
 """Guard: two path rules over the Nix module trees.
 
-Rule 1 — no repo-root references written as `../..` chains in `modules/`,
-`hosts/` or `overlays/`. A counted-up path is a path that drifts: move the
-file, or wrap it in one more directory, and the reference silently points
-elsewhere until an evaluation fails far from the edit. The supported ways to
-reach the repo root are `config.lib.neg.path` / `readFile` / `files.<…>` in a
-config body, `neg.rooted repoRoot` in a top-level `let`, and `paths` (or
-`neg.functions.pkg "name"`) in a package file. `./sibling.nix` stays fine: it
-cannot drift. `flake/`, `lib/` and `tests/` are not scanned — that is where
-repo-relative references are inherent.
+Rule 1 — no `../..` chains in `modules/`, `hosts/`, `overlays/`. Use
+`config.lib.neg.path`/`readFile`/`files.<…>` in a config body, `neg.rooted
+repoRoot` in a top-level `let`, or `paths`/`neg.functions.pkg` in a package.
+`./sibling.nix` stays fine: it cannot drift. A line that must go up carries
+`# allow-relative: <reason>` on itself or the line before; a file whose `../`
+all belong to something embedded carries `# allow-relative-file: <reason>`.
 
-Rule 2 — no absolute `/home/<user>` path in `modules/`, `hosts/` or `lib/`. A
-literal `$HOME` makes the tree host-specific: a renamed user or a second host
-silently points at the old home. Modules use `config.lib.neg.homeDir` (derived
-from `users.main`); `lib/` helpers take `homeDir` as an argument. `flake.nix`
-(a machine-local path input) and `overlays/` (no config in a package function)
-are out of scope on purpose.
+Rule 2 — no absolute `/home/<user>` in `modules/`, `hosts/`, `lib/`. Modules use
+`config.lib.neg.homeDir`; `lib/` helpers take `homeDir` as an argument.
+Exception marker: `# allow-absolute-home` on the line or either of the two
+above.
 
-Both rules run even when one fails: the report must carry every violation.
+Both rules run even when one fails, so one report carries every violation.
 """
 
 from __future__ import annotations

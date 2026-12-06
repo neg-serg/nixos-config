@@ -1,40 +1,9 @@
 #!/usr/bin/env bash
-# Seed missing fixed-output derivations into the store through a SOCKS5 proxy.
-#
-# Why not just set https_proxy for the build: the sandbox runs every build in a
-# private network namespace, so a proxy listening on the host's 127.0.0.1 is
-# unreachable from inside a build (verified: the same failure with
-# `--option sandbox relaxed`; `sandbox = false` is the only mode that shares the
-# host network), and the `impureEnvVars` that nixpkgs' fetchurl declares
-# (http_proxy, all_proxy, NIX_CURL_FLAGS, ...) are filled from the *daemon's*
-# environment, not from the caller's. The sandbox-compatible way to get a
-# blocked source into the store is therefore to download it client-side and let
-# the fixed-output path appear on its own: `nix-prefetch-url` downloads
-# in-process, honours the proxy env vars, and prints exactly the store path the
-# derivation expects, because a flat FOD path is name + content hash.
-#
-# Usage: nix-seed-fods.sh <installable> [nix build args...]
-#   nix-seed-fods.sh .#nixosConfigurations.trantor.config.system.build.toplevel
-#   nix-seed-fods.sh .#somePackage --option substitute false
-#
-# Env:
-#   NIX_SEED_PROXY    proxy for the client-side download, default
-#                     socks5h://127.0.0.1:10808; empty value = direct download
-#   NIX_SEED_DRY_RUN  1 = report what would be seeded, download nothing
-#
-# Both fixed-output modes are reproducible client-side: `flat` is the download
-# itself (tarballs, patches) and is fetched as-is, while `nar` — fetchzip,
-# fetchFromGitHub — is the unpacked tree, which `nix-prefetch-url --unpack`
-# reproduces exactly (it strips a single top-level directory the same way
-# fetchzip's default `stripRoot = true` does; verified on a GitHub tar and zip
-# of the same tree, where the printed paths match the fetchzip outputs). A FOD
-# that *rewrites* the download in its postFetch (fetchpatch normalization,
-# decode, stripLen) still cannot be reproduced here and is reported.
-#
-# None of this needs the full-TUN mode (`tun on`): a TUN interface only added a
-# route to hosts that are blocked for direct connections, and every fetch path
-# here already goes through the SOCKS5 proxy — client-side for the seeds, the
-# daemon environment for the one unsandboxed fetcher at the end.
+# Seed missing fixed-output derivations into the store through a SOCKS5 proxy. https_proxy is not
+# enough: the sandbox gives builds a private network namespace (a host 127.0.0.1 proxy is
+# unreachable; only `sandbox = false` shares the host network) and fetchurl's `impureEnvVars` come
+# from the *daemon's* environment. Download client-side with `nix-prefetch-url`, which creates the
+# name + content-hash store path the derivation expects. No `tun on`: everything rides the proxy.
 set -euo pipefail
 
 PROXY="${NIX_SEED_PROXY-socks5h://127.0.0.1:10808}"
@@ -94,8 +63,8 @@ if [ -n "$PROXY" ]; then
   )
 fi
 
-# 1. Derivations of the target. Instantiation is the expensive part; the eval
-#    cache makes the later real build pay it only once.
+# 1. Derivations of the target. Instantiation is the expensive part; the eval cache makes
+#    the later real build pay it only once.
 mapfile -t roots < <(
   nix build --dry-run --json "$@" "$installable" \
     | jq -r '.[] | if type == "string" then . else (.drvPath // empty) end'
@@ -105,8 +74,8 @@ if [ "${#roots[@]}" -eq 0 ]; then
   exit 0
 fi
 
-# 2. Fixed-output derivations in that closure, cheap filters first: the
-#    derivation closure, then a raw-text scan for the "algo/hash" output header.
+# 2. Fixed-output derivations in that closure, cheap filters first: the derivation closure,
+#    then a raw-text scan for the "algo/hash" output header.
 mapfile -t closure < <(
   for drv in "${roots[@]}"; do nix-store -qR "$drv"; done | rg '\.drv$' | sort -u
 )
@@ -118,18 +87,16 @@ xargs -a "$tmp/closure.txt" -r rg --text -l -m1 \
   > "$tmp/fods.txt" 2> /dev/null || true
 say "${#closure[@]} derivations in the closure, $(wc -l < "$tmp/fods.txt") look fixed-output"
 
-# Output paths of every FOD candidate. Only the `Derive([...])` header is read:
-# the rest of the file (inputs, structured attrs) also contains store paths, and
-# grabbing those would turn input sources into bogus "outputs".
+# Output paths of every FOD candidate. Only the `Derive([...])` header is read: the rest of
+# the file (inputs, structured attrs) also holds store paths, which would become bogus outputs.
 xargs -a "$tmp/fods.txt" -r rg --text --with-filename -o -m1 -N \
   '^Derive\(\[[^]]*\]' > "$tmp/fod-headers.txt" 2> /dev/null || true
 
-# A `fetchzip` / `fetchFromGitHub` is a fixed-output derivation of the *nar*
-# mode, and Nix writes those attrs into the output spec instead of the env:
-# `Derive([("out","/nix/store/<hash>-<name>","r:sha256","<hex>")],…)`. The text
-# scan above only sees `,"sha256","…"` pairs inside structured attrs (fetchurl,
-# fetchpatch), so nar FODs are found from that header: the empty algo slot means
-# the hash is in the attrs (flat), and the `r:` prefix is the nar mode.
+# A `fetchzip` / `fetchFromGitHub` is a *nar*-mode fixed-output derivation, and Nix writes
+# those attrs into the output spec, not the env:
+# `Derive([("out","/nix/store/<hash>-<name>","r:sha256","<hex>")],…)`. The text scan above
+# only sees `,"sha256","…"` pairs inside structured attrs (fetchurl, fetchpatch), so nar FODs
+# come from this header: an empty algo slot means attrs (flat), `r:` means nar.
 xargs -a "$tmp/closure.txt" -r rg --text --with-filename -o -m1 -N \
   'Derive\(\[\("out","/nix/store/[a-z0-9]{32}-[^"]+","(r:)?(md5|sha1|sha256|sha512)","[0-9a-f]{32,}"\)' \
   > "$tmp/hdr-fods.txt" 2> /dev/null || true
@@ -151,11 +118,10 @@ mapfile -t missing < <(
     while IFS= read -r line; do
       drv="${line%%.drv:*}.drv"
       header=${line#*.drv:}
-      # The output name may carry a URL query (`?format=TEXT`, `?id=…`) and the
-      # store keeps it, so read the path up to the closing quote: a word-only
-      # class stopped at the `?` and produced a second, never existing output
-      # path for the same derivation. The pattern lives in a variable because a
-      # bare `"` in the `=~` operand breaks the conditional's tokenizer.
+      # The output name may carry a URL query (`?format=TEXT`, `?id=…`), so read the path
+      # up to the closing quote: a word-only class stopped at the `?` and invented a second
+      # output path. The pattern lives in a variable because a bare `"` in the `=~` operand
+      # breaks the conditional's tokenizer.
       out_re='/nix/store/[a-z0-9]{32}-[^",]+'
       [[ $header =~ $out_re ]] || continue
       out=${BASH_REMATCH[0]}
@@ -169,9 +135,8 @@ mapfile -t missing < <(
       printf '%s\t%s\n' "$drv" "$out"
     done < "$tmp/hdr-map.tsv"
   } | sort -u | awk -F'\t' '
-    # One derivation, one output path: the two scans must agree (they read the
-    # same header), and this keeps a future disagreement from becoming a
-    # duplicate build and a duplicate line in the report.
+    # One derivation, one output path: the two scans must agree (they read the same
+    # header), so a future disagreement cannot become a duplicate build.
     { if (!($1 in seen)) { seen[$1] = $2; order[++n] = $1 }
       else if (length($2) > length(seen[$1])) seen[$1] = $2 }
     END { for (i = 1; i <= n; i++) printf "%s\t%s\n", order[i], seen[order[i]] }'
@@ -199,8 +164,8 @@ resolve_urls() {
     warn "no mirrors list for $url"
     return
   fi
-  # The mirrors list is an ordinary build input and may not be realised yet;
-  # building it needs no network.
+  # The mirrors list is an ordinary build input and may not be realised yet; realising it
+  # needs no network.
   if [ ! -f "$mirror_file" ]; then
     nix-store --realise "$mirror_file" > /dev/null 2>&1 || true
   fi
@@ -209,7 +174,7 @@ resolve_urls() {
     return
   fi
   # Two list formats exist across nixpkgs revisions, both plain bash fragments:
-  # `declare -a _mirror_<site>=(...)` (current) and `<site>='url1 url2'` (older).
+  # `declare -a _mirror_<site>=(...)` and `<site>='url1 url2'` (older).
   set +u
   # shellcheck disable=SC1090
   source "$mirror_file" || true
@@ -269,8 +234,8 @@ for entry in "${missing[@]}"; do
   fi
   IFS=$'\x1f' read -r algo mode expected mirror_file urls strip_root post_fetch_len <<< "$attrs"
 
-  # The header copy wins: a nar FOD carries no outputHash attrs at all, and a
-  # flat one whose hash Nix wrote into the header has no env copy either.
+  # The header copy wins: a nar FOD carries no outputHash attrs at all, and neither does a
+  # flat one whose hash Nix wrote into the header.
   hdr=$(awk -F'\t' -v d="$drv" '$1 == d { print $3 "\t" $4 "\t" $5; exit }' "$tmp/hdr-map.tsv")
   if [ -n "$hdr" ]; then
     IFS=$'\t' read -r mode algo expected <<< "$hdr"
@@ -279,25 +244,23 @@ for entry in "${missing[@]}"; do
   # `flat` is downloaded as-is; `nar` needs the archive unpacked before hashing.
   unpack=()
   if [ "$mode" = nar ]; then
-    # fetchzip's builder only strips the top level when the unpacked archive has
-    # exactly one entry; with stripRoot = false the tree is kept as unpacked and
-    # there is no client-side equivalent of that layout.
+    # fetchzip only strips the top level when the unpacked archive has exactly one entry;
+    # with stripRoot = false no client-side equivalent of that layout exists.
     if [ "$strip_root" != 1 ]; then
       warn "$name: fetchzip with stripRoot = false, cannot be reproduced here"
       leftovers+=("$drv")
       continue
     fi
-    # Its postFetch *is* the unpacker (download → unpackFile → stripRoot → chmod)
-    # — structured attrs put the whole extraction there, so a non-empty postFetch
-    # is expected for nar and says nothing about the download being rewritten.
+    # Its postFetch *is* the unpacker (download → unpackFile → stripRoot → chmod), so a
+    # non-empty postFetch is expected for nar and does not mean the download was rewritten.
     unpack=(--unpack)
   elif [ "$mode" != flat ]; then
     warn "$name: fixed-output mode '$mode' cannot be seeded offline"
     leftovers+=("$drv")
     continue
   elif [ "$post_fetch_len" != 0 ]; then
-    # A flat FOD's postFetch rewrites the download (fetchpatch normalization,
-    # decode, stripLen), so the raw bytes are not the fixed-output content.
+    # A flat FOD's postFetch rewrites the download (fetchpatch, decode, stripLen), so the
+    # raw bytes are not the fixed-output content.
     warn "$name: postFetch rewrites the download, cannot be seeded offline"
     leftovers+=("$drv")
     continue
@@ -310,9 +273,9 @@ for entry in "${missing[@]}"; do
       continue
       ;;
   esac
-  # outputHash may be SRI ("sha256-…="), base16 hex (rust tarballs) or base32,
-  # while nix-prefetch-url always prints base32; compare in base32 either way.
-  # A wrong --from is rejected by length, so trying the formats in order is safe.
+  # outputHash may be SRI ("sha256-…="), base16 hex (rust tarballs) or base32, while
+  # nix-prefetch-url prints base32. A wrong --from is rejected by length, so trying the
+  # formats in order is safe.
   converted=""
   for fmt in sri base16 base32; do
     converted=$(nix hash convert --hash-algo "$algo" --from "$fmt" --to base32 "$expected" 2> /dev/null) && break
@@ -409,16 +372,12 @@ for entry in "${missing[@]}"; do
   fi
 done
 
-# A fixed-output derivation that *rewrites* the download (postFetch) cannot be
-# reproduced from the client side. The remaining option is to run *that one
-# derivation* with the host network (`sandbox = false`) while the real build
-# stays sandboxed: it is a nixpkgs fetcher, not the package being built.
-# Its network access rides the same SOCKS5 proxy without any TUN: nixpkgs'
-# fetchurl/fetchzip declare `impureEnvVars`, and those are taken from the
-# *nix-daemon's* environment, which sets http_proxy/https_proxy/all_proxy
-# (`systemd.services.nix-daemon.environment`, flag `features.net.nixDaemonProxy`).
-# Verified with a probe FOD whose builder printed the daemon env: the value
-# arrives with sandbox on and off, i.e. that env is the only lever.
+# A FOD that *rewrites* the download (postFetch) cannot be reproduced client-side, so run
+# *that one derivation* with the host network while the real build stays sandboxed: it is a
+# nixpkgs fetcher, not the package. Its access rides the daemon env — fetchurl/fetchzip
+# declare `impureEnvVars`, and nix-daemon sets http_proxy/https_proxy/all_proxy
+# (`systemd.services.nix-daemon.environment`, flag `features.net.nixDaemonProxy`; verified
+# with a probe FOD whose builder printed that env with sandbox on and off).
 if [ "${#leftovers[@]}" -gt 0 ]; then
   if [ "$DRY_RUN" = 1 ]; then
     say "${#leftovers[@]} derivations would be fetched with sandbox = false"

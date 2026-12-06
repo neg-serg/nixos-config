@@ -233,13 +233,9 @@ def _manifest_version(repo: Repo) -> list[str]:
     """A Rust package must read its version from the manifest.
 
     `version = (lib.importTOML ./Cargo.toml).package.version;` — a literal next
-    to a Cargo.toml is exactly the drift this repo hit once (genlc's binary
-    reported 0.1.0 while the package attr said 0.2.0). Versions are bumped with
-    `just bump <package>`, which edits the manifest and its lockfiles.
-
-    The second half is the same rule for a crate that is *not* in this repo: a
-    single-file package builds a source input, so there is no Cargo.toml beside
-    the derivation, and the version is read out of the input it builds from
+    to a Cargo.toml is the drift that once shipped a 0.1.0 binary from a 0.2.0
+    package attr. For a crate that is *not* in this repo there is no Cargo.toml
+    beside the derivation, so the version is read out of the source input
     (`version = (lib.importTOML "${src}/Cargo.toml").package.version;`).
     """
     # Line-anchored: a literal version is an indented attribute line, so the
@@ -311,8 +307,7 @@ def run(repo: Repo) -> int:
             "Found a hardcoded version in a Rust package: read the manifest "
             "instead — version = (lib.importTOML ./Cargo.toml).package.version; "
             "and for a crate that arrives as an input, version = "
-            '(lib.importTOML "${src}/Cargo.toml").package.version; '
-            "(in-tree bumps with `just bump <package>`).",
+            '(lib.importTOML "${src}/Cargo.toml").package.version;.',
         ),
     )
     for scan, message in checks:

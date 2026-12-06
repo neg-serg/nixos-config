@@ -1,32 +1,9 @@
 #!/usr/bin/env bash
-# Bump the flake inputs that point at neg's own repositories, keep only the
-# bumps that still evaluate (and, for aurora, build), and commit the lock
-# (never push).
-#
-# Why a separate recipe: `nix flake update` moves every pin at once, nixpkgs
-# included, and one bad pin hides the rest. Own GitHub inputs are the ones neg
-# can move to a branch head without a decision. Every published own repository
-# is bumped by default, aurora included: its pin is kept only when the package
-# still builds, because the eval gate instantiates derivations without building
-# them, and a broken player would otherwise surface only at the next switch.
-# nix-optimized stays opt-in: its bump is cheap, but the switch after it
-# compiles a patched/PGO Nix for hours. The local git+file inputs stay manual:
-# pleamar-config follows a live-editing workflow rather than a published head,
-# and emotion-diary's revision decides which page the diary serves, so its bump
-# is a decision.
-#
-# Guards: git work tree, branch main, clean tree (untracked files ignored — the
-# same rule rollout-watch uses), nix and jq on PATH. All selected inputs first
-# move in one update and share one toplevel eval. If either step fails, the
-# original lock is restored and each input gets the old isolated update/eval
-# reject loop. The result is one `[flake] Bump own project inputs` commit;
-# rollout-watch reports it and stops because flake.lock is manual-only.
-# Activation requires `just switch-sudo`.
-#
-# The repo is resolved from this script's location (scripts/dev/../..), so the
-# timer unit needs no WorkingDirectory. --allow-skip is what the weekly unit
-# passes: a dirty tree or another branch is then a quiet skip, not a failure.
-#
+# Bump the flake inputs pointing at neg's own repositories, keep only the bumps that still
+# evaluate (and, for aurora, build), then commit the lock — never push: `nix flake update` would
+# move nixpkgs too, where one bad pin hides the rest. nix-optimized stays opt-in, local git+file
+# inputs stay manual, and flake.lock is manual-only, so activation is `just switch-sudo`.
+
 # Usage: flake-bump-own.sh [--all] [--no-commit] [--allow-skip]
 #   --all         also bump nix-optimized (patched/PGO Nix; hours-long rebuild)
 #   --no-commit   leave the updated flake.lock in the working tree for review
@@ -99,10 +76,9 @@ lock_rev() {
   jq -r --arg name "$1" '.nodes[$name].locked.rev // empty' "$repo/flake.lock"
 }
 
-# A moved pin that ships compiled code needs a build, not just an eval: the
-# gate below instantiates derivations without building them. aurora is the one
-# such input today (Rust + Vulkan), and the weekly tick is where its check
-# belongs, so a pin that evaluates but cannot compile is never committed.
+# A moved pin that ships compiled code needs a build, not just an eval: the gate below only
+# instantiates. aurora is the one such input (Rust + Vulkan), so a pin that evaluates but
+# cannot compile is never committed.
 build_attr() {
   case "$1" in
     aurora) printf 'aurora' ;;
@@ -212,9 +188,8 @@ update_individually() {
   done
 }
 
-# One lock update and one full tier-B eval replace N evals in the common case.
-# Any failure returns to the exact original lock before the per-input loop, which
-# preserves both isolation between inputs and the existing rejection diagnostics.
+# One lock update and one full eval replace N evals in the common case; any failure restores
+# the exact original lock and falls back to the per-input loop, which isolates rejections.
 batch_done=0
 if [ "${#locked_inputs[@]}" -eq 0 ]; then
   batch_done=1
@@ -236,9 +211,8 @@ else
     if [ "${#batch_moved[@]}" -eq 0 ]; then
       batch_done=1
     elif "$gate" --drv > /dev/null 2> "$tmp/eval.log"; then
-      # A build-checked input that moved gets its build in the same pass as the
-      # eval. Nothing enters `failed` here: the per-input retry is what records
-      # a rejection, so a failed batch cannot leave a duplicate behind.
+      # A build-checked input gets its build in the same pass. Nothing enters `failed` here:
+      # the per-input retry records a rejection, so a failed batch leaves no duplicate.
       batch_build_failed=0
       for entry in "${batch_moved[@]}"; do
         input=${entry%%:*}

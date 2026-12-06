@@ -1,36 +1,18 @@
 """Guard: the zsh syntax theme and LS_COLORS agree, and both stay on-palette.
 
-Two files paint the same shell: `files/shell/dircolors/dircolors` is what `ls`
-and zsh completion use, `files/shell/zsh-native-syntax/neg.ini` is the
-zsh-native-syntax theme. The engine overlays the INI on LS_COLORS for
-extensions, and `ls` only ever sees LS_COLORS, so the same extension has to
-resolve to the same colour in both files — before this guard the two tables
-had drifted, and a file was one colour in the listing and another at the
-prompt. Where an extension appears twice (both files carry historical
-duplicates), the last entry wins, which is also what the engine's map and
-LS_COLORS matching do.
+`files/shell/dircolors/dircolors` is what `ls` and zsh completion read;
+`files/shell/zsh-native-syntax/neg.ini` is the syntax theme, overlaid on
+LS_COLORS for extensions. The rules: (1) an extension present in both files
+maps to the same foreground hex, last entry winning; (2) every colour is one of
+the palette stops below; (3) no 256-colour index survives — an index is whatever
+the terminal says, which is what the 24-bit rewrite removed; (4) the file still
+parses in the real `dircolors`: GNU drops an unknown line silently, uutils
+aborts the whole file, and either way LS_COLORS ends up empty in every fresh
+shell.
 
-Rules:
-  1. every extension present in both files maps to the same foreground hex;
-  2. every colour in both files is one of the palette stops below — the
-     palette is the point of the theme, an ad-hoc hex is how it drifts;
-  3. no 256-colour index survives (38;5;N / 48;5;N in dircolors, a bare
-     number as a colour in the INI): an index is whatever the terminal says
-     it is, which is exactly what the 24-bit rewrite removed.
-  4. the dircolors file still parses in the real implementations. Only
-     `*pattern`, `.ext` and keywords (TERM/COLOR/EIGHTBIT/OPTIONS, the type
-     names) are valid first tokens; a bare `bashrc` or `@.service` is not.
-     GNU's parser drops such a line silently, but uutils' — the `dircolors`
-     on PATH since coreutils moved to uutils — aborts the whole file with
-     "unrecognized keyword" and prints nothing, so `eval $(dircolors …)`
-     leaves LS_COLORS empty and every fresh shell (a new kitty window) falls
-     back to the built-in colours. That is the failure this guard missed when
-     it re-implemented the parser in awk.
-
-`DIRCOLORS_PARSERS` is a colon-separated list of parsers to run (default:
-`dircolors` from PATH); the flake check passes both GNU and uutils.
-`DIRCOLORS_PARSERS_REQUIRED=1` makes a missing parser a failure instead of a
-local skip, so the gate cannot quietly degrade to nothing.
+`DIRCOLORS_PARSERS` is a colon-separated parser list (default: `dircolors` from
+PATH); `DIRCOLORS_PARSERS_REQUIRED=1` makes a missing parser a failure instead
+of a local skip, so the gate cannot quietly degrade to nothing.
 """
 
 from __future__ import annotations
