@@ -1,9 +1,9 @@
 # Script review — what stays, what moves, what dies (2026-12-06)
 
 Status: the lint-driver bug is fixed; the telegram, music-launcher, dsh-session and aurora-feed
-moves are done; `nix-apps status` is batched and the Hyprland gate fails on undefined variables. The
-remaining deletions are proposals awaiting a decision. Measurements were taken on trantor on
-2026-12-06.
+moves are done; `nix-apps status` is batched, the Hyprland gate fails on undefined variables, and
+the four dead items are removed. The rollout pair stays because auto-deploy will return.
+Measurements were taken on trantor on 2026-12-06.
 
 ## Baseline
 
@@ -22,7 +22,7 @@ Measured costs that decide the "rewrite it in Rust" question:
 | -------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
 | `just lint`, all 13 gates              | **0.5 s**                        | `LINT_TIMING=1 just lint`; python 0.48 s, nix 0.13 s                                      |
 | `bash -c true`                         | 1.4 ms                           | hyperfine, 2 087 runs                                                                     |
-| a 250–1 000-line Bash script, `--help` | 2.5–4.1 ms                       | nix-apps, ksmctl, eval gate                                                               |
+| a 250–1 000-line Bash script, `--help` | 2.5–4.1 ms                       | nix-apps, eval gate                                                                       |
 | `llmctl.py --help`                     | 54.9 ms                          | hyperfine, 54 runs (imports + argparse)                                                   |
 | eval gate hit                          | 55 ms tier A, 34 ms tier B       | measured with a temp cache; the default `~/.cache` is not writable in a sandboxed session |
 | eval gate miss                         | ~0.44 s label / ~2.2 s toplevel  | same; Nix evaluates 2 232 derivations                                                     |
@@ -128,16 +128,17 @@ records that the gate was removed. `--check` is now reachable only by hand. Deci
 
 ### C. Dead, broken or duplicated — delete
 
-| item                                          | lines    | evidence                                                                                                                                                                                                            |
-| --------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `files/kitty/font_zoom.py`                    | 222      | no reference; `shells.nix:139-140` deploys the live checkout, and `tooling/treefmt.toml:11` says it moved                                                                                                           |
-| `modules/system/memory/ksmctl.sh` + `ksm.nix` | 284 + 35 | no caller, no unit, no recipe; `ksm.nix:8-12` says a permanent ksmd "would scan an empty set"; libvirtd is off (`hosts/trantor/default.nix:129`). Only `run`/`status` are unique; delete rather than port           |
-| `mutt-conf/scripts/mimedump`                  | 421      | wired to `X` (`04-bindings.mutt:28`) but broken on NixOS: `#!/usr/bin/perl` does not exist and `Email::MIME`/`File::HomeDir` are not packaged. Delete the file and the macro, or package Perl and patch the shebang |
-| `hyprland/kitty-glass-frost.sh`               | 201      | installed but explicitly unused by the launcher (`compositor-helpers.nix:21-25`); kept as a one-line fallback. Optional deletion, not dead code                                                                     |
+| item                                          | lines    | evidence                                                                                                                                                               |
+| --------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `files/kitty/font_zoom.py`                    | 222      | **done** (`bd0ebc04`): no reference; `shells.nix:139-140` deploys the live checkout, and `tooling/treefmt.toml:11` says it moved                                       |
+| `modules/system/memory/ksmctl.sh` + `ksm.nix` | 284 + 35 | **done** (`4bc64606`): no caller, no unit, no recipe; libvirtd is off, so a permanent ksmd would scan an empty set. `hardware.ksm.enable` is the switch if VMs return  |
+| `mutt-conf/scripts/mimedump`                  | 421      | **done** (`8be0238f`): wired to `X` but broken on NixOS (`/usr/bin/perl`, missing modules); the file and the macro are gone, mutt's attachment view and mailcap remain |
+| `hyprland/kitty-glass-frost.sh`               | 201      | **done** (`bd0ebc04`): installed but never invoked by `kitty-glass`; the script, the helper and its package entry are gone                                             |
 
-The rollout pair (`rollout-watch.nix` 658 + `rollout-report.sh` 129) is dead on this host — both
-flags are off (`hosts/trantor/default.nix:139`, `:262`) — but it is the mechanism to re-enable. Do
-not delete it in a cleanup; that is a product decision.
+The rollout pair (`rollout-watch.nix` 658 + `rollout-report.sh` 129) is off on this host — both
+flags are false (`hosts/trantor/default.nix:139`, `:262`) — but it is the mechanism to re-enable.
+**Decision (2026-12-06): keep it**, because auto-deploy will return; the
+`security-regressions-rollout` check asserts the mechanism is absent while the flags are off.
 
 ### D. Extract to the owning repository
 
@@ -216,8 +217,8 @@ medium projects; neither is needed for this host to be clean.
 
 1. **Fixed today:** lint driver + the two findings it exposed; `just check` passed.
 1. **Delete the dead copies** (no behavior change): `font_zoom.py`, `ksmctl.sh` + `ksm.nix` + its
-   import, `mimedump` + the `X` macro. ~960 lines, one commit. Gate: `just fmt`, `just lint`,
-   `just check` (the module set and mail config change).
+   import, `mimedump` + the `X` macro, `kitty-glass-frost`. **Done** (`bd0ebc04`, `4bc64606`,
+   `8be0238f`): ~1.2k lines removed; `just fmt`, `just lint` and `just check` pass.
 1. **Speed up `nix-apps`**: batch `status`/`seed`. **Done for `status`** (`b11ef310`): identical
    output on the 73 roots, 38.6 s → 2.9 s cold / 0.7 s warm.
 1. **Move `steam-rct32.sh`** next to the games module; update the Justfile path.
@@ -236,8 +237,5 @@ target subsystem; step 6 is done.
 
 ## Open decisions
 
-- Delete `ksmctl` (never used) or keep the 60-line `run`/`status` subset as a manual tool?
-- `mimedump`: delete the broken 421-line Perl tool + the `X` macro, or package Perl and repair it?
-- Keep the disabled rollout pair, or retire the mechanism entirely?
 - Reconcile the three automounters? Needs a live USB insert to know the current behavior.
-- Delete the unused `kitty-glass-frost` fallback (201 lines + wrapper) or keep it?
+- The rollout pair is kept (auto-deploy will return), so no decision is open there.
