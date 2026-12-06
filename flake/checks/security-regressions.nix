@@ -1,6 +1,7 @@
 {
   pkgs,
   mkScriptCheck,
+  inputs,
   ...
 }:
 # ── security regression gates ─────────────────────────────────────
@@ -24,11 +25,17 @@ mkScriptCheck "security-regressions" [ pkgs.gnugrep ] ''
     fail "LocalSend must remain available on any LAN"
   fi
 
-  telegram=${../../hosts/trantor/telegram/send.sh}
+  # The sender is the Rust binary in the telegram-notify input: the token
+  # config goes to curl on stdin (-K -) and the body through a temporary file
+  # (text@PATH), so a regression that puts either back into argv is caught here
+  # the same way the shell version was.
+  telegram=${inputs.telegram-notify}/src/send.rs
   minibbs=${../../modules/servers/minibbs/default.nix}
   rollout=${../../modules/user/nix-maid/sys/user-services/rollout-watch.nix}
   agent=${../../modules/security/agent-switch.nix}
-  if grep -nE 'chat_id=\$CHAT_ID|text=\$text|bot\$TOKEN' "$telegram"; then
+  grep -q -- '"-K"' "$telegram" || fail "telegram-send no longer reads the token config from stdin"
+  grep -q 'text@' "$telegram" || fail "telegram-send no longer passes the body by file"
+  if grep -nE 'data-urlencode", "text=' "$telegram"; then
     fail "Telegram credential or body returned to curl argv"
   fi
   if grep -nE 'TELEGRAM_SEND_PLAIN=1 "\$SEND" "\$msg"|"\$SEND" "\$1"|telegram\.sender\} "' \

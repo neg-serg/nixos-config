@@ -13,8 +13,8 @@
 # of redeclaring the secrets and re-implementing the socks-proxy curl retry.
 #
 # api.telegram.org is only reachable through the user sing-box socks proxy
-# (127.0.0.1:10808), which starts at login, so the wrapper retries with 5s
-# pauses up to `attempts` (default 12).
+# (127.0.0.1:10808), which starts at login, so the sender retries with 5s
+# pauses up to `attempts` (default 6).
 let
   secretsPresent = builtins.pathExists (inputs.self + "/secrets/telegram.sops.yaml");
 
@@ -99,19 +99,19 @@ in
     trantor.telegram.botTokenPath = botToken;
     trantor.telegram.chatIdPath = chatId;
 
+    # The sender is the Rust binary from github:neg-serg/telegram-notify; this
+    # wrapper only names the two secret files. The binary shells out to curl
+    # and date, so both stay on the wrapper's PATH.
     trantor.telegram.sender = pkgs.writeShellApplication {
       name = "telegram-send";
       runtimeInputs = [
         pkgs.curl # HTTP(S) client for the Telegram Bot API
-        pkgs.coreutils # date, seq, sleep for the retry loop and timestamps
-        pkgs.gnused # strip_html: the plain-text fallback for rejected markup
+        pkgs.coreutils # date for the plain-form timestamp
       ];
-      text = builtins.readFile (
-        pkgs.replaceVars ./telegram/send.sh {
-          inherit botToken chatId;
-        }
-      );
-
+      text = ''
+        exec ${lib.getExe' pkgs.neg.telegram-notify "telegram-send"} \
+          --token-file ${botToken} --chat-file ${chatId} "$@"
+      '';
     };
   };
 }
