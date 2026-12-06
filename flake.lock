@@ -1061,11 +1061,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796575307,
-        "narHash": "sha256-vJ2gUj7Pyjv460M/AD01kozgX/GPf7fzFzo+ItIwChE=",
+        "lastModified": 1796575583,
+        "narHash": "sha256-+kVAxitoTeuTA7ZB21C+Pgd4Zo/H7x0YJlqMY9ZPkHQ=",
         "owner": "neg-serg",
         "repo": "music-stack",
-        "rev": "ed3cf9a46bbd91d89e8b40787c415e84590146b5",
+        "rev": "12f2ec7528a7cb8bc5a94015bcbf4139f5b9190a",
         "type": "github"
       },
       "original": {
