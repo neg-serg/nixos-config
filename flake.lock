@@ -2212,11 +2212,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796593273,
-        "narHash": "sha256-aAlMhA/PVU77gQrc+0Xv/O5ObNu6poKe9QgPqbmIfBg=",
+        "lastModified": 1796593962,
+        "narHash": "sha256-x628h9l9orwGYrRiLXKuVDQV1cx8j5EcGxfoXU93u50=",
         "owner": "neg-serg",
         "repo": "wellum",
-        "rev": "8bdd2547ac4f7c0089be9f27e47f04e7e170b2c1",
+        "rev": "5b7ae7e020331348e254b0c76fff2f8f9cbc3de0",
         "type": "github"
       },
       "original": {
