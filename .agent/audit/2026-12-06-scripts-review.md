@@ -1,8 +1,9 @@
 # Script review — what stays, what moves, what dies (2026-12-06)
 
-Status: the lint-driver bug is fixed, the `telegram-send` and music-launcher moves are done and
-`nix-apps status` is batched in this session; the remaining deletions and extractions are proposals
-awaiting a decision. Measurements were taken on trantor on 2026-12-06.
+Status: the lint-driver bug is fixed; the telegram, music-launcher, dsh-session and aurora-feed
+moves are done; `nix-apps status` is batched and the Hyprland gate fails on undefined variables. The
+remaining deletions are proposals awaiting a decision. Measurements were taken on trantor on
+2026-12-06.
 
 ## Baseline
 
@@ -52,9 +53,9 @@ fixed (`inherit models;`, unused `cfg` removed), `just lint` is green with the g
 enforcing, and `just check` passed. This is the highest-value outcome of the review: the suite was
 not doing what its own comments claimed.
 
-`check-hyprland-vars.sh:71-75` has the same class of bug from the other side: it counts undefined
-variables and then says "Don't fail - just warn". It reports 0 warnings today; adding `exit 1` is
-free and makes the gate real.
+`check-hyprland-vars.sh` had the same class of bug from the other side: it counted undefined
+variables and then only said "Don't fail - just warn". It reported 0 warnings, and now returns 1
+(`25d2cb16`); verified with a synthetic `$typo` (rc 1) and the real tree (rc 0).
 
 ### Telegram sender moved (done)
 
@@ -96,8 +97,8 @@ parser for the same tree, and could save at most ~0.4 s. Keep Bash.
 | `check-all-syntax.sh`            | 162      | keep; header claims YAML, no YAML section (21 tracked YAML files unchecked)                                          |
 | `check-doc-links.sh`             | 60       | keep                                                                                                                 |
 | `check-domain-map.sh`            | 66       | keep                                                                                                                 |
-| `check-dsh-sessions.sh` + `.mjs` | 26 + 108 | **move** to `dsh-app`/`dsh-patch`: recipe-only, 11.5 s, reads 1 027 artifacts under `$HOME`                          |
-| `check-hyprland-vars.sh`         | 77       | keep; make it fail (see above)                                                                                       |
+| `check-dsh-sessions.sh` + `.mjs` | 26 + 108 | **done**: moved to `dsh-app/scripts` (`c74d909`); the recipe runs the live checkout (`bcbea186`)                     |
+| `check-hyprland-vars.sh`         | 77       | keep; now fails on an undefined variable (`25d2cb16`)                                                                |
 | `check-markdown-language.sh`     | 58       | keep; two of three allowlist paths are dead (`docs/` was removed)                                                    |
 | `check-nix-maid-app-dirs.sh`     | 77       | keep — flake check                                                                                                   |
 | `check-nix-wrapper.sh`           | 83       | keep; asserts the source, not that the shim was deployed as `~/.local/bin/nix`                                       |
@@ -140,14 +141,14 @@ not delete it in a cleanup; that is a product decision.
 
 ### D. Extract to the owning repository
 
-| item                                          | size | target                                              | why                                                                                                                                                 |
-| --------------------------------------------- | ---- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 18 music-AI launchers + `_music_ai_env.sh`    | 452  | `music-ai-libs` as a parameterised launcher package | **done**: `launchers/` + `launchers.nix` (commit `b34b50f`); host passes the venv/model values and links the names into `~/.local/bin` (`cabe4e3f`) |
-| `files/media/aurora-scope-feed.py`            | 72   | `aurora` (Rust)                                     | the player's instrument producer; a Rust reader removes Python from the audio path. Speed gain ~0.5 % of a core: ownership, not speed               |
-| `hosts/trantor/telegram/send.sh`              | 156  | `telegram-notify` crate                             | **done**: moved to `src/send.rs` (commit `3d9ca76`); the host wrapper keeps only the secret paths                                                   |
-| `scripts/dev/check-dsh-sessions.{sh,mjs}`     | 134  | `dsh-app`/`dsh-patch`                               | 11.5 s host diagnostic over `~/.dsh`, not a tree gate                                                                                               |
-| `.agent/scripts/*.mjs`                        | 201  | a personal agent-tools repo                         | not NixOS configuration, no caller in the tree                                                                                                      |
-| `scripts/{upscale-image,ai-upscale-video}.sh` | 261  | `nixos-pkgs` as Bash packages                       | portable CLI tools; the video one is wired to mpv Alt+U, the image one has no caller outside `media.nix`                                            |
+| item                                          | size | target                                              | why                                                                                                                                                  |
+| --------------------------------------------- | ---- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 18 music-AI launchers + `_music_ai_env.sh`    | 452  | `music-ai-libs` as a parameterised launcher package | **done**: `launchers/` + `launchers.nix` (commit `b34b50f`); host passes the venv/model values and links the names into `~/.local/bin` (`cabe4e3f`)  |
+| `files/media/aurora-scope-feed.py`            | 72   | `aurora` (Rust)                                     | **done**: `aurora-scope-feed` in `src/bin` (`95793fe5`); byte-identical to the Python on 130 samples; the host runs the packaged binary (`096dd827`) |
+| `hosts/trantor/telegram/send.sh`              | 156  | `telegram-notify` crate                             | **done**: moved to `src/send.rs` (commit `3d9ca76`); the host wrapper keeps only the secret paths                                                    |
+| `scripts/dev/check-dsh-sessions.{sh,mjs}`     | 134  | `dsh-app`/`dsh-patch`                               | **done**: moved to `dsh-app/scripts` (`c74d909`); 1 027 artifacts still decode, 0 failed                                                             |
+| `.agent/scripts/*.mjs`                        | 201  | a personal agent-tools repo                         | not NixOS configuration, no caller in the tree                                                                                                       |
+| `scripts/{upscale-image,ai-upscale-video}.sh` | 261  | `nixos-pkgs` as Bash packages                       | portable CLI tools; the video one is wired to mpv Alt+U, the image one has no caller outside `media.nix`                                             |
 
 Do **not** extract `nix-apps`, `nixos-eval-gate`, `nix-seed-fods`, `reset-dma` or the audio loops:
 their content is this host's flake attrs, unit names, PCI IDs or device topology.
@@ -194,18 +195,18 @@ The portable helpers are already Rust: `local-bin-*` multicalls, `hwctl`, `music
 `pwroute`, `wineapps`, `telegram-notify`, `kitty-font-zoom`. What remains is Nix-coupled or a 5-line
 payload wrapper.
 
-| candidate              | verdict                          | reason                                                                                                         |
-| ---------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| lint gates             | no                               | 0.5 s total; a compiled checker adds a build and a second parser                                               |
-| `nixos-eval-gate`      | no                               | cache-key correctness is the product; Nix evaluation is the cost                                               |
-| `nix-seed-fods`        | no                               | must call `nix-prefetch-url` for exact `flat`/`nar` semantics                                                  |
-| `nix-apps`             | no                               | pure `nix` CLI orchestration; batch the calls                                                                  |
-| `ksmctl`               | delete                           | no consumer, no daemon, no state                                                                               |
-| `llmctl`               | no                               | Python is fine; 55 ms is noise next to a model swap                                                            |
-| audio polling loops    | no (for now)                     | a PipeWire-event daemon is a new project, not a port; no measured cost                                         |
-| `telegram/send.sh`     | **done**, into `telegram-notify` | the crate owns the client; the chunking/retry logic now has tests                                              |
-| `aurora-scope-feed.py` | optional, into `aurora`          | ownership; a Rust reader fits the player                                                                       |
-| music launchers        | no                               | each is `exec "$PY" "$LIB/payload.py" "$@"`; a Rust multicall would reimplement argument passing, not the work |
+| candidate              | verdict                                   | reason                                                                                                         |
+| ---------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| lint gates             | no                                        | 0.5 s total; a compiled checker adds a build and a second parser                                               |
+| `nixos-eval-gate`      | no                                        | cache-key correctness is the product; Nix evaluation is the cost                                               |
+| `nix-seed-fods`        | no                                        | must call `nix-prefetch-url` for exact `flat`/`nar` semantics                                                  |
+| `nix-apps`             | no                                        | pure `nix` CLI orchestration; batch the calls                                                                  |
+| `ksmctl`               | delete                                    | no consumer, no daemon, no state                                                                               |
+| `llmctl`               | no                                        | Python is fine; 55 ms is noise next to a model swap                                                            |
+| audio polling loops    | no (for now)                              | a PipeWire-event daemon is a new project, not a port; no measured cost                                         |
+| `telegram/send.sh`     | **done**, into `telegram-notify`          | the crate owns the client; the chunking/retry logic now has tests                                              |
+| `aurora-scope-feed.py` | **done**, `aurora-scope-feed` in `aurora` | ownership; a Rust reader fits the player and removes Python from the audio path                                |
+| music launchers        | no                                        | each is `exec "$PY" "$LIB/payload.py" "$@"`; a Rust multicall would reimplement argument passing, not the work |
 
 If the goal is a *new* reusable tool, the honest shortlist is `nix-seed-fods` (useful to anyone
 behind a sandboxed proxy) and `nix-apps` (per-app GC roots are a real gap in the Nix CLI). Both are
@@ -225,7 +226,8 @@ medium projects; neither is needed for this host to be clean.
    the preamble differ only in its store path; `just check` and the toplevel build pass.
 1. **Port `telegram-send`** into `telegram-notify`, keeping a host wrapper for the secret paths.
    **Done** (commit `3d9ca76`); `just check` passed and `security-regressions` greps the new source.
-1. **Move the aurora feed** into `aurora`; gate: the instrument draws while the player plays.
+1. **Move the aurora feed** into `aurora`. **Done** (`95793fe5`, host `096dd827`): the package
+   builds `aurora-scope-feed`, and the 130-sample output is byte-identical to the Python version.
 1. **Clean stale wiring docs**: `repo-stats` header, `check-all-syntax` YAML claim, the two missing
    markdown allowlist paths, `tooling/treefmt.toml` claims about deadnix/statix/shellcheck.
 
