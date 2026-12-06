@@ -247,24 +247,15 @@
       url = "git+file:///home/neg/src/nix/pleamar-config";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # aura-diary — the user unit that serves the Aura diary over loopback. The
-    # module used to live in modules/user/emotion-diary.nix; the repository owns
-    # the fixed origin (127.0.0.1:8080 is the localStorage scope), the miniserve
-    # invocation and the two serving modes. The host sets `site` from the
-    # `emotion-diary` input below, so the page is the built artifact, while the
-    # checkout's write-in queue stays live in the served runtime tree.
-    aura-diary = {
-      url = "github:neg-serg/aura-diary";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # emotion-diary — the Aura diary application itself: the Elm sources, the
-    # offline build (`nix build .#site`) and its test suite. The repository is
-    # private (it carries recovered personal entries); the host consumes the
-    # local checkout through a git+file input, so a root build needs no ssh key,
-    # and the lock names the revision whose built site is live. The module above
-    # serves that artifact and keeps the checkout's write-in queue
-    # (`build/pending.js`) writable. `just bump-own` leaves it alone on purpose:
-    # moving the served page is a decision, not a dependency bump.
+    # emotion-diary — the Aura diary application: its Elm sources, the offline
+    # build (`nix build .#site`), its test suite, and the systemd user unit that
+    # serves the built page over loopback (`nixosModules.default`, folded in from
+    # the retired aura-diary repository, which owned the fixed origin
+    # 127.0.0.1:8080 — the localStorage scope). Private, and consumed through a
+    # local git+file input so a root build needs no ssh key; the lock names the
+    # revision whose site is live. The unit keeps the checkout's write-in queue
+    # (`build/pending.js`) live. `just bump-own` skips it: moving the served page
+    # is a decision, not a dependency bump.
     emotion-diary = {
       url = "git+file:///home/neg/src/@main/@projects/emotion-diary";
       inputs.nixpkgs.follows = "nixpkgs";

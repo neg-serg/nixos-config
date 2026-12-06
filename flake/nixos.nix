@@ -18,8 +18,8 @@ let
     inputs.determinate.nixosModules.default
     inputs.sops-nix.nixosModules.sops
     inputs.pleamar-config.nixosModules.default
-    # Aura diary: the unit and its fixed origin live in github:neg-serg/aura-diary.
-    inputs.aura-diary.nixosModules.default
+    # Aura diary: the application input carries the unit and its fixed origin.
+    inputs.emotion-diary.nixosModules.default
     ../modules/system/disabled-modules.nix
   ];
 

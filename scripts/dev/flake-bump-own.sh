@@ -95,7 +95,6 @@ build_ok() {
 # Published own inputs bumped by default; each moved pin must keep the toplevel
 # evaluating, and a pin named in build_attr() must also build.
 inputs=(
-  aura-diary
   aurora
   aurora-plugins
   dsh-app

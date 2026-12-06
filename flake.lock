@@ -1,25 +1,5 @@
 {
   "nodes": {
-    "aura-diary": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796413314,
-        "narHash": "sha256-ln5I+cUrw30jLmqSRtb9fFIGIdDyXI88UMS3brGdGg4=",
-        "owner": "neg-serg",
-        "repo": "aura-diary",
-        "rev": "b33de2880b6dcc57e892b1e9ef9e015b36a410e6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "neg-serg",
-        "repo": "aura-diary",
-        "type": "github"
-      }
-    },
     "aurora": {
       "inputs": {
         "nixpkgs": [
@@ -280,11 +260,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796418082,
-        "narHash": "sha256-GeOZrK1tMm/+SrsUJnjvJk6uGbCKVJ5Hz0Bt3K7VOTQ=",
+        "lastModified": 1796591109,
+        "narHash": "sha256-VCookU2QGck52SKByElhqHY2ZoxSVGSuavEiChalyMo=",
         "ref": "refs/heads/master",
-        "rev": "966ae5b84984a1ea4bd15bed7a27ef2036993cc3",
-        "revCount": 99,
+        "rev": "5249d5184a2b3a39fca03e6070191b198b2dac0a",
+        "revCount": 100,
         "type": "git",
         "url": "file:///home/neg/src/@main/@projects/emotion-diary"
       },
@@ -1645,7 +1625,6 @@
     },
     "root": {
       "inputs": {
-        "aura-diary": "aura-diary",
         "aurora": "aurora",
         "aurora-plugins": "aurora-plugins",
         "aws-emulator": "aws-emulator",
