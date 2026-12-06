@@ -289,16 +289,6 @@ diff:
     @files=$(find /nix/var/nix/profiles -maxdepth 1 -name "system-*-link" | sort -V | tail -n 2); \
     nix run nixpkgs#dix -- $files
 
-# Report what the pending configuration is *before* any build or switch:
-# channel version, code name, revision and kernel come from a single pure
-# evaluation, and the package-level delta comes from the derivation closures of
-# the pending toplevel and of the running system (`nix-store -qR` over .drv
-# files) — nothing here compiles. Once `result` holds a build, its realized
-# closure is diffed against the running system for exact old→new versions, the
-# only part that needs the artifact.
-# Usage: just pending [host]
-pending host="trantor":
-    bash "{{repo_root}}/scripts/dev/pending-version.sh" "{{repo_root}}" "{{ host }}"
 
 # Copy the live lazy.nvim lockfile (~/.local/state) into the committed snapshot
 # of the nvim-config checkout. Run after :Lazy sync in nvim; shows the diff,
@@ -709,15 +699,6 @@ clean-caches:
     : "${XDG_STATE_HOME:=$HOME/.local/state}"
     rm -rf "$XDG_CACHE_HOME/zsh" || true
 
-# --- Profiling / Benchmarking -------------------------------------------------
-
-# Eval-time regression guard: median of N plain drvPath evals vs the committed
-# baseline; fails above +15%. Run before/after closure-minimization or
-# dendritic/import-tree experiments.
-# Usage: just bench-eval [runs]
-bench-eval runs="5":
-    bash "{{repo_root}}/scripts/dev/eval-bench.sh" --runs {{ runs }}
-
 # --- Live Coding --------------------------------------------------
 
 # Run the Renoise tracker under pw-jack (JACK driver into the shared graph)
@@ -760,17 +741,3 @@ wellum-build:
 wellum-avr:
     WELLUM_CONVERT= bash "{{repo_root}}/scripts/dev/qmk-wellum.sh" flash
 
-# --- Steam 32-bit graphics --------------------------------------------------------
-
-# Build and pin the out-of-closure 32-bit Mesa that Steam launch options use for
-# 32-bit games (the system ships no 32-bit graphics drivers on purpose; see
-# modules/user/games/launchers.nix). Writes the GC root at
-# ~/.local/state/rct32-mesa — re-run only after the root is gone or to refresh
-# drivers on a nixpkgs bump.
-rct32-mesa:
-    nix build nixpkgs#pkgsi686Linux.mesa --out-link ~/.local/state/rct32-mesa
-
-# Reproducible RCT Classic setup: 32-bit Mesa GC root + Steam launch options.
-# Steam must be closed; see scripts/dev/steam-rct32.sh.
-rct32-setup:
-    bash "{{repo_root}}/scripts/dev/steam-rct32.sh"
