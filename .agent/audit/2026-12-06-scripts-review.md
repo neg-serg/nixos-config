@@ -2,8 +2,8 @@
 
 Status: the lint-driver bug is fixed; the telegram, music-launcher, dsh-session and aurora-feed
 moves are done; `nix-apps status` is batched, the Hyprland gate fails on undefined variables, and
-the four dead items are removed. The rollout pair stays because auto-deploy will return.
-Measurements were taken on trantor on 2026-12-06.
+the dead items are removed. The gate suite was later merged (see "Follow-up"), and the rollout pair
+stays because auto-deploy will return. Measurements were taken on trantor on 2026-12-06.
 
 ## Baseline
 
@@ -234,6 +234,14 @@ medium projects; neither is needed for this host to be clean.
 
 Steps 2–4 are local and safe. Steps 5 and 7 change ownership and need a working session on the
 target subsystem; step 6 is done.
+
+## Follow-up (same day)
+
+- `check-osh-syntax.sh` folded into `check-all-syntax.sh` (shell corpus by shebang, pmap);
+  `check-absolute-home.sh` and `check-relative-paths.sh` merged into `check-paths.sh`. The suite is
+  11 gates, and `all_syntax` also runs for `*.sh`/`*.bash` changes.
+- `eval-bench.sh` + baseline and `pending-version.sh` removed; `repo-stats.sh` only prints.
+- `steam-rct32.sh` moved into `.agent/workflows/gaming-setup.md`; the `rct32-*` recipes are gone.
 
 ## Open decisions
 
