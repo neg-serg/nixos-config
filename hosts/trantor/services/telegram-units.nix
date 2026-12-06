@@ -42,14 +42,11 @@ let
     '';
   };
 
-  # Pleamar pill panel state (user neg): the panel pill capsule writes this
-  # state and the calendar event; the Telegram reminder and pill bot mirror
-  # marks in both directions (panel <-> chat).
-  #
-  # The state used to live under ~/.local/state/quickshell/ (the Quickshell
-  # service's own directory). It moved with the shell's name; both scripts
-  # below fall back to the legacy file while the new one does not exist yet, so
-  # a mark recorded before the rename is not lost on the first boot.
+  # Pleamar pill panel state (user neg): the panel writes this state and the
+  # calendar event; the Telegram reminder and the pill bot mirror marks in both
+  # directions (panel <-> chat). The file moved with the shell's rename, so both
+  # scripts below fall back to the legacy ~/.local/state/quickshell/ path while
+  # the new one does not exist — a mark recorded before the rename is not lost.
   pillPanelStateFile = "${config.lib.neg.homeDir}/.local/state/pleamar/pill-tracker.json";
   pillPanelStateDir = "${config.lib.neg.homeDir}/.local/state/pleamar";
   pillPanelLegacyStateFile = "${config.lib.neg.homeDir}/.local/state/quickshell/pill-tracker.json";
@@ -84,14 +81,12 @@ let
         export PILL_BOT_HERDR=0
       '';
 
-  # Daily 12:00 pill reminder: sends a Telegram message with an inline
-  # "Mark taken" button; telegram-pill-bot turns a press into confirmation.
-  # The message is skipped when the panel already recorded today's dose,
-  # and its id is remembered so the bot can edit the very same message
-  # when the dose gets marked (or unmarked) from the panel.
-  # Rust reminder (pkgs.neg.telegram-notify); the paths it needs — the panel
-  # state, the two decrypted secrets and its own state dir — come from the
-  # environment the wrapper exports, so the binary carries no substitution.
+  # Daily 12:00 pill reminder: a Telegram message with an inline "Mark taken"
+  # button that telegram-pill-bot turns into a confirmation. Skipped when the
+  # panel already recorded today's dose, and its message id is remembered so the
+  # bot can edit that same message when the dose is marked from the panel. The
+  # paths it needs (panel state, the two decrypted secrets, its state dir) come
+  # from the wrapper's environment; the Rust binary carries no substitution.
   pillReminderScript = pkgs.writeShellScript "telegram-pill-reminder" ''
     export PILL_PANEL_STATE=${pillPanelStateFile}
     export PILL_PANEL_LEGACY_STATE=${pillPanelLegacyStateFile}
@@ -101,25 +96,12 @@ let
     exec ${lib.getExe' pkgs.neg.telegram-notify "telegram-pill-reminder"} "$@"
   '';
 
-  # Pill bot: long-polls getUpdates and turns presses of the "pill_taken"
-  # button into a confirmation edit plus a dated line in the state log.
-  # It is also the panel <-> Telegram bridge: a Telegram press marks the
-  # panel's pill state (capsule + vdirsyncer calendar event), and a
-  # panel-side mark/unmark edits the same Telegram reminder message, so
-  # the pill can be confirmed from either source.
-  # The same poll loop answers text messages: /status is a deterministic
-  # monitoring snapshot, and every other text goes to the local llama-swap
-  # model as a general question (monitoring is context, not the topic ceiling;
-  # telegram-notify `src/ask.rs`). The endpoint is loopback-only, so the
-  # snapshot never leaves the host.
-  # It also serves the notes commands (/note, /notes, /nb) and the model's
-  # notes tools: those write to the zk notebook as the desktop user, and `nb`
-  # pulls/commits/pushes it (git over the sing-box proxy, like the user's own
-  # shell). `/notes find` adds semantic search over the rag-search index, which
-  # the unit only reads. The notes directory is the only extra writable path.
-  # Rust bridge (pkgs.neg.telegram-notify): it takes the two secrets, the panel
-  # paths, the owning user and the model endpoint from the environment, which
-  # the wrapper exports.
+  # Pill bot: long-polls getUpdates and turns a "pill_taken" press into a
+  # confirmation edit plus a dated state-log line; it is also the panel <-> chat
+  # bridge in both directions. The same loop answers text messages: /status is a
+  # deterministic monitoring snapshot, anything else goes to the loopback-only
+  # llama-swap model, and the notes commands (/note, /notes, /nb — `nb` commits
+  # through the sing-box proxy — plus read-only /notes find) work the zk notebook.
   pillBotScript = pkgs.writeShellScript "telegram-pill-bot" ''
     export PILL_BOT_TOKEN_PATH=${config.trantor.telegram.botTokenPath}
     export PILL_BOT_CHAT_ID_PATH=${config.trantor.telegram.chatIdPath}
@@ -160,13 +142,12 @@ let
     exec ${lib.getExe' pkgs.neg.telegram-notify "telegram-pill-bot"} "$@"
   '';
 
-  # Telegram alert scanner: Rust binary (pkgs.neg.telegram-notify) run by a
-  # systemd timer every minute.
-  # Posts into Alertmanager (wire format: array of
-  # {labels: {alertname, severity}, annotations: {summary}, startsAt}):
-  #   1. newly failed systemd units (diff against a persisted snapshot);
-  #   2. OOM kills from the kernel journal (forward-only journal cursor);
-  #   3. sshd brute-force attempts (>3 per scan window -> one alert).
+  # Telegram alert scanner: Rust binary (pkgs.neg.telegram-notify) on a
+  # one-minute timer. Posts Alertmanager wire format
+  # ({labels: {alertname, severity}, annotations: {summary}, startsAt}) for
+  # (1) newly failed systemd units against a persisted snapshot, (2) OOM kills
+  # from the kernel journal with a forward-only cursor, (3) sshd brute-force
+  # attempts (>3 per scan window -> one alert).
   telegramAlertScannerScript = lib.getExe' pkgs.neg.telegram-notify "telegram-alert-scanner";
 
   # Sandbox the bridge and the pill bot share: both read the two SOPS secrets
@@ -226,18 +207,12 @@ in
       # own warnings and errors still land in the journal.
       { systemd.services.telegram-alert-scanner.serviceConfig.LogLevelMax = "notice"; }
 
-      # Telegram "trantor booted" notice. The socks proxy is a user unit that
-      # starts at login, so keep retrying for a while after network is up.
-      # The /run marker (see telegramBootNotifyScript) makes it fire once per
-      # real boot instead of on every nixos-rebuild switch.
-      #
-      # Deliberately NOT wantedBy multi-user.target: the sender blocks until the
-      # user-session socks proxy (127.0.0.1:10808) answers, which cannot happen
-      # before login. As a target dependency it held multi-user.target (and thus
-      # graphical.target) for 20-45s on every boot (journal 2026-09-16:
-      # "Started" ~8.5s, multi-user reached only at 33.7s). The timer fires it
-      # off the boot critical path; the sender's own retry loop (12 x 5s) covers
-      # the proxy coming up after login.
+      # Telegram "trantor booted" notice, off the boot critical path on purpose:
+      # the sender blocks until the user-session socks proxy (127.0.0.1:10808)
+      # answers, so as a multi-user.target dependency it held that target for
+      # 20-45 s on every boot. The timer fires it after boot, the sender's own
+      # retry loop (12 x 5 s) covers the proxy coming up at login, and the /run
+      # marker makes it once per real boot rather than once per switch.
       (systemdUser.mkOneshotTimer {
         name = "telegram-notify-boot";
         description = "Send a Telegram message that trantor has booted";
@@ -317,35 +292,12 @@ in
             pkgs.hyprland # hyprctl for /screenshot
             pkgs.grim # window capture for /screenshot
           ];
-          # Same sandbox as the bridge, except that this one legitimately
-          # writes into the panel and the notes notebook: it rewrites the
-          # panel's pill state and the vdirsyncer .ics, adds notes as root and
-          # hands every file back to neg. The capability set is exactly what
-          # those syscalls need, nothing else:
-          #   CAP_DAC_OVERRIDE  the home directory is 0700 and the panel,
-          #                     calendar and notebook directories are
-          #                     neg-owned, so root must bypass DAC to traverse
-          #                     and write them;
-          #   CAP_CHOWN         chown() of the panel state, the .ics and the
-          #                     notes back to neg;
-          #   CAP_FOWNER        the chmod 0644 that follows that chown — the
-          #                     file is neg-owned by then, root is not its owner;
-          #   CAP_SETUID/SETGID runuser drops to neg for zk, nb, git,
-          #                     rag-search, herdr, hyprctl/grim and rutracker.
-          #   CAP_SYS_RESOURCE  runuser opens a PAM session, and pam_limits
-          #                     raises the limits limits.conf prescribes for
-          #                     neg (nofile hard 1048576, rtprio 95, nice -19)
-          #                     above this unit's own (Limits: hard nofile
-          #                     524288, rtprio 0, nice 0). Raising a hard
-          #                     rlimit needs this capability: without it
-          #                     setrlimit(2) returns EPERM, pam_limits returns
-          #                     PAM_PERM_DENIED and runuser dies with "cannot
-          #                     open session: Permission denied" — the notes
-          #                     RAG path reported exactly that (2026-12-03).
-          # CAP_DAC_READ_SEARCH would be redundant (DAC_OVERRIDE already covers
-          # the read and search checks); zpool reads the 0666 /dev/zfs, /proc
-          # and the journal need no capability, and the two SOPS secrets are
-          # root-owned 0400 files this root service reads as their owner.
+          # Same sandbox as the bridge, but this one legitimately writes into the
+          # panel and the notes notebook, handing every file back to neg:
+          # CAP_DAC_OVERRIDE traverses the 0700 home, CAP_CHOWN/CAP_FOWNER chown
+          # then chmod those files, CAP_SETUID/SETGID let runuser drop to neg, and
+          # CAP_SYS_RESOURCE is needed because pam_limits raises neg's hard
+          # rlimits there — without it runuser dies with "cannot open session".
           serviceConfig = commonHardening // {
             ExecStart = "${pillBotScript}";
             Restart = "always";

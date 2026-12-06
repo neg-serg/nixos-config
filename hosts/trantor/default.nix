@@ -10,8 +10,7 @@
   # unbound-hosts.nix is generated data (a list), imported by services/policy.nix —
   # not a module, so it stays out of the auto-import.
   imports = [
-    # bootvine — live tree of the boot's systemd jobs on the console (tty12),
-    # from the systemd initrd through stage 2 and shutdown. Enabled below.
+    # bootvine — live tree of the boot's systemd jobs on tty12 (enabled below)
     inputs.bootvine.nixosModules.default
   ]
   ++ neg.importDir {
@@ -45,38 +44,26 @@
 
   # No boot splash: bootvine (below) draws the boot itself, from the initrd on.
 
-  # Boot screen: a live tree of the boot's systemd jobs on tty12, instead of
-  # the scrolling kernel/systemd lines. It starts in the systemd initrd (the
-  # only initrd left on 26.11) and follows the switch to the real root, the
-  # boot up to the default target and the shutdown. The console comes back once
-  # graphical.target is reached or greetd switches to its own VT.
-  # tty12 is bootvine's: the kernel journal viewer moved to tty17 accordingly
+  # Boot screen: a live tree of the boot's systemd jobs on tty12 instead of the
+  # scrolling kernel lines; it follows the switch to the real root, the boot and
+  # the shutdown, and releases the console at graphical.target or greetd's VT.
+  # tty12 is bootvine's: the journal viewer moved to tty17 accordingly
   # (modules/system/console/log-ttys.nix) — two writers on that VT would interleave.
   services.bootvine.enable = true;
 
-  # Do not let switch-to-configuration start bootvine again on every switch.
-  # It is a boot-time job: Type=simple means it goes inactive as soon as
-  # kmscon exits, and switch-to-configuration's "start units that were not
-  # active previously" then starts it on *every* activation (journal
-  # 2026-12-01 15:48/15:49: kmscon on /dev/tty12 from bootvine.service). Each
-  # such start switches the display to tty12 and back — the visible screen
-  # flicker. RemainAfterExit keeps the service active(exited) after the boot
-  # job is done, so an unchanged activation has no reason to start it again;
-  # Type stays simple, so boot ordering with greetd is unchanged (a oneshot
-  # type would make greetd wait for the boot job to finish).
+  # Do not let switch-to-configuration start bootvine again on every switch: it
+  # is a boot-time Type=simple job, so after boot it is inactive and every
+  # activation restarts it, switching the display to tty12 and back (the visible
+  # flicker). RemainAfterExit keeps it active(exited) instead; Type stays simple
+  # so greetd does not wait for the boot job to finish.
   systemd.services.bootvine.serviceConfig.RemainAfterExit = true;
 
-  # The greetd pre-start is the host-side variant of pleamar's login block
-  # (modules/login.nix, commit f38bc7e): the same bootvine gate, but polling
-  # SubState. pleamar polls ActiveState, and the RemainAfterExit above keeps
-  # bootvine at active(exited) after the handover, so the upstream loop would
-  # always spin its full 3 s cap on this host — a visibly late login prompt.
-  # Keep the override while RemainAfterExit is set: it leaves as soon as the
-  # console is actually handed over (~0.4 s). The wait itself is still needed:
-  # bootvine re-activates tty12 every frame until it sees greetd's start job,
-  # and a greetd VT switch before that brings tty12 back and the logind session
-  # never goes active (2026-11-12, CBackend::create() failed!). The 3 s cap
-  # keeps a wedged bootvine from holding greetd.
+  # greetd pre-start: host variant of pleamar's login block (in the pleamar flake
+  # input, modules/login.nix). It polls SubState, not ActiveState: RemainAfterExit
+  # above keeps bootvine active(exited), so the upstream loop would spin its full
+  # 3 s cap — a visibly late prompt. The wait is still needed: bootvine re-activates
+  # tty12 every frame until greetd's start job, and a VT switch before that keeps
+  # the logind session inactive (CBackend::create()); the cap protects against both.
   systemd.services.greetd.preStart = lib.mkForce ''
     while ! ls /dev/input/event* >/dev/null 2>&1; do
       sleep 0.2
@@ -164,12 +151,11 @@
   # window — the speech-stack whisper.cpp server (:8002) transcribes on the GPU
   # with large-v3-turbo, the text is pasted and copied to the clipboard.
   features.gui.hyprwhspr.enable = true;
-  # Pleamar shell (features.gui.pleamar): this is the session's shell — bar,
-  # panels, notifications, toast and launcher run as their own units, all
-  # 18 scene files compile, and the panels' frame cost is inside the screen's
-  # own period. It is the only shell in the tree: the
-  # Quickshell reference panel and its `quickshell.service` are gone, so
-  # nothing else competes for the bottom edge.
+  # Pleamar shell (features.gui.pleamar): the session's shell — bar, panels,
+  # notifications, toast and launcher are their own units, all 18 scene files
+  # compile, and the panels' frame cost fits the screen's own period. It is the
+  # only shell in the tree; Quickshell's reference panel and its
+  # `quickshell.service` are gone, so nothing else competes for the bottom edge.
   features.gui.pleamar.enable = true;
   # Sonda (features.gui.sonda): a file manager whose search knows the contents
   # of the files, with its window as one more pleamar scene. Installed, not
@@ -199,10 +185,9 @@
       "--layer"
       "-1"
       # MERT inference on the ROCm wheel aborted with "Memory access fault by
-      # GPU node-1 ... Page not present" (kernel 7.2.7, torch 2.13.0+rocm7.1,
-      # 2026-10-12) and left a 1.6 GiB core dump; the weekly run stays on CPU
-      # until that is understood. `music-embed --device cuda TRACK.flac` is the
-      # one-file way to retest.
+      # GPU node-1 ... Page not present" (torch 2.13.0+rocm7.1) and left a
+      # 1.6 GiB core dump; stay on CPU until that is understood.
+      # `music-embed --device cuda TRACK.flac` retests a single file.
       "--device"
       "cpu"
     ];
@@ -249,9 +234,8 @@
   features.hardware.bluetooth.enable = true; # BlueZ — BT audio + HID (gamepads/keyboards/mice), needs kernel BT_HIDP/UHID
   # MediaTek MT7927/MT6639 WiFi: in-tree since 7.3 — the mt76 mt7925e driver is
   # built from modules/system/kernel/overlay.config (H22, CONFIG_MT7925E=m), so
-  # the out-of-tree cmspam/mt7927-nixos package is gone. Bluetooth was always
-  # in-tree (BT_MTK + BT_HCIBTUSB_MTK); the MT6639 RAM-code blob comes from
-  # hosts/trantor/hardware/system.nix.
+  # the out-of-tree cmspam/mt7927-nixos package is gone. The MT6639 RAM-code blob
+  # comes from hosts/trantor/hardware/system.nix.
   features.input.kanata.enable = true; # Caps→Ctrl + q+w→esc chord (F+J toggles it)
   features.input.ruHotkeys.enable = true; # us layout in kitty/mpv on focus (RU hotkey fix)
   features.input.neru.enable = true; # Ctrl+Alt+… hints/grids/vim-keys navigation (neru daemon)
@@ -260,18 +244,12 @@
   # a password through nixos-agent-rollout. Off for now; switches go through
   # `just switch-sudo` (which prompts on purpose).
   features.security.agentSwitch.enable = false;
-  # AppArmor confinement for the network-facing daemons: the system ones
-  # (sshd, unbound, AdGuard Home, ntfy, avahi) and the session ones that parse
-  # network data as user neg (sing-box, transmission, aria2). sshd and unbound
-  # are "enforce"; the rest ship in "complain" (denials logged, nothing
-  # blocked) and get flipped one at a time after reviewing
-  # `just apparmor-denials <daemon>`: modules/security/apparmor.nix.
-  #
-  # sshd's enforce mode requires the unit to run without NoNewPrivileges: its
-  # sessions must leave the profile (ux), and the kernel refuses a
-  # confined->unconfined transition under no_new_privs
-  # (`operation="exec" ... info="no new privs"`), which denies every login.
-  # modules/servers/openssh carries the matching comment.
+  # AppArmor confinement for the network-facing daemons: system ones (sshd,
+  # unbound, AdGuard Home, ntfy, avahi) and session ones parsing network data as
+  # neg (sing-box, transmission, aria2). sshd and unbound are "enforce"; the rest
+  # ship in "complain" and get flipped after `just apparmor-denials <daemon>`.
+  # sshd's enforce mode needs NoNewPrivileges off: its sessions must leave the
+  # profile (ux), and the kernel refuses confined->unconfined under no_new_privs.
   features.security.apparmor.enable = true;
   features.security.apparmor.sshd = "enforce";
   features.security.apparmor.unbound = "enforce";

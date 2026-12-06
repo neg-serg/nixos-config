@@ -1,7 +1,7 @@
-# Literal host-system data for host 'trantor', kept out of the module body so
-# hardware.nix stays wiring: stable NIC link names, the kexec helper scripts
-# and the out-of-tree MT6639 Bluetooth firmware blob.
-# Comments travel with the data — they document the hardware quirks.
+# Literal host-system data for host 'trantor', kept out of hardware.nix so that
+# file stays wiring: NIC link names, kexec helpers, the MT6639 BT firmware blob.
+# Data only: named attrs are read by hardware.nix, so a `services.udev` or
+# `systemd.services` block here would be merged into nothing.
 {
   pkgs,
   config,
@@ -73,16 +73,12 @@
     text = builtins.readFile ./scripts/genlc-usb-recovery.sh;
   };
 
-  # MediaTek MT6639/MT7927 BT RAM code — not in linux-firmware yet (only
-  # WiFi blobs are); needed by the backported btmtk driver (btmtk_fw_get_filename
-  # requests mediatek/mt7927/BT_RAM_CODE_MT6639_2_1_hdr.bin for dev_id 0x6639).
-  # Blob extracted from ASUS driver DRV_WiFi_MTK_MT7925_MT7927_TP_W11_64_V5603998_20250709R
-  # (mtkwlan.dat) via jetm/mediatek-mt7927-dkms extract_firmware.py; sha256
-  # 669c5c99a0c59c85c1285d3d1b8b31915c2d31341a2244f4eddcbfd60ffbbc76.
-  # compressFirmware = false: the xz-compress wrapper (compressFirmwareXz)
-  # renames single-file packages with a hash prefix, which trips Nix's
-  # "output not allowed to refer" check; plain blob is found fine by the
-  # firmware loader.
+  # MediaTek MT6639/MT7927 BT RAM code, not in linux-firmware yet: btmtk asks for
+  # mediatek/mt7927/BT_RAM_CODE_MT6639_2_1_hdr.bin on dev_id 0x6639. Extracted
+  # from the ASUS mtkwlan.dat via jetm/mediatek-mt7927-dkms extract_firmware.py;
+  # sha256 669c5c99a0c59c85c1285d3d1b8b31915c2d31341a2244f4eddcbfd60ffbbc76.
+  # compressFirmware = false: the xz wrapper hash-prefixes single-file package
+  # names, which trips Nix's "output not allowed to refer" check.
   firmwareBlob = pkgs.runCommand "mt6639-bt-firmware" { compressFirmware = false; } ''
     mkdir -p $out/lib/firmware/mediatek/mt7927
     # Explicit dest name: the imported store path keeps a hash prefix in its
@@ -91,34 +87,18 @@
       $out/lib/firmware/mediatek/mt7927/BT_RAM_CODE_MT6639_2_1_hdr.bin
   '';
 
-  # No MT7927 ASPM quirk here. The out-of-tree mt7927 module needed L1 off to
-  # keep the card on the bus, but the in-tree mt7925e does not: L1 is already
-  # disabled for every link by "pcie_aspm=off" (hardware/kernel.nix), and with
-  # ASPM disabled the kernel creates no link/* attributes at all — all
-  # /sys/bus/pci/devices/*/link/ are empty — so the old udev rule had nothing
-  # to write (it also matched 0x7927 while the card enumerates as 14c3:6639).
-  # Keep in mind that this file is data only: named attrs are read by
-  # hardware.nix, and a `services.udev` block here would be merged into nothing.
+  # No MT7927 ASPM quirk here. The out-of-tree mt7927 module needed L1 off to keep
+  # the card on the bus, but the in-tree mt7925e does not: "pcie_aspm=off"
+  # (hardware/kernel.nix) already disables L1, and with ASPM disabled the kernel
+  # creates no link/* attributes at all, so the old udev rule had nothing to write
+  # (it also matched 0x7927 while the card enumerates as 14c3:6639).
 
-  # mt7925e hands the chip to two firmware low-power states, and waking from
-  # them is the path that ends in "driver own failed" and a card that drops off
-  # the bus. Both are debugfs knobs of the driver itself: `runtime-pm` (doze)
-  # stores pm->enable_user, `deep-sleep` stores pm->ds_enable_user; 0 pins the
-  # chip awake, which is free on a desktop PSU.
-  #
-  # Verified against the kernel this host builds (7.3.1): the files are created
-  # by mt7925_init_debugfs() right after the wiphy registers —
-  # drivers/net/wireless/mediatek/mt76/mt7925/debugfs.c:308,314, mode 0600, at
-  # /sys/kernel/debug/ieee80211/<wiphy>/mt76/ (cfg80211 creates the parent
-  # unconditionally, core.c:2083). CONFIG_MT7925E=m and CONFIG_DEBUG_FS=y, and
-  # the built mt7925-common.ko carries the names, so the code is not compiled
-  # out. MAC80211_DEBUGFS is off and irrelevant here: that gate covers
-  # mac80211's own per-phy files, not mt76's directory.
-  #
-  # The values live in driver memory, so they survive until the module is
-  # unloaded — one write per probe is enough. The systemd unit that runs this
-  # lives in hardware.nix: this file is plain data (see the header), so a
-  # `systemd.services` block here would be merged into nothing.
+  # mt7925e hands the chip to two firmware low-power states whose wake-up ends in
+  # "driver own failed" and a card that drops off the bus. Both are driver debugfs
+  # knobs: `runtime-pm` (pm->enable_user) and `deep-sleep` (pm->ds_enable_user);
+  # writing 0 pins the chip awake, which is free on a desktop PSU. They appear at
+  # /sys/kernel/debug/ieee80211/<wiphy>/mt76/ once the wiphy registers
+  # (mt7925_init_debugfs(), mt7925/debugfs.c:308,314) and last until module unload.
   mt7925PmOff = pkgs.writeShellApplication {
     name = "mt7925-disable-pm";
     runtimeInputs = [ pkgs.coreutils ];
