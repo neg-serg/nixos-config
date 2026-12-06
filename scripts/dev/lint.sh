@@ -171,10 +171,6 @@ gate_markdown_language() {
   bash "$REPO_ROOT/scripts/dev/check-markdown-language.sh"
 }
 
-gate_repo_stats() {
-  bash "$REPO_ROOT/scripts/dev/repo-stats.sh" --check "$REPO_ROOT"
-}
-
 gate_all_syntax() {
   bash "$REPO_ROOT/scripts/dev/check-all-syntax.sh" "$REPO_ROOT"
 }
@@ -187,13 +183,14 @@ gate_annotations() {
   bash "$REPO_ROOT/scripts/dev/check-package-annotations.sh" "$REPO_ROOT"
 }
 
-# The zsh syntax theme and LS_COLORS are two tables for the same shell; this
-# gate keeps them on one palette and on the same colour per extension.
-gate_shell_palette() {
-  bash "$REPO_ROOT/scripts/dev/check-shell-palette.sh" "$REPO_ROOT"
-}
-
 # Ordered gate table. Order is the report order; execution is concurrent.
+# Two gates left the suite:
+#   shell_palette  the flake check `shell-palette` is the stronger version — it
+#                  runs the file through both dircolors parsers (coreutils and
+#                  uutils), which is the failure that actually bit;
+#   repo_stats     it only compared the README counts with the tree, so every
+#                  moved file demanded a README edit and caught nothing. The
+#                  numbers are still printed by `just stats`.
 GATES=(
   nix
   python
@@ -206,9 +203,7 @@ GATES=(
   doc_links
   domain_map
   markdown_language
-  repo_stats
   all_syntax
-  shell_palette
   osh_syntax
   annotations
 )

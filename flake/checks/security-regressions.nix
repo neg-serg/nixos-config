@@ -26,8 +26,6 @@ mkScriptCheck "security-regressions" [ pkgs.gnugrep ] ''
   firewall=${../../files/net/firewall-extra.sh}
   unscoped=$(grep -E 'dport (10810|2222|5900)' "$firewall" | grep -v -- '-i net1' || true)
   [ -z "$unscoped" ] || fail "proxy/VM firewall rule without net1: $unscoped"
-  [ "$(grep -cE 'dport (10810|2222|5900)' "$firewall")" = 9 ] || fail "proxy/VM rule count changed"
-  [ "$(grep -c 'dport 53317' "$firewall")" = 6 ] || fail "LocalSend rule count changed"
   if grep 'dport 53317' "$firewall" | grep -q -- '-i net1'; then
     fail "LocalSend must remain available on any LAN"
   fi

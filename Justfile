@@ -314,7 +314,7 @@ fmt:
 # takes from nixpkgs is tool outputs (grep, gawk, git, jq, sd, just, and
 # ShellCheck behind nixos-agent-switch), not a from-source toolchain.
 # `--option substitute false` bought no signal the checks test and charged the
-# whole build graph for it: 5.7k store paths / ~39 GiB across the 24 checks,
+# whole build graph for it: 5.7k store paths / ~39 GiB across the 22 checks,
 # with GHC, LLVM, clang and rustc among them, all compiled here once nixpkgs
 # moves. The checks themselves are never substitutable, so they still build
 # locally from the checkout; only their tools may be fetched. Substitution on is
@@ -350,7 +350,9 @@ check-fast:
 check-eval:
     nix flake check --no-build
 
-# Print the counts advertised by README's "Project Statistics" table.
+# Print the counts advertised by README's "Project Statistics" table. Nothing
+# checks them any more: the numbers are decorative, and the pre-commit gate that
+# compared them turned every moved file into a README edit.
 stats:
     bash "{{repo_root}}/scripts/dev/repo-stats.sh" "{{repo_root}}"
 
@@ -359,10 +361,6 @@ stats:
 # features.net.caddy or a service's bind address.
 check-lan-https *args:
     bash "{{repo_root}}/scripts/dev/check-lan-https.sh" {{args}}
-
-# Fail when the README numbers no longer match the tree (also runs in `lint`).
-stats-check:
-    bash "{{repo_root}}/scripts/dev/repo-stats.sh" --check "{{repo_root}}"
 
 # Commit the pending tree with a message written by the local model
 # (`llmctl commit`): message and commit in one step, tracked changes only.

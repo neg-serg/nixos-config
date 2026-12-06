@@ -36,8 +36,9 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
   `package-checks.nix` to skip aliases whose packages are missing.
 - `package-checks.nix` — package availability checks (`hasRg`, `hasNmap`, `hasCurl`, …) for the
   alias generators.
-- `fzf-opts-tests.nix` — eval-only assertions over `neg-helpers.nix`'s `hasFzfHashComment`; wired
-  into `flake/checks/fzf-opts-guard.nix` as the `fzf-opts-guard` check.
+- `fzf-opts-tests.nix` — eval-only assertions over `neg-helpers.nix`'s `hasFzfHashComment`. The
+  `fzf-opts-guard` check that ran it was deleted on 2026-12-06: the `fzf-opts` check parses the real
+  trantor values with the real fzf, which is the failure the predicate describes.
 - `ru-keys.nix` — single source of truth for the RU-layout hotkey problem: latin key → the char the
   ru layout produces, and every per-app duplicate bind is generated from this table. Exposed as
   `neg.ruKeys`; mechanics in `ru-keys.nix`.
@@ -142,9 +143,8 @@ fzf and lists who uses it, and
 `paths resolve ../../../lib/x.nix --from hosts/trantor/services/y.nix` resolves a relative reference
 (and warns when it leaves the repo).
 
-The rule is enforced: `scripts/dev/check-relative-paths.sh` (run by `just lint` and as the
-`relative-paths-guard` flake check) fails on **any** `../` in `modules/`, `hosts/` and `overlays/` —
-the three trees are at zero. A line that truly must go up carries `# allow-relative: <reason>` on
-itself or the line before it; a file whose `../` all belong to something embedded (a build script
-walking the unpacked source tree) carries `# allow-relative-file: <reason>` and is listed by the
-guard, so the exemption stays visible.
+The rule is enforced: `scripts/dev/check-relative-paths.sh` (run by `just lint`) fails on **any**
+`../` in `modules/`, `hosts/` and `overlays/` — the three trees are at zero. A line that truly must
+go up carries `# allow-relative: <reason>` on itself or the line before it; a file whose `../` all
+belong to something embedded (a build script walking the unpacked source tree) carries
+`# allow-relative-file: <reason>` and is listed by the guard, so the exemption stays visible.
