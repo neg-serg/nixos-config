@@ -387,12 +387,12 @@ music-selftest:
     # package so this works without a checkout of it.
     # One build for both payloads (fewer Nix invocations); on failure fall
     # back to separate builds so each payload keeps its own skip behavior.
-    if out="$(nix build --no-link --print-out-paths ".#music-index-tools" ".#music-ai-libs" 2>/dev/null)"; then
+    if out="$(nix build --no-link --print-out-paths ".#music-index-tools" ".#music-ai" 2>/dev/null)"; then
       idx=$(head -n1 <<<"$out")
       lib=$(tail -n1 <<<"$out")
     else
       idx="$(nix build --no-link --print-out-paths ".#music-index-tools" 2>/dev/null)" || idx=""
-      lib="$(nix build --no-link --print-out-paths ".#music-ai-libs" 2>/dev/null)" || lib=""
+      lib="$(nix build --no-link --print-out-paths ".#music-ai" 2>/dev/null)" || lib=""
     fi
     if [ -n "$idx" ]; then
       "$idx/bin/music-index" --selftest
@@ -401,7 +401,7 @@ music-selftest:
       echo "music index/similar selftest skipped (nix build .#music-index-tools failed)"
     fi
     if [ -z "$lib" ]; then
-      echo "music-describe selftest skipped (nix build .#music-ai-libs failed)"
+      echo "music-describe selftest skipped (nix build .#music-ai failed)"
       exit 0
     fi
     # NumPy probe and the selftest share one interpreter process instead of

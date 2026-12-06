@@ -38,7 +38,7 @@ in
     tgchat-rs = inputs.tgchat-rs.packages.${prev.stdenv.hostPlatform.system}.default; # Telegram chat access on a grammers user session (replaces the retired Telethon tgchat)
     # The payloads and their stdlib suite live in github:neg-serg/music-stack
     # (`libs/`); the launchers render `@MUSIC_AI_LIB@` from this.
-    music-ai-libs = callPkg (inputs.music-stack + "/libs/package.nix") { }; # Music-AI payloads (embeddings, CLAP tagging, MTG heads, captioning)
+    music-ai = callPkg (inputs.music-stack + "/libs/package.nix") { }; # Music-AI payloads (embeddings, CLAP tagging, MTG heads, captioning)
     # Extracted to github:neg-serg/genlc, which owns the crate and its packaging.
     genlc = inputs.genlc.packages.${prev.stdenv.hostPlatform.system}.default; # Genelec SAM monitor control over the GLM USB adapter
     # Extracted to github:neg-serg/telegram-notify, which owns the build and its tests.

@@ -29,3 +29,5 @@ operations helper layer. Scripts that need `/zero`, a GPU or a venv stay out of 
 - `modules/user/nix-maid/cli/local-bin.nix`: `inputs.music-stack + "/libs/launchers.nix"`.
 - `modules/media/audio/music-tagging.nix` and the `Justfile`'s `music_ops` path are unchanged: both
   already pointed at `music-stack`.
+- The package attribute is `pkgs.neg.music-ai` (`.#music-ai`) since the same day: the `-libs` suffix
+  said nothing the `libs/` path does not already say.

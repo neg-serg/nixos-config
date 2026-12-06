@@ -23,7 +23,7 @@
         # renders the scripts at build time; here they are only linked into
         # ~/.local/bin.
         musicLaunchers = pkgs.callPackage (inputs.music-stack + "/libs/launchers.nix") {
-          musicAiLibs = pkgs.neg.music-ai-libs;
+          musicAiLibs = pkgs.neg.music-ai;
           python = pkgs.python312;
           midiTranscribePayload = pkgs.music.midi-transcribe-payload;
           gccLibDir = "${pkgs.gcc.cc.lib}/lib"; # libstdc++/libgomp for the torch wheels

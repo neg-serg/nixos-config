@@ -230,7 +230,7 @@
   music-index-tools = pkgs.neg.music-index-tools;
   # Music-AI payloads (embedding, CLAP tagging, MTG heads, captioning): the
   # launchers render `@MUSIC_AI_LIB@` from this package's `lib/`.
-  music-ai-libs = pkgs.neg.music-ai-libs;
+  music-ai = pkgs.neg.music-ai;
 
   camillagui = pkgs.camillagui; # web GUI for CamillaDSP (backend + prebuilt React frontend)
   atrium = pkgs.atrium; # Wayland multiseat display manager
