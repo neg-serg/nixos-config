@@ -1080,11 +1080,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796590755,
-        "narHash": "sha256-AeSNwz4GCaNf5ogBW4+IPGTGjSAfgsrimNhoQyeIU6k=",
+        "lastModified": 1796592231,
+        "narHash": "sha256-PdBrVbIWgNKk6WLAlhfS/A8Hs/7WRARX72+oyzGG4ZA=",
         "owner": "neg-serg",
         "repo": "nixos-pkgs",
-        "rev": "7bb5ce069f98ebe3d57043dacc9635de211b4e50",
+        "rev": "5515a0e3623a81d8ac518d68b2de9d3247323981",
         "type": "github"
       },
       "original": {
