@@ -95,9 +95,11 @@ The rollout watcher then activated that tree by itself (journal 13:45): `/run/cu
   the toolchain. Today's switch changed that path and garbage collection removed the old one, so
   every rustup build died with `ld returned 127` while cargo said only "linking with `cc` failed":
   aurora's fuzz, Android and build-gate jobs, and the pre-commit gate here.
-  `scripts/dev/repair-rustup-linker.sh` (`just repair-rustup-linker`) rewrites the wrappers to
+  `scripts/dev/repair-rustup-linker.sh` (`just repair-rustup-linker`) rewrote the wrappers to
   resolve the live rustup at run time; after it, a trivial `rustc` build and both toolchains link
-  again, and aurora's Android and fuzz jobs went green on the next run.
+  again, and aurora's Android and fuzz jobs went green on the next run. The script and its recipe
+  were removed on 2026-12-06; if this recurs, rewrite each `gcc-ld/ld.lld` to resolve the live
+  rustup the same way.
 - **`aurora`'s build gate skips the scene harvest without a display** (`381293c6`). The runner has
   the daemon and the GPU but no compositor connection, and the scenes died with "neither
   WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY is set" — a failure for a check that could not run.

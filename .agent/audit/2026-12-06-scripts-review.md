@@ -119,10 +119,10 @@ records that the gate was removed. `--check` is now reachable only by hand. Deci
 | `nix-seed-fods.sh`          | 459       | keep in Bash; generic enough to live in its own repo later, but it must call `nix-prefetch-url` for exact `flat`/`nar` semantics         |
 | `flake-bump-own.sh` + test  | 321 + 291 | keep; the 28-name list duplicates `flake.lock`, and the two reject loops are most of the size                                            |
 | `build-toplevel.sh` + test  | 48 + 43   | keep — deploy-critical, tested                                                                                                           |
-| `eval-bench.sh`             | 141       | keep; baseline is 33 days old and measures the plain-eval path agents no longer pay                                                      |
-| `pending-version.sh`        | 75        | keep                                                                                                                                     |
-| `check-lan-https.sh`        | 98        | keep                                                                                                                                     |
-| `repair-rustup-linker.sh`   | 61        | keep until the rustup package stops baking store paths into wrappers                                                                     |
+| `eval-bench.sh`             | 141       | **removed** (`ad427dab`): manual-only, stale baseline, the memoised gate is the live path                                                |
+| `pending-version.sh`        | 75        | **removed** (`ad427dab`): never run, overlaps `nixos-version` and `nix store diff-closures`                                              |
+| `check-lan-https.sh`        | 98        | **removed** (later on 2026-12-06): the Caddy check is a manual anonymous-401 / authenticated-200 probe                                   |
+| `repair-rustup-linker.sh`   | 61        | **removed** (later on 2026-12-06); the incident note keeps the wrapper fix for a recurrence                                              |
 | `qmk-wellum.sh`             | 108       | keep — keymap sources live under `files/hardware/qmk/`                                                                                   |
 | `steam-rct32.sh`            | 73        | keep; move next to `modules/user/games/`                                                                                                 |
 
@@ -241,6 +241,8 @@ target subsystem; step 6 is done.
   `check-absolute-home.sh` and `check-relative-paths.sh` merged into `check-paths.sh`. The suite is
   11 gates, and `all_syntax` also runs for `*.sh`/`*.bash` changes.
 - `eval-bench.sh` + baseline and `pending-version.sh` removed; `repo-stats.sh` only prints.
+- `check-lan-https.sh` and `repair-rustup-linker.sh` removed too; the Caddy verification is the
+  manual 401/200 probe, and the rustup wrapper fix stays documented in the 2026-12-02 note.
 - `steam-rct32.sh` moved into `.agent/workflows/gaming-setup.md`; the `rct32-*` recipes are gone.
 
 ## Open decisions

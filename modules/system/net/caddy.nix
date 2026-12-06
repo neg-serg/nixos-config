@@ -30,8 +30,8 @@
 #   - adding a site: declare `vhosts.<name> = { listen; upstream; }` in
 #     hosts/trantor/services/policy.nix, keep the upstream on 127.0.0.1, and drop
 #     that service's own firewall port so Caddy is the only path.
-#   - verification: `just check-lan-https` (anonymous request must be 401,
-#     authenticated one 200; 502 means the upstream is down), and
+#   - verification: an anonymous request must be 401, an authenticated one 200
+#     (502 means the upstream is down), and
 #     `journalctl -u caddy` for TLS or config errors.
 {
   config,

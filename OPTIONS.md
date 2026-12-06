@@ -82,8 +82,7 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   breaks apps that emit absolute URLs. Every site carries `basic_auth`: the bcrypt hash is
   `files/net/caddy-basic-auth` (world-readable on purpose, derived from a random 24-character
   password), the password itself is `secrets/caddy-basic-auth.sops.yaml` (`sops -d`). The CA
-  certificate is published at `/etc/caddy/root.crt` for a one-time client import, and
-  `just check-lan-https` probes the whole path (anonymous 401, authenticated 200, upstream 502).
+  certificate is published at `/etc/caddy/root.crt` for a one-time client import.
 - **Passwordless switch is off** (`features.security.agentSwitch.enable` and
   `features.system.rolloutWatch.enable`, both false on trantor): they move together — the watcher's
   only consumer is the root unit the switch installs. With them off nothing deploys a commit and
