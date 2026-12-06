@@ -1,5 +1,10 @@
 # Script review — what stays, what moves, what dies (2026-12-06)
 
+Superseded in part by `2026-12-06-devchecks-port.md`: the eleven `check-*` gates and
+`lint-guards.sh` are now one Python package, and "keep; trim only" for `nixos-eval-gate.sh` was
+replaced by a move-only split into `scripts/dev/eval-gate/`. The size table and the per-script
+verdicts below describe the tree as it was before that pass.
+
 Status: the lint-driver bug is fixed; the telegram, music-launcher, dsh-session and aurora-feed
 moves are done; `nix-apps status` is batched, the Hyprland gate fails on undefined variables, and
 the dead items are removed. The gate suite was later merged (see "Follow-up"), and the rollout pair
