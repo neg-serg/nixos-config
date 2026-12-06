@@ -208,7 +208,7 @@ Builds and substitution
   fetch only works on the host network.
 - `just check-source` and `just flag` pass `--option substitute false`; `just check`, `check-fast`
   and the deploy/switch targets do not. `just check` keeps substitution on because its checks take
-  tool *outputs* from nixpkgs, not a toolchain: with substitution off the build graph of the 24
+  tool *outputs* from nixpkgs, not a toolchain: with substitution off the build graph of the 23
   checks is 5.7k store paths / ~39 GiB (GHC and LLVM behind ShellCheck, the Rust toolchain behind
   `sd`/`just`), all compiled here after a nixpkgs bump. Use `just check-source` for the deliberate
   from-scratch proof and whenever the proxy is down (stalled lookups cost minutes).

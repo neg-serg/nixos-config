@@ -298,7 +298,7 @@ fmt:
 # takes from nixpkgs is tool outputs (grep, gawk, git, jq, sd, just, and
 # ShellCheck behind nixos-agent-switch), not a from-source toolchain.
 # `--option substitute false` bought no signal the checks test and charged the
-# whole build graph for it: 5.7k store paths / ~39 GiB across the 22 checks,
+# whole build graph for it: 5.7k store paths / ~39 GiB across the 23 checks,
 # with GHC, LLVM, clang and rustc among them, all compiled here once nixpkgs
 # moves. The checks themselves are never substitutable, so they still build
 # locally from the checkout; only their tools may be fetched. Substitution on is
