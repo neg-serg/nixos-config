@@ -18,6 +18,9 @@ seed_fods := "bash " + repo_root + "/scripts/dev/nix-seed-fods.sh"
 # edit there applies immediately; the weekly timer reads
 # scripts/music-refresh.sh from the pinned flake input instead.
 music_ops := env("HOME") + "/src/nix/music-stack/scripts"
+# The dsh session-format diagnostic lives in github:neg-serg/dsh-app; the recipe
+# runs the live checkout, like the music operations.
+dsh_app := env("HOME") + "/src/nix/dsh-app"
 # Nix flags for the deploy builds and the check gates: pin the client
 # substituter list instead of inheriting it. /etc/nix/nix.conf ends with the
 # installer's `extra-substituters = https://install.determinate.systems/`, which
@@ -444,9 +447,14 @@ music-selftest:
 lint-annotations:
     bash "{{repo_root}}/scripts/dev/check-package-annotations.sh" "{{repo_root}}"
 
+# Fail early when the dsh-app checkout is missing: the session-format
+# diagnostic lives there now, while the pinned input still builds dsh itself.
+dsh-app-check:
+    @test -x "{{dsh_app}}/scripts/check-dsh-sessions.sh" || { echo "dsh-app checkout missing at ~/src/nix/dsh-app" >&2; exit 1; }
+
 # Session-format regression gate for the dsh patches. Needs an installed dsh store path.
-check-dsh-sessions dsh-path:
-    bash "{{repo_root}}/scripts/dev/check-dsh-sessions.sh" {{dsh-path}}
+check-dsh-sessions dsh-path: dsh-app-check
+    bash "{{dsh_app}}/scripts/check-dsh-sessions.sh" {{dsh-path}}
 
 # Update the flake lock (all inputs). The agent session sandbox cannot write $HOME
 # (Landlock reports it writable but denies the opens), so fall back to the repo-local
