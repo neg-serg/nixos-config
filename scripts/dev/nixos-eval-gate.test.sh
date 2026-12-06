@@ -15,7 +15,6 @@ COUNT="$TEST_TMP/eval-count"
 ANSWER='{"drvPath":"/nix/store/test.drv","label":"test-label","name":"test-system","system":"x86_64-linux","toplevel":"/nix/store/test-system"}'
 mkdir -p "$REPO/scripts/dev/eval-gate" "$CACHE"
 cp "$SCRIPT_DIR/nixos-eval-gate.sh" "$REPO/scripts/dev/nixos-eval-gate.sh"
-cp "$SCRIPT_DIR/lib.sh" "$REPO/scripts/dev/lib.sh"
 # The entry sources scripts/dev/eval-gate/*.sh from its own directory, so the
 # scratch repo needs the same layout; copying only the entry would fail on a
 # missing source with a misleading evaluation error.

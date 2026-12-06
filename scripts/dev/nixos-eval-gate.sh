@@ -159,10 +159,9 @@ set -euo pipefail
 
 # The gate's body lives in eval-gate/: one file per seam of the cache key and
 # the evaluation, sourced into this shell so they share its state. The order is
-# fixed: lib.sh first (unchanged), then the shared diagnostics, then the two key
-# builders, the cache, and the evaluation.
+# fixed: the shared diagnostics, then the two key builders, the cache, and the
+# evaluation.
 _gate_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-. "$_gate_dir/lib.sh"
 . "$_gate_dir/eval-gate/common.sh"
 . "$_gate_dir/eval-gate/inputs.sh"
 . "$_gate_dir/eval-gate/tree.sh"
