@@ -1,4 +1,5 @@
 {
+  pkgs,
   mkScriptCheck,
   ...
 }:
@@ -11,7 +12,12 @@
 # missing real binary — a shim that silently swallows nix would be worse than
 # the original error.
 
-mkScriptCheck "nix-wrapper" [ ] ''
-  # Splice the whole scripts/dev dir so the gate finds lib.sh next to itself.
-  bash ${../../scripts/dev}/check-nix-wrapper.sh ${../../modules/user/nix-maid/cli/local-bin/bin/nix}
+mkScriptCheck "nix-wrapper" [ pkgs.python3 ] ''
+  # The gate reads the shim from its usual repo location, so the build gives it
+  # a scratch checkout holding only that file.
+  mkdir -p "$TMPDIR/repo/modules/user/nix-maid/cli/local-bin/bin"
+  cp ${../../modules/user/nix-maid/cli/local-bin/bin/nix} \
+    "$TMPDIR/repo/modules/user/nix-maid/cli/local-bin/bin/nix"
+  PYTHONPATH=${../../scripts/dev} PYTHONDONTWRITEBYTECODE=1 \
+    python3 -m devchecks nix-wrapper --root "$TMPDIR/repo"
 ''

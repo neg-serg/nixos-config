@@ -22,7 +22,7 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
   `pipewire` + `wireplumber`). Preset service keys are merged under the caller's own `serviceConfig`
   (caller wins per key), so `presets = [ "restartOnFailure" ]` + `RestartSec = 3` keeps the shared
   policy while tuning the delay; a raw `Restart = "on-failure"` inside `systemd.user.services` is
-  rejected by the `restart-preset` rule in `scripts/dev/lint-guards.sh`.
+  rejected by the `restart-preset` rule of the `guards` gate (`scripts/dev/devchecks/`).
 - `jack-app.nix` — the two PipeWire/JACK unit shapes the audio stack repeats, built on
   `mkUserService`: `mkUnit` is the port *watcher* (poll `pw-link -o`, link the app's out ports into
   the `game-stereo` sink as soon as they appear — pipewire-jack never auto-connects and WirePlumber
@@ -143,8 +143,8 @@ fzf and lists who uses it, and
 `paths resolve ../../../lib/x.nix --from hosts/trantor/services/y.nix` resolves a relative reference
 (and warns when it leaves the repo).
 
-The rule is enforced: `scripts/dev/check-paths.sh` (run by `just lint`) fails on **any** `../` in
-`modules/`, `hosts/` and `overlays/` — the three trees are at zero. A line that truly must go up
-carries `# allow-relative: <reason>` on itself or the line before it; a file whose `../` all belong
-to something embedded (a build script walking the unpacked source tree) carries
+The rule is enforced: the `paths` gate (`scripts/dev/devchecks/`, run by `just lint`) fails on
+**any** `../` in `modules/`, `hosts/` and `overlays/` — the three trees are at zero. A line that
+truly must go up carries `# allow-relative: <reason>` on itself or the line before it; a file whose
+`../` all belong to something embedded (a build script walking the unpacked source tree) carries
 `# allow-relative-file: <reason>` and is listed by the guard, so the exemption stays visible.

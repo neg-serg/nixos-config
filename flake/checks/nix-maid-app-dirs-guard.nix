@@ -12,9 +12,12 @@
 # A hand-rolled builtins.readDir filter would import every entry and break
 # evaluation with "Path '.../apps/<name>/default.nix' does not exist".
 
-mkScriptCheck "nix-maid-app-dirs" [ pkgs.gnugrep ] ''
-  # Splice the whole scripts/dev dir so the gate finds lib.sh next to itself.
-  bash ${../../scripts/dev}/check-nix-maid-app-dirs.sh \
-    ${../../modules/user/nix-maid/apps} \
-    ${../../lib/neg-helpers.nix}
+mkScriptCheck "nix-maid-app-dirs" [ pkgs.python3 ] ''
+  # The gate reads its two inputs from their usual repo locations, so the build
+  # gives it a scratch checkout holding only those.
+  mkdir -p "$TMPDIR/repo/modules/user/nix-maid" "$TMPDIR/repo/lib"
+  cp -r ${../../modules/user/nix-maid/apps} "$TMPDIR/repo/modules/user/nix-maid/apps"
+  cp ${../../lib/neg-helpers.nix} "$TMPDIR/repo/lib/neg-helpers.nix"
+  PYTHONPATH=${../../scripts/dev} PYTHONDONTWRITEBYTECODE=1 \
+    python3 -m devchecks nix-maid-app-dirs --root "$TMPDIR/repo"
 ''

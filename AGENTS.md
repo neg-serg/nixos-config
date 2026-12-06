@@ -11,8 +11,8 @@ Communication language (hard rule)
   in doubt: Russian for chat, English for docs.
 - Code comments (Nix, Lua, Bash, Rust, ...) and commit messages are English only: an English
   imperative subject and an English body.
-- `just lint` runs `scripts/dev/check-markdown-language.sh` over git-visible `*.md` and rejects CJK
-  and Cyrillic; three glyph-example files are allowlisted. Keep docs English.
+- `just lint` runs the `markdown-language` gate (`scripts/dev/devchecks/`) over git-visible `*.md`
+  and rejects CJK and Cyrillic; three glyph-example files are allowlisted. Keep docs English.
 
 Scope
 
@@ -216,7 +216,8 @@ Builds and substitution
   (`scripts/dev/nix-seed-fods.sh`).
 - In a sandboxed agent session bare `nix` works through `modules/user/nix-maid/cli/local-bin/bin/nix` →
   `~/.local/bin/nix`, which keeps the fetcher cache writable; outside a sandbox it is a
-  passthrough. Guard: `scripts/dev/check-nix-wrapper.sh` (flake check `nix-wrapper-guard`).
+  passthrough. Guard: the `nix-wrapper` gate in `scripts/dev/devchecks/` (flake check
+  `nix-wrapper-guard`).
 
 Privileges
 

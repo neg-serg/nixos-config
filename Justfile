@@ -420,7 +420,8 @@ music-selftest:
 
 # Check that all packages in environment.systemPackages have inline annotations
 lint-annotations:
-    bash "{{repo_root}}/scripts/dev/check-package-annotations.sh" "{{repo_root}}"
+    PYTHONPATH="{{repo_root}}/scripts/dev" PYTHONDONTWRITEBYTECODE=1 \
+      python3 -m devchecks annotations --root "{{repo_root}}"
 
 # Fail early when the dsh-app checkout is missing: the session-format
 # diagnostic lives there now, while the pinned input still builds dsh itself.

@@ -44,8 +44,9 @@ A failure is reported per gate and does not cancel the others; the summary names
 and the exit status is 1. To reproduce one gate in isolation or force a serial run:
 
 ```bash
-LINT_JOBS=1 PMAP_JOBS=1 bash scripts/dev/lint.sh   # one gate, one file
-bash scripts/dev/check-all-syntax.sh               # a single gate
+LINT_JOBS=1 bash scripts/dev/lint.sh                 # one gate at a time
+PYTHONPATH=scripts/dev python3 -m devchecks all-syntax   # a single gate
+PYTHONPATH=scripts/dev python3 -m devchecks --list       # the gate names
 ```
 
 ## Available Checks

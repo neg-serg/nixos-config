@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # The `just lint` suite: every repo gate, run concurrently.
 #
+# This driver owns the concurrency, the report order and the skip policy. The
+# gates themselves are `scripts/dev/devchecks/` — one stdlib-only Python
+# package, called as `python3 -m devchecks <gate>` from `devcheck` below, with
+# its own pytest suite. The rules that stayed in shell are the external
+# linters (statix, deadnix, ruff, black, taplo, selene), which are already
+# command invocations.
+#
 # Each gate is one function below; GATES is the ordered table. The gates only
 # read the tree, so they run at the same time (bounded by LINT_JOBS, default
 # nproc) and their output is captured, then replayed in table order. The report
@@ -33,6 +40,25 @@ if [ "${1:-}" = "--changed" ]; then
 fi
 REPO_ROOT="$(repo_root "${1:-}")"
 cd "$REPO_ROOT"
+
+# ── the Python gates ─────────────────────────────────────────────────────────
+# The `check-*` scripts are one package now: `scripts/dev/devchecks`, callable
+# as `python3 -m devchecks <gate> --root <repo>`. It is stdlib-only, so the
+# same call works here and inside a flake-check sandbox. PYTHONPATH is set per
+# call rather than exported: the other tools in this suite are not Python and
+# must not inherit it.
+PYTHONPATH_DEV="$REPO_ROOT/scripts/dev"
+
+devcheck() {
+  local gate=$1
+  shift
+  if ! command -v python3 > /dev/null 2>&1; then
+    printf '%s\n' "${c_warn}python3 not found — skipping the $gate gate${c_reset}"
+    return 0
+  fi
+  PYTHONPATH="$PYTHONPATH_DEV" PYTHONDONTWRITEBYTECODE=1 \
+    python3 -m devchecks "$gate" --root "$REPO_ROOT" "$@"
+}
 
 # ── colour ───────────────────────────────────────────────────────────────────
 # A gate's output is captured to a file and replayed afterwards, so a tool
@@ -95,9 +121,9 @@ gate_nix() {
   statix check -c tooling/statix.toml -- . || return $?
   deadnix --fail . || return $?
   # Repo-wide Nix anti-patterns (with-pkgs forms, ExecStart file/dir mutations,
-  # bare `with lib`). Rule list and env gates:
-  #   bash scripts/dev/lint-guards.sh --list
-  bash "$REPO_ROOT/scripts/dev/lint-guards.sh" "$REPO_ROOT"
+  # bare `with lib`, hand-rolled restart policies). Rule list:
+  #   python3 -m devchecks --list guards
+  devcheck guards
 }
 
 gate_python() {
@@ -142,33 +168,49 @@ gate_lua() {
 }
 
 gate_hyprland_vars() {
-  bash "$REPO_ROOT/scripts/dev/check-hyprland-vars.sh" "$REPO_ROOT"
+  devcheck hyprland-vars
 }
 
 gate_paths() {
-  bash "$REPO_ROOT/scripts/dev/check-paths.sh" "$REPO_ROOT"
+  devcheck paths
 }
 
 gate_doc_links() {
-  bash "$REPO_ROOT/scripts/dev/check-doc-links.sh" "$REPO_ROOT"
+  devcheck doc-links
 }
 
 # One domain = one directory with a default.nix; modules/README.md holds the
 # only hand-kept copy of that list, so the gate compares both directions.
 gate_domain_map() {
-  bash "$REPO_ROOT/scripts/dev/check-domain-map.sh" "$REPO_ROOT"
+  devcheck domain-map
 }
 
 gate_markdown_language() {
-  bash "$REPO_ROOT/scripts/dev/check-markdown-language.sh"
+  devcheck markdown-language
 }
 
 gate_all_syntax() {
-  bash "$REPO_ROOT/scripts/dev/check-all-syntax.sh" "$REPO_ROOT"
+  devcheck all-syntax
 }
 
 gate_annotations() {
-  bash "$REPO_ROOT/scripts/dev/check-package-annotations.sh" "$REPO_ROOT"
+  devcheck annotations
+}
+
+# The gate implementations themselves: each test builds a throwaway checkout
+# and asserts the diagnostic for a known-bad tree. A plain PATH has no pytest,
+# so this only runs under `nix develop .#lint`; `just check`'s
+# `devchecks-tests` flake check is the run that cannot be skipped.
+gate_devchecks() {
+  if ! command -v pytest > /dev/null 2>&1; then
+    printf '%s\n' \
+      "${c_warn}pytest not found — skipping the devchecks suite (use \`just check\` or \`nix develop .#lint\`)${c_reset}"
+    return 0
+  fi
+  (
+    cd "$PYTHONPATH_DEV" || return $?
+    PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests -q -p no:cacheprovider
+  )
 }
 
 # Ordered gate table. Order is the report order; execution is concurrent.
@@ -197,6 +239,7 @@ GATES=(
   markdown_language
   all_syntax
   annotations
+  devchecks
 )
 
 # With `--changed`, a gate listed here runs only when a file it covers changed
@@ -212,6 +255,7 @@ declare -A GATE_PATHS=(
   [markdown_language]='*.md'
   [all_syntax]='*.lua *.luau *.js *.json *.jsonc *.toml *.css *.sh *.bash'
   [annotations]='modules/*'
+  [devchecks]='scripts/dev/*.py'
 )
 
 gate_changed() {
