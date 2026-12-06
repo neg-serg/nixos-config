@@ -47,9 +47,8 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
 | `pkgs.neg.renoise-redux`                                                                             | `nixos-music`                          | the host passes the licensed `renoise-src` path input                                                                                                                      |
 | `pkgs.neg.rsmetrx`, `.tint`, `.genlc`, `.tgchat-rs`, `.telegram-notify`, `.sing-box-proxy`, `.lusty` | one repository per tool                | consumed as the repository's package output; no local recipe                                                                                                               |
 | `pkgs.hyprwhspr`, `pkgs.wallhaven`                                                                   | `vicinae-extensions`                   | the module keeps the package list and the extension symlinks                                                                                                               |
-| `pkgs.neg.music-ai-libs`                                                                             | `music-ai-libs`                        | the payloads and the launchers (`launchers/`, `launchers.nix`) live there; the host passes interpreter, venv/model and payload values (see below)                          |
-| — (no package; `scripts/`)                                                                           | `music-stack`                          | the timer and the `features.media.audio.musicTagging.*` options stay here; the host reads `scripts/music-refresh.sh` from the input                                        |
-| `pkgs.music.midi-transcribe`                                                                         | `nixos-music`                          | the host passes its payload path to the launcher in `music-ai-libs` (`venv-denoise`; CPU on this host)                                                                     |
+| `pkgs.neg.music-ai-libs`                                                                             | `music-stack`                          | payloads and launchers live in `libs/`; the timer, the `features.media.audio.musicTagging.*` options and the `scripts/` read stay here (see below)                         |
+| `pkgs.music.midi-transcribe`                                                                         | `nixos-music`                          | the host passes its payload path to the launcher in `music-stack/libs` (`venv-denoise`; CPU on this host)                                                                  |
 
 ## Hard constraints
 
@@ -83,10 +82,10 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
   `music_transcribe`, `speech_clone`) and the launchers (`audio-analysis`, `audio-beats`, `demucs`,
   `groovae`, `midi-transcribe-gpu`, `moss-music`, `music-describe`, `music-embed`, `music-mtg-tags`,
   `music-tags`, `pitch-f0`, `rave`, `rave-vc`, `seed-vc`, `stems`, `triposr`, `tts-clone`,
-  `whisperx`, and the shared `_music_ai_env.sh`) live in `music-ai-libs`. `launchers.nix` renders
-  the scripts; the host passes `musicAiBase` (`/zero/ai/music-ai`), the interpreter, the venv/model
-  paths and `pkgs.neg.music-ai-libs` from `local-bin.nix`, then links the package names into
-  `~/.local/bin`.
+  `whisperx`, and the shared `_music_ai_env.sh`) live in `music-stack/libs`. `libs/launchers.nix`
+  renders the scripts; the host passes `musicAiBase` (`/zero/ai/music-ai`), the interpreter, the
+  venv/model paths and `pkgs.neg.music-ai-libs` from `local-bin.nix`, then links the package names
+  into `~/.local/bin`.
 - `basic-pitch`, `song2midi`, `transcribe-high` and `rembg` were removed on 2026-12-03: their pip
   venvs held only the virtualenv shims (and `rembg` had lost `click`). `rave` and `rave-vc` came
   back on 2026-12-04 after `venv-rave311` was rebuilt, `groovae` gained a launcher then, and
@@ -98,7 +97,7 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
   `htdemucs_ft`/`htdemucs_6s` models as `demucs` behind a second CLI. Do not re-add either without
   re-running that comparison.
 - `just music-selftest` builds the same package. The operations scripts (ROCm swap, model mirrors,
-  venv repair, refresh) live in `github:neg-serg/music-stack`. Do not add `music_*.py` or
+  venv repair, refresh) live in `scripts/` of the same repository. Do not add `music_*.py` or
   `speech_*.py` payloads back next to the launchers.
 - `midi-transcribe-gpu` runs `${pkgs.music.midi-transcribe}/lib/midi-transcribe` through
   `venv-denoise`, wired by `@MIDI_TRANSCRIBE_PAYLOAD@`. Despite the name it runs on the CPU here:

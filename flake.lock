@@ -1014,26 +1014,6 @@
         "type": "github"
       }
     },
-    "music-ai-libs": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796584404,
-        "narHash": "sha256-A2UPVNzlRyEIDNaUS7EtblDcOvvdjszUdRDUxTq+AF8=",
-        "owner": "neg-serg",
-        "repo": "music-ai-libs",
-        "rev": "b34b50f0d65ac4158d1068ac94323f782da8dbe3",
-        "type": "github"
-      },
-      "original": {
-        "owner": "neg-serg",
-        "repo": "music-ai-libs",
-        "type": "github"
-      }
-    },
     "music-stack": {
       "inputs": {
         "nixpkgs": [
@@ -1041,11 +1021,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796576007,
-        "narHash": "sha256-jCKLjYnFRzEEJljwWJhqaiASCEousXZlAHQIkLh2Pts=",
+        "lastModified": 1796591695,
+        "narHash": "sha256-yHvkz7W8qOz1piHQ4D26zbnATz+bPkfGvPmuHJgLnkU=",
         "owner": "neg-serg",
         "repo": "music-stack",
-        "rev": "8b9088c4fcfa2186f78a10e9e967f4ff251c4b05",
+        "rev": "6152acf10d540dbc0c1079811d1d21e8e96d4081",
         "type": "github"
       },
       "original": {
@@ -1642,7 +1622,6 @@
         "llm-proxy": "llm-proxy",
         "lusty": "lusty",
         "multiverse": "multiverse",
-        "music-ai-libs": "music-ai-libs",
         "music-stack": "music-stack",
         "neg-pkgs": "neg-pkgs",
         "neovim-nightly": "neovim-nightly",

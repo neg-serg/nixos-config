@@ -383,8 +383,8 @@ music-selftest:
     # cannot build them prints a skip.
     set -euo pipefail
     venv_sp=/zero/ai/music-ai/venv-analysis/lib/python3.12/site-packages
-    # The payloads come from github:neg-serg/music-ai-libs; build the package so
-    # this works without a checkout of it.
+    # The payloads come from github:neg-serg/music-stack (`libs/`); build the
+    # package so this works without a checkout of it.
     # One build for both payloads (fewer Nix invocations); on failure fall
     # back to separate builds so each payload keeps its own skip behavior.
     if out="$(nix build --no-link --print-out-paths ".#music-index-tools" ".#music-ai-libs" 2>/dev/null)"; then

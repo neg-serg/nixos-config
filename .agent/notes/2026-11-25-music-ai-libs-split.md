@@ -1,6 +1,7 @@
 # 2026-11-25 — the music-AI payloads moved to their own repository
 
-Status: extracted, published (`github:neg-serg/music-ai-libs`, `a97ffc6`), wired and built.
+Status: superseded on 2026-12-06, when `libs/` moved into `music-stack`
+(`2026-12-06-music-ai-libs-merge.md`); this note records the extraction as it happened.
 
 Repository: <https://github.com/neg-serg/music-ai-libs> (public). Live checkout:
 `~/src/nix/music-ai-libs`.

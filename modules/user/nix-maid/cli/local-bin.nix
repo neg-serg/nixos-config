@@ -17,11 +17,12 @@
         # not scripts, so they live under files/ and are rendered verbatim.
         filesDir = config.lib.neg.path "files/menu-search";
 
-        # The music-AI launchers are a package in github:neg-serg/music-ai-libs:
-        # the repository owns the scripts and their interpreter/venv preamble,
-        # while the values below stay host options. The package renders the
-        # scripts at build time; here they are only linked into ~/.local/bin.
-        musicLaunchers = pkgs.callPackage (inputs.music-ai-libs + "/launchers.nix") {
+        # The music-AI launchers are a package in github:neg-serg/music-stack
+        # (`libs/`): the repository owns the scripts and their interpreter/venv
+        # preamble, while the values below stay host options. The package
+        # renders the scripts at build time; here they are only linked into
+        # ~/.local/bin.
+        musicLaunchers = pkgs.callPackage (inputs.music-stack + "/libs/launchers.nix") {
           musicAiLibs = pkgs.neg.music-ai-libs;
           python = pkgs.python312;
           midiTranscribePayload = pkgs.music.midi-transcribe-payload;

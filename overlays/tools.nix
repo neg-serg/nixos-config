@@ -36,9 +36,9 @@ in
     lusty = callPkg (inputs.lusty.outPath) { }; # Native file/buffer picker for Neovim — external repo ~/src/main/@projects/lusty
     # Extracted to github:neg-serg/tgchat-rs, which owns the build and its tests.
     tgchat-rs = inputs.tgchat-rs.packages.${prev.stdenv.hostPlatform.system}.default; # Telegram chat access on a grammers user session (replaces the retired Telethon tgchat)
-    # Extracted to github:neg-serg/music-ai-libs, which owns the payloads and
-    # their stdlib suite; the launchers render `@MUSIC_AI_LIB@` from this.
-    music-ai-libs = callPkg (inputs.music-ai-libs + "/package.nix") { }; # Music-AI payloads (embeddings, CLAP tagging, MTG heads, captioning)
+    # The payloads and their stdlib suite live in github:neg-serg/music-stack
+    # (`libs/`); the launchers render `@MUSIC_AI_LIB@` from this.
+    music-ai-libs = callPkg (inputs.music-stack + "/libs/package.nix") { }; # Music-AI payloads (embeddings, CLAP tagging, MTG heads, captioning)
     # Extracted to github:neg-serg/genlc, which owns the crate and its packaging.
     genlc = inputs.genlc.packages.${prev.stdenv.hostPlatform.system}.default; # Genelec SAM monitor control over the GLM USB adapter
     # Extracted to github:neg-serg/telegram-notify, which owns the build and its tests.

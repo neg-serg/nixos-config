@@ -38,22 +38,12 @@
     telegram-notify = { url = "github:neg-serg/telegram-notify"; inputs.nixpkgs.follows = "nixpkgs"; };
     sing-box-proxy = { url = "github:neg-serg/sing-box-proxy"; inputs.nixpkgs.follows = "nixpkgs"; };
 
-    # music-ai-libs — the Python payloads and the shell launchers behind the
-    # music-AI tools (embeddings, CLAP tagging, MTG heads, audio-flamingo-next,
-    # MOSS). The repository owns `lib/`, `launchers/` and its stdlib suite; the
-    # host passes the interpreter, venv/model paths and payload path as the
-    # `launchers.nix` arguments.
-    music-ai-libs = {
-      url = "github:neg-serg/music-ai-libs";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # music-stack — the music-AI environments on /zero: their pins, smoke
-    # tests and the operations scripts (ROCm torch swap, model mirrors, venv
-    # repair, the incremental index/tags/playlists refresh). The host reads
-    # `scripts/music-refresh.sh` from here for the weekly timer; the rest is
-    # manual. Published (`github:neg-serg/music-stack`), so `just bump-own`
-    # covers it; the live checkout stays at `~/src/nix/music-stack`.
+    # music-stack — payloads and launchers under `libs/` (embeddings, CLAP
+    # tagging, MTG heads, audio-flamingo-next, MOSS), the /zero environments and
+    # the operations scripts (ROCm swap, model mirrors, venv repair, the refresh
+    # the weekly timer runs). The host passes interpreter, venv/model and payload
+    # paths to `libs/launchers.nix` and reads `scripts/music-refresh.sh`;
+    # `just bump-own` covers it, the live checkout is `~/src/nix/music-stack`.
     music-stack = {
       url = "github:neg-serg/music-stack";
       inputs.nixpkgs.follows = "nixpkgs";
