@@ -67,10 +67,10 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
   applied by `overlays/migrated.nix`. Its source ships inside nixpkgs itself, so a nixpkgs bump can
   move `main.rs` under the patch: rebase there, keep the bytes the guard asserts on, re-lock here.
   The guard runs from `just check` and as a check in the owning repository.
-- `rom`, `camilladsp`, `mprime` and the `newt`/`sqliteodbc`/`bmake` source repoints live in
-  `nixos-pkgs` (`overlays/migrated.nix`, `overlays/fix-sources.nix`); the host keeps no patch files.
-  The `hyprscratch` keep-alive exit is committed in that fork, and the overlay only selects its
-  default output.
+- `rom`, `camilladsp` and the `newt`/`sqliteodbc`/`bmake` source repoints live in `nixos-pkgs`
+  (`overlays/migrated.nix`, `overlays/fix-sources.nix`); the host keeps no patch files. The
+  `hyprscratch` keep-alive exit is committed in that fork, and the overlay only selects its default
+  output.
 - The licensed Renoise/Redux installers cannot live here (GitHub's 100 MB limit, and pure evaluation
   rejects absolute paths): they sit under `$XDG_DATA_HOME/nixos-src/renoise` and arrive as the
   `renoise-src` path input, so a clone without that directory fails to evaluate them.

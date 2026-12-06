@@ -12,10 +12,9 @@ stdenvNoCC.mkDerivation rec {
   # The upstream repository (github:neg-serg/Alkano-aio) was deleted: `git
   # ls-remote` and the authenticated API both answer 404 for v0.0.1, so
   # fetchFromGitHub can only work while a store copy survives. The same tree is
-  # republished as a release asset of github:neg-serg/nixos-sources (the pattern
-  # mprime already uses), and this fetches bytes that exist. The
-  # tarball's root directory is the sourceRoot below, so `Alkano-aio/` still
-  # lands where installPhase expects it.
+  # republished as a release asset of github:neg-serg/nixos-sources, and this
+  # fetches bytes that exist. The tarball's root directory is the sourceRoot
+  # below, so `Alkano-aio/` still lands where installPhase expects it.
   src = fetchurl {
     name = "Alkano-aio-${version}.tar.gz";
     url = "https://github.com/neg-serg/nixos-sources/releases/download/v1/Alkano-aio-${version}.tar.gz";

@@ -93,7 +93,6 @@
   docker-language-server = pkgs.docker-language-server; # Dockerfile LSP (modules/user/neovim.nix)
   lazygit = pkgs.lazygit; # Git TUI for Snacks.lazygit (modules/user/neovim.nix)
   scc = pkgs.scc; # parallel code counter (modules/dev/pkgs/default.nix)
-  mprime = pkgs.mprime; # Prime95 CPU torture test (modules/user/games/performance.nix)
   himalaya = pkgs.himalaya; # async email CLI (modules/user/mail.nix)
   sacad = pkgs.sacad; # album art downloader (modules/user/nix-maid/sys/media.nix)
   proton-ge-bin = pkgs.proton-ge-bin; # GE-Proton, materialised into Steam's compat dir by a login unit
