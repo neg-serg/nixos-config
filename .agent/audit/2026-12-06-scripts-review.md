@@ -1,8 +1,8 @@
 # Script review — what stays, what moves, what dies (2026-12-06)
 
-Status: the lint-driver bug is fixed and the `telegram-send` move is done in this session; the
-remaining deletions and extractions are proposals awaiting a decision. Measurements were taken on
-trantor on 2026-12-06.
+Status: the lint-driver bug is fixed, the `telegram-send` move is done and `nix-apps status` is
+batched in this session; the remaining deletions and extractions are proposals awaiting a decision.
+Measurements were taken on trantor on 2026-12-06.
 
 ## Baseline
 
@@ -17,21 +17,21 @@ The tree carries ~100 script files and ~13.5k lines, 15 % of the repository:
 
 Measured costs that decide the "rewrite it in Rust" question:
 
-| measurement                            | value                           | how                                                                                       |
-| -------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
-| `just lint`, all 13 gates              | **0.5 s**                       | `LINT_TIMING=1 just lint`; python 0.48 s, nix 0.13 s                                      |
-| `bash -c true`                         | 1.4 ms                          | hyperfine, 2 087 runs                                                                     |
-| a 250–1 000-line Bash script, `--help` | 2.5–4.1 ms                      | nix-apps, ksmctl, eval gate                                                               |
-| `llmctl.py --help`                     | 54.9 ms                         | hyperfine, 54 runs (imports + argparse)                                                   |
-| eval gate hit                          | 55 ms tier A, 34 ms tier B      | measured with a temp cache; the default `~/.cache` is not writable in a sandboxed session |
-| eval gate miss                         | ~0.44 s label / ~2.2 s toplevel | same; Nix evaluates 2 232 derivations                                                     |
-| `nix-apps status`, 73 roots            | 3.1 s                           | timed; one `nix eval` per root                                                            |
-| aurora scope feed, 48 kHz              | 0.54 % of one core              | 5.4 ms per second of audio                                                                |
+| measurement                            | value                            | how                                                                                       |
+| -------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `just lint`, all 13 gates              | **0.5 s**                        | `LINT_TIMING=1 just lint`; python 0.48 s, nix 0.13 s                                      |
+| `bash -c true`                         | 1.4 ms                           | hyperfine, 2 087 runs                                                                     |
+| a 250–1 000-line Bash script, `--help` | 2.5–4.1 ms                       | nix-apps, ksmctl, eval gate                                                               |
+| `llmctl.py --help`                     | 54.9 ms                          | hyperfine, 54 runs (imports + argparse)                                                   |
+| eval gate hit                          | 55 ms tier A, 34 ms tier B       | measured with a temp cache; the default `~/.cache` is not writable in a sandboxed session |
+| eval gate miss                         | ~0.44 s label / ~2.2 s toplevel  | same; Nix evaluates 2 232 derivations                                                     |
+| `nix-apps status`, 73 roots            | 38.6 s → 2.9 s cold / 0.7 s warm | batched; output byte-identical                                                            |
+| aurora scope feed, 48 kHz              | 0.54 % of one core               | 5.4 ms per second of audio                                                                |
 
 Conclusion: **speed is not a reason to port the remaining scripts to Rust.** The expensive parts are
 Nix evaluation, model inference and the network. Bash startup is 2–4 ms; a Rust binary would save
-1–2 ms of it. The one measurable script-level waste is `nix-apps`, where a CLI loop pays one Nix
-process per root — a batching bug, not a language problem.
+1–2 ms of it. The one measured script-level waste was `nix-apps`, where a CLI loop paid one Nix
+process per root — a batching bug, not a language problem; fixed in `b11ef310`.
 
 ## The gate driver was silently passing failures (fixed)
 
@@ -174,10 +174,12 @@ Two real issues hide here:
    udiskie (`session-helpers.nix:22`) and the root `usb-mount` at `/mnt/<label>`. The root mount is
    the only session-independent path, so it is not redundant, but the actors should be reconciled.
    Unverified: which one wins a race for one stick; a live insert is needed.
-1. **`nix-apps` is O(roots) in Nix processes** — one `nix eval --raw` per root in `status`
-   (`nix-apps.sh:105`), one `nix build` per launcher in `seed` (`:241`); 73 roots take 3.1 s. Batch
-   with one `nix eval --json` and one multi-installable `nix build`. This is the only measured
-   script-level speedup.
+1. **`nix-apps` was O(roots) in Nix processes** — one `nix eval --raw` per root in `status`, one
+   `nix build` per launcher in `seed`. **Done for `status`** (`b11ef310`): one `attrNames` eval and
+   one multi-installable `nix build --dry-run --json` replace the loop; 73 roots went from 38.6 s
+   cold to 2.9 s cold / 0.7 s warm with byte-identical output. `seed` remains per-launcher on
+   purpose: it runs after a switch and builds the missing roots, where a failed batch would hide
+   which launcher is broken.
 
 ### F. `llmctl.py` — keep in the tree
 
@@ -215,8 +217,8 @@ medium projects; neither is needed for this host to be clean.
 1. **Delete the dead copies** (no behavior change): `font_zoom.py`, `ksmctl.sh` + `ksm.nix` + its
    import, `mimedump` + the `X` macro. ~960 lines, one commit. Gate: `just fmt`, `just lint`,
    `just check` (the module set and mail config change).
-1. **Speed up `nix-apps`**: batch `status`/`seed`. Gate: same output on the current 73 roots and a
-   before/after timing.
+1. **Speed up `nix-apps`**: batch `status`/`seed`. **Done for `status`** (`b11ef310`): identical
+   output on the 73 roots, 38.6 s → 2.9 s cold / 0.7 s warm.
 1. **Move `steam-rct32.sh`** next to the games module; update the Justfile path.
 1. **Extract the music launchers** into `music-ai-libs`; host passes option values. Gate:
    `just music-selftest`, one launcher per interpreter family, `just check`.
