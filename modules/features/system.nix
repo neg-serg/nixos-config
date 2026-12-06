@@ -145,7 +145,11 @@
     "modules/user/nix-maid/sys/secrets.nix"
     "modules/user/nix-maid/sys/user-services/rollout-watch.nix"
     "modules/user/nix-maid/sys/user-services/flake-bump.nix"
+    # The artifact gate: the CLI and the modules that compute its eval cache
+    # keys. A change to either can make the gate accept what it used to refuse,
+    # which is the point of verifying an artifact before the switch.
     "scripts/dev/nixos-eval-gate.sh"
+    "scripts/dev/eval-gate/"
     "scripts/dev/flake-bump-own.sh"
     "Justfile"
     "flake.lock"
