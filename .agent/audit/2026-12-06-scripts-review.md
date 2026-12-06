@@ -112,9 +112,9 @@ parser for the same tree, and could save at most ~0.4 s. Keep Bash.
 | `check-relative-paths.sh`        | 85       | keep                                                                                                                 |
 | `check-shell-palette.sh`         | 201      | keep; runs only in the flake check, so a broken `dircolors` passes the commit hook — adding it to lint costs 0.025 s |
 
-`repo-stats.sh` is a false claim: its header says "`just lint` runs --check", while `lint.sh:191`
-records that the gate was removed. `--check` is now reachable only by hand. Decide: wire it back
-(costs an eval and README edits on every move) or delete the `--check` half and the comment.
+`repo-stats.sh` printed a decorative README table that nothing compared; its header also claimed
+"`just lint` runs --check", which `lint.sh` had already dropped. Both the script and the table are
+gone (`78e21de7`).
 
 ### B. Repo operations — keep
 
@@ -234,8 +234,8 @@ medium projects; neither is needed for this host to be clean.
    **Done** (commit `3d9ca76`); `just check` passed and `security-regressions` greps the new source.
 1. **Move the aurora feed** into `aurora`. **Done** (`95793fe5`, host `096dd827`): the package
    builds `aurora-scope-feed`, and the 130-sample output is byte-identical to the Python version.
-1. **Clean stale wiring docs**: `repo-stats` header, `check-all-syntax` YAML claim, the two missing
-   markdown allowlist paths, `tooling/treefmt.toml` claims about deadnix/statix/shellcheck.
+1. **Clean stale wiring docs**: `check-all-syntax` YAML claim, the two missing markdown allowlist
+   paths, `tooling/treefmt.toml` claims about deadnix/statix/shellcheck.
 
 Steps 2–4 are local and safe. Steps 5 and 7 change ownership and need a working session on the
 target subsystem; step 6 is done.
@@ -245,7 +245,8 @@ target subsystem; step 6 is done.
 - `check-osh-syntax.sh` folded into `check-all-syntax.sh` (shell corpus by shebang, pmap);
   `check-absolute-home.sh` and `check-relative-paths.sh` merged into `check-paths.sh`. The suite is
   11 gates, and `all_syntax` also runs for `*.sh`/`*.bash` changes.
-- `eval-bench.sh` + baseline and `pending-version.sh` removed; `repo-stats.sh` only prints.
+- `eval-bench.sh` + baseline and `pending-version.sh` removed; `repo-stats.sh` removed with the
+  README counters (`78e21de7`).
 - `check-lan-https.sh` and `repair-rustup-linker.sh` removed too; the Caddy verification is the
   manual 401/200 probe, and the rustup wrapper fix stays documented in the 2026-12-02 note.
 - `steam-rct32.sh` moved into `.agent/workflows/gaming-setup.md`; the `rct32-*` recipes are gone.

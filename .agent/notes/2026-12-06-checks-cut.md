@@ -50,8 +50,8 @@ fails, LocalSend stays reachable on any LAN — stayed the same and is still ass
   the file through both `dircolors` implementations, which is the bug that bit).
 - `repo_stats` is gone, and so is the `stats-check` recipe: it only compared the README "By The
   Numbers" table with the tree, so every moved file demanded a README edit and it never caught
-  anything else. `just stats` still prints the numbers; they are decorative, and the table was
-  updated one last time (Nix Files 491).
+  anything else. `just stats` printed the numbers until the table and the script were both removed
+  (`78e21de7`).
 
 ## Follow-up, same day: the warning wall and the last duplicate
 

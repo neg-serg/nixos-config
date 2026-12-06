@@ -184,8 +184,8 @@ flowchart LR
 
 - 🎨 **Hyprland** - Dynamic tiling Wayland compositor
 
-- 📐 **19 Workspaces** - Semantic routing (term, web, dev, games, etc.)
-- 💾 **8 Scratchpads** - Telegram, Music, Mail, Mixer, Torrents, Teardown, VPN, Rebuild
+- 📐 **20 Workspaces** - Semantic routing (term, web, dev, games, etc.)
+- 💾 **Scratchpads** - Telegram, Mail, Torrents, Teardown, Rebuild
 - 🎛️ **pleamar Shell** - Custom status bar, panels and toasts with system info
 
 </details>
@@ -413,7 +413,7 @@ Other file managers in the closure, for different jobs:
 
 ## 🌐 Hyprland Configuration
 
-### 📐 19 Workspaces
+### 📐 20 Workspaces
 
 <div align="center">
 
@@ -429,6 +429,7 @@ Other file managers in the closure, for different jobs:
 | 8 | 𐌷:pic | 🖼️ | Pictures |
 | 9 | 𐌺:vm | 💿 | Virtual Machines |
 | 10 | 𐌻:wine | 🍷 | Wine/Proton |
+| 11 | 𐌹:unity | 🕹️ | Unity Hub/Editor |
 | 12 | 𐌽:daw | 🎹 | DAW |
 | 13 | 𐌾:dw | 📊 | Data/DWM |
 | 14 | 𐌿:keyboard | ⌨️ | Keyboard tools |
@@ -437,6 +438,7 @@ Other file managers in the closure, for different jobs:
 | 17 | Ⲣ:notes | 📝 | Notes |
 | 18 | 𐍆:vital | 🎛️ | Vital synth |
 | 19 | 𐍇:rack | 🧩 | VCV Rack |
+| 20 | 𐍈:photo | 📷 | PhotoCraft editor |
 
 </div>
 
@@ -450,7 +452,6 @@ Quick-access overlays for common applications:
 | 📬 **mail** | neomutt | — (class rule only) | 50% × 50% (centered) |
 | ⬇️ **torrment** | Rustmission | `Super+T` | 98% × 40% (top-left) |
 | 📊 **teardown** | btop, plus the live dmesg log in a lazytail tab | `Super+D` | 98% × 50% (top-left) |
-| 🔒 **vpn** | tunnel status | `Super+U` | 50% × 30% (centered) |
 | 🔁 **rebuild** | `just deploy` | `Super+Shift+N` | 98% × 50% (top-left) |
 
 `Super+Shift+H` hides all scratchpads. Every row mirrors the class match, bind and window rule in
