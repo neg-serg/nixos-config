@@ -1,39 +1,27 @@
--- HyprExpo (workspace overview) — configuration applied at session start.
---
--- Load-then-push pattern: the plugin's own Lua namespace
--- (hl.plugin.hyprexpo.*) is not available while hyprland.lua is parsed — the
--- plugin is dlopen'd by the generated hyprexpo-setup helper AFTER the config
--- parse (modules/user/nix-maid/hyprland/main.nix), which then feeds this file
--- to `hyprctl eval`. Only the registered plugin config keys are set here; the
--- helper prepends a newline because hyprctl would read the leading "--" as a flag.
---
--- Dispatcher: the `hypr-expo` helper (toggle | push | select,
--- modules/user/nix-maid/hyprland/main.nix). SUPER+grave and the workspace capsule
--- in the panel both go through it. The 3-finger swipe is registered as a plugin
--- gesture with direction "vertical" below, because hyprland.lua already owns the
--- 3-finger horizontal gesture (scrolling tape).
---
--- Mouse: the fork does not read mouse buttons on its own — it exposes a `select`
--- action that looks at the tile under the pointer, and expects a bind on the
--- mouse button (upstream README: `bind = , mouse_down, hyprexpo:expo, select`).
--- hyprland.lua binds the plain left button to it through the same helper;
--- without that bind a click inside the overview does nothing at all.
+-- HyprExpo (workspace overview) configuration, pushed by `hyprctl eval` at
+-- session start: hl.plugin.hyprexpo.* does not exist while hyprland.lua is
+-- parsed, because the plugin is dlopen'd by the generated hyprexpo-setup helper
+-- after that parse (modules/user/nix-maid/hyprland/main.nix). The helper
+-- prepends a newline, since hyprctl would read a leading "--" as a flag.
+
+-- Dispatcher: the `hypr-expo` helper (toggle | push | select), used by
+-- SUPER+grave and the panel capsule. The 3-finger vertical gesture is below;
+-- hyprland.lua already owns the 3-finger horizontal one (scrolling tape).
+
+-- Mouse: the fork does not read buttons itself — `select` inspects the tile
+-- under the pointer, and hyprland.lua binds the plain left button to it;
+-- without that bind a click inside the overview does nothing.
 
 
 
 hl.config({
   plugin = {
     hyprexpo = {
-      -- The grid, with workspace names on the tiles and the wallpaper behind them:
-      -- the combination upstream documents for this ("For a dynamic grid with
-      -- workspace labels and a wallpaper background", docs/configuration/options).
-      -- dynamic_grid sizes the grid from the workspaces that exist instead of
-      -- counting columns, so the layout follows the desktop rather than a fixed 3x3.
-      -- Upstream option since v0.57.0: `auto` (the default) detects Hyprland's
-      -- native scrolling layout on the triggering workspace and opens the scrolling
-      -- overview for it; `grid` always opens the classic workspace grid. The grid is
-      -- what this config wants (the 0.56 local patch that forced it is gone — 0.57
-      -- upstreams the switch).
+      -- The upstream combination for a dynamic grid with workspace labels and a
+      -- wallpaper behind them. dynamic_grid sizes the grid from the workspaces
+      -- that exist instead of counting columns. overview_mode = "grid" (upstream
+      -- since v0.57.0; the 0.56 local patch that forced it is gone): `auto`, the
+      -- default, would open the scrolling overview on a scrolling workspace.
       overview_mode = "grid",
 
       dynamic_grid = 1,
@@ -61,15 +49,12 @@ hl.config({
       -- paints the wallpaper itself): the neg canvas, not a flat grey.
       bg_col = "rgb(000000)",
 
-      -- Frames. This fork only frames the tiles that carry state — the workspace you
-      -- came from, the keyboard-focused one and the hovered one; idle tiles stay bare
-      -- (border_color is unused by the renderer, kept only as documentation). Colours
-      -- are the neg roles, and the two loud states get a 45° two-stop gradient the
-      -- plugin accepts as "rgba(...) rgba(...) <deg>" (parseGradientSpec). Corners
-      -- stay square because the desktop itself runs border_size = 0, rounding = 0
-      -- (hyprland.lua); tile_rounding = 8 would make rounded cards instead.
-      -- 4px is 8 physical pixels at scale 2: a deliberate frame around the state tiles,
-      -- not a hairline (the desktop itself draws no borders at all).
+      -- This fork only frames tiles that carry state (current, focused, hovered);
+      -- idle tiles stay bare and border_color is unused by the renderer. Colours
+      -- are the neg roles, and the two loud states take a 45° two-stop gradient
+      -- the plugin accepts as "rgba(...) rgba(...) <deg>" (parseGradientSpec).
+      -- Corners stay square like the desktop itself. 4px = 8 physical pixels at
+      -- scale 2: a deliberate frame around the state tiles, not a hairline.
       border_width = 4,
       border_color = "rgba(1c334eff)",     -- unused for idle tiles (see above)
       border_color_hover = "rgba(367cb0ff)", -- ops1: quiet, the pointer is enough
@@ -103,21 +88,19 @@ hl.config({
       selection_label_color = "rgba(a5c1e6ff)", -- tokens in the accent, not orange
       workspace_method = "center current",
 
-      -- Keys the overview itself handles; the rest of its keybinds (arrows,
-      -- return, escape, tile selection, the left button) live in the `hyprexpo`
-      -- submap in hyprland.lua — the plugin enters it while the overview is open.
-      -- The fork handles the mouse itself: a press picks the tile under the cursor,
-      -- and that same press is what drags a window from one workspace tile to
-      -- another. On, by choice — the price is that a click on the panel capsule can
-      -- also pick the tile sitting under the bar and move you there, so the tilde
-      -- (SUPER+grave) stays the clean way into the overview. 0 = keyboard-only.
+      -- Keys the overview handles itself; arrows, return, escape and tile
+      -- selection live in the `hyprexpo` submap in hyprland.lua, which the plugin
+      -- enters while the overview is open.
+
+      -- The fork handles the mouse itself: a press picks the tile under the cursor
+      -- and drags a window between tiles. On by choice — the price is that a
+      -- capsule click can also pick the tile under the bar, so SUPER+grave stays
+      -- the clean way in. 0 = keyboard-only.
       drag_drop_enable = 1,
-      -- Packaged option (hyprexpo-click-swallow.patch): 1 = every mouse button the
-      -- overview sees is logged to the Hyprland log with the decision it made
-      -- (orphan release ignored / selection / nothing hovered). That is how the
-      -- "capsule click opens the overview and it comes right back" report was
-      -- traced: the click that opens the overview left an orphan release behind,
-      -- which the plugin read as "the user picked the tile under the panel".
+      -- Packaged option (hyprexpo-click-swallow.patch): 1 = log every mouse button
+      -- the overview sees with the decision it made (orphan release ignored /
+      -- selection / nothing hovered) — that is how the "capsule click opens and
+      -- comes right back" report was traced to an orphan release.
       -- click_debug = 1,
       cancel_key = "escape",
       show_cursor = 1,
