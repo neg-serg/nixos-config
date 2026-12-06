@@ -18,17 +18,6 @@ let
   # hyprctl on PATH: systemd user services run with a minimal PATH, so the
   # daemon could never call it otherwise.
   scratchpadGeometry = pkgs.neg.scratchpad-geometry;
-  # Fallback frost for a scratchpad pane (see kitty-glass-frost.sh): a heavily
-  # blurred, darkened slice of the current wallpaper pushed into the pane as kitty's
-  # background image. The launcher does not use it (the compositor's own frost
-  # carries the panes), but it stays installed: one line in `kitty-glass` below
-  # brings it back.
-  kittyGlassFrost = pkgs.writeShellScriptBin "kitty-glass-frost" (
-    builtins.replaceStrings
-      [ "@hyprctl@" "@kitten@" ]
-      [ "${lib.getExe' pkgs.hyprland "hyprctl"}" "${lib.getExe' pkgs.kitty "kitten"}" ]
-      (r.readFile "modules/user/nix-maid/hyprland/kitty-glass-frost.sh")
-  );
 
   # The lock command every launch path shares: hypridle's lock_cmd, the
   # pre-sleep unit and Super+Shift+L. The XKB group is forced to `us` before
@@ -52,7 +41,6 @@ in
     inherit
       hyprWinList
       scratchpadGeometry
-      kittyGlassFrost
       hyprlockUs
       ;
   };
@@ -62,7 +50,6 @@ in
     pkgs.hyprlock # session lock screen: black fade, password field (config: hyprlock.conf)
     hyprlockUs # hyprlock with the XKB group forced to us — the one lock command (see above)
     pkgs.hyprpolkitagent # Polkit authentication agent for Hyprland
-    kittyGlassFrost # fallback pane frost (baked wallpaper slice; unused by the launcher)
     pkgs.wayvnc # VNC server for wlroots-based Wayland compositors
     pkgs.wayback-x11 # X11 compatibility layer for wlroots/Xwayland
     pkgs.wl-clipboard # Command-line copy/paste utilities for Wayland
