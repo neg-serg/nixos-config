@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796496005,
-        "narHash": "sha256-y/S1J6XTACcaoj5azjUO/WluRVN38maWSkwkmXrRQYo=",
+        "lastModified": 1796514539,
+        "narHash": "sha256-fhGgPOeyfPJnSBDrCB7vmLDUNHJl7KpfTVLIv4/x4VM=",
         "ref": "refs/heads/main",
-        "rev": "56ad3aa5cdbd4b12040961b2f8c9b556b1b21ba4",
-        "revCount": 1797,
+        "rev": "5a6a8ea5638470c8bfd6a1be87bb42b0e1b12635",
+        "revCount": 1801,
         "type": "git",
         "url": "ssh://git@github.com/neg-serg/aurora"
       },
@@ -1041,11 +1041,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796312840,
-        "narHash": "sha256-DHgWl5bBm8+THjh95h7YFLR102UsoZsxdgF+flEx10Y=",
+        "lastModified": 1796564351,
+        "narHash": "sha256-cID18dx9bpQ0jXUpfuTWLSQL2ZHPSd/zILpUC7HO6Dw=",
         "owner": "neg-serg",
         "repo": "music-ai-libs",
-        "rev": "f38c64d116e5911859986ed2559e46c1dfc07ee2",
+        "rev": "36d98e512e0deb1891dfc6a5a8d65afad6255a4a",
         "type": "github"
       },
       "original": {
