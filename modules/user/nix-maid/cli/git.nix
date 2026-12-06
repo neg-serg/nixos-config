@@ -21,7 +21,7 @@ let
       excludesfile = "~/.config/git/ignore"; # Hardcoded path
       editor = "nvim";
       untrackedCache = true;
-      sshCommand = "ssh -i ~/.ssh/id_ed25519";
+      sshCommand = "ssh -i ~/.ssh/id_ecdsa";
     };
     color = {
       grep = "auto";

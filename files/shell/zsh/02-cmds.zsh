@@ -75,7 +75,7 @@ if [[ -e /etc/NIXOS ]]; then
     # setup and stop at "Permission denied (publickey)". Hand the caller's key
     # over explicitly. Extra arguments are appended, so an override such as
     # `nfu --option substitute false` beats the defaults baked in below.
-    _nix_root_ssh="ssh -F $HOME/.ssh/config -i $HOME/.ssh/id_ed25519 -o IdentitiesOnly=yes"
+    _nix_root_ssh="ssh -F $HOME/.ssh/config -i $HOME/.ssh/id_ecdsa -o IdentitiesOnly=yes"
     nfu(){ sudo env GIT_SSH_COMMAND="$_nix_root_ssh" nix flake update --flake /etc/nixos "$@" || return; [[ -w /etc/nixos/flake.lock ]] || sudo chown --reference=/etc/nixos/flake.nix /etc/nixos/flake.lock } # root rewrote flake.lock: give it back to the caller, or the next user-side `just update` hits EACCES
     nsw(){ sudo env GIT_SSH_COMMAND="$_nix_root_ssh" nixos-rebuild switch --flake /etc/nixos --option substituters https://cache.nixos.org "$@" } # same, for the switch
     # Completion for those two: the command they run is baked into the function,
