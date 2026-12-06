@@ -1627,6 +1627,7 @@
         "vicinae-extensions": "vicinae-extensions",
         "waylandar": "waylandar",
         "webstep": "webstep",
+        "wellum": "wellum",
         "wl": "wl"
       }
     },
@@ -2201,6 +2202,26 @@
       "original": {
         "owner": "neg-serg",
         "repo": "webstep",
+        "type": "github"
+      }
+    },
+    "wellum": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796593273,
+        "narHash": "sha256-aAlMhA/PVU77gQrc+0Xv/O5ObNu6poKe9QgPqbmIfBg=",
+        "owner": "neg-serg",
+        "repo": "wellum",
+        "rev": "8bdd2547ac4f7c0089be9f27e47f04e7e170b2c1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "neg-serg",
+        "repo": "wellum",
         "type": "github"
       }
     },

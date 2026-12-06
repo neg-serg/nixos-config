@@ -119,6 +119,7 @@ inputs=(
   tint
   vicinae-extensions
   webstep
+  wellum
   wl
 )
 # Opt-in: the bump is cheap, the switch after it is not.

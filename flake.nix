@@ -189,6 +189,13 @@
       url = "github:neg-serg/lusty";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # wellum — the Ferris Sweep keymap, its flasher and the QMK devshell. The
+    # package set does not consume it: `just wellum*` runs the live checkout
+    # (~/src/nix/wellum), and the input pins the repository revision.
+    wellum = {
+      url = "github:neg-serg/wellum";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     neg-pkgs = {
       url = "github:neg-serg/nixos-pkgs";
       inputs.nixpkgs.follows = "nixpkgs";
