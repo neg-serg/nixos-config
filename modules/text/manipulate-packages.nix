@@ -10,9 +10,7 @@
 let
   enabled = config.lib.neg.enabled "text.manipulate";
   packages = [
-    pkgs.jc # convert command output to JSON/YAML
     pkgs.jq # JSON processor
-    pkgs.pup # HTML parser
     pkgs.yq-go # YAML processor
   ];
 in
