@@ -66,8 +66,9 @@ machine-specific paths. A new repo gate is not written here — it goes to `chec
 | `repo-stats.sh`      | refresh the README "By The Numbers" values                                               |
 
 Device tooling that belongs to one device does not live here: the Wellum keymap, its flasher and the
-QMK devshell are `github:neg-serg/wellum`, checked out at `~/src/nix/wellum` (the host's
-`just wellum*` recipes run that checkout; the flake input pins the revision).
+QMK devshell are `github:neg-serg/wellum`, checked out at `~/src/nix/wellum`. The host's
+`just wellum*` recipes run that checkout; the flake input pins the revision, and
+`~/.local/bin/wellum` is that pinned package.
 
 `scripts/tests/` holds the shell self-tests; the flake checks run them, so a driver that stops
 behaving fails `just check` rather than the next rollout.

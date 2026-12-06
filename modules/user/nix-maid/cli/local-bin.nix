@@ -179,6 +179,13 @@
         ".local/bin/unlock".source = lib.getExe' pkgs.neg.local-bin-desktop "unlock";
         ".local/bin/kitty-font-zoom".source = lib.getExe pkgs.neg.kitty-font-zoom;
         ".local/bin/pngoptim".source = lib.getExe' pkgs.neg.local-bin-desktop "pngoptim";
+        # The Ferris Sweep flasher from github:neg-serg/wellum (pinned input):
+        # the package carries the QMK toolchain and the keymap from the store.
+        # `just wellum*` runs the live checkout instead, so an uncommitted
+        # keymap edit flashes only through that recipe.
+        ".local/bin/wellum".source = "${
+          inputs.wellum.packages.${pkgs.stdenv.hostPlatform.system}.default
+        }/bin/wellum";
 
         # Rust port of the former shell helper (rust-pkgs/local-bin-tools).
         ".local/bin/dsh-worktree".source = lib.getExe' pkgs.neg.local-bin-tools "dsh-worktree";
