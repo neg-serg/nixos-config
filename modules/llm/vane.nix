@@ -141,7 +141,7 @@ in
             "$podman" rm -f vane > /dev/null 2>&1 || true
           fi
           # The data path is container-internal, so it cannot be derived from
-          # the host home; the marker keeps check-absolute-home quiet.
+          # the host home; the marker keeps the absolute-home rule quiet.
           data_mount=/home/vane/data # allow-absolute-home: container-internal path
           # pasta, not the default bridge: the mapping below is what lets the
           # container reach ollama on the host's loopback. The bundled SearXNG

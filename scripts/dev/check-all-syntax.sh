@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Syntax-check all non-Nix, non-Python, non-shell files in the repo.
-# Covers Lua/Luau, JavaScript, JSON, JSONC, YAML, TOML, and CSS.
+# Syntax-check all non-Nix, non-Python files in the repo. Covers Lua/Luau,
+# JavaScript, JSON, JSONC, TOML, CSS and the shell corpus (via `osh -n`),
+# including extensionless scripts selected by their shebang.
 # Each section discovers files via `git ls-files`, skips gracefully when the
 # required tool is missing, and reports every failure before exiting non-zero.
 
@@ -43,6 +44,11 @@ check_js() {
 # preserved.
 check_json() { { jq . "$1" > /dev/null; } 2>&1; }
 check_jsonc() { { sed -e '/^[[:space:]]*\/\//d' -e '/^[[:space:]]*\/\*/,/^[[:space:]]*\*\//d' "$1" | jq . > /dev/null; } 2>&1; }
+
+# The bash-compatible parser from Oils (https://oils.pub). It catches a
+# syntax-level bashism the runtime would only hit later; runtime-only
+# incompatibilities are out of scope for -n.
+check_osh() { osh -n "$1" 2>&1; }
 
 # One python3 process for a whole section. A python startup and import per file
 # cost ~11 ms × 139 files, more than the parsers themselves; the checks are the
@@ -154,9 +160,37 @@ for section in "${sections[@]}"; do
   run_section "$header" "$guard" "$guard_arg" "$checker" "$count_label" "$globs" "$warning"
 done
 
+# --- shell scripts, by shebang ------------------------------------------------
+# The shell corpus is selected by the first line, not by a glob: the tree has
+# extensionless launchers and wrappers. osh has a per-file startup cost, so the
+# corpus goes through pmap like the other per-file sections.
+if has_cmd osh; then
+  echo "Checking Shell syntax (osh)..."
+  shells=()
+  while IFS= read -r -d '' file; do
+    # A file deleted in the working tree but not yet staged is still in the
+    # index; reading it prints a bogus "No such file" before the gate passes.
+    [ -e "$file" ] || continue
+    first=""
+    IFS= read -r first < "$file" || true
+    if [[ $first =~ ^#![[:space:]]*/(usr/)?bin/(env[[:space:]]+)?(ba)?sh([^A-Za-z0-9_]|$) ]]; then
+      shells+=("$file")
+    fi
+  done < <(git ls-files -z -- .)
+  if [ "${#shells[@]}" -gt 0 ]; then
+    SYNTAX_CHECKER=check_osh
+    if ! pmap -0 -- syntax_one < <(printf '%s\0' "${shells[@]}"); then
+      fail=1
+    fi
+  fi
+  echo "Checked ${#shells[@]} shell script(s) with osh -n"
+else
+  echo "WARNING: osh not found; skipping shell syntax check" >&2
+fi
+
 echo ""
 if [[ $fail -ne 0 ]]; then
   echo "FAILED: syntax errors found (see above)"
   exit 1
 fi
-echo "All additional syntax checks passed!"
+echo "All syntax checks passed!"

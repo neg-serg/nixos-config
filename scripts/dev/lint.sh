@@ -145,12 +145,8 @@ gate_hyprland_vars() {
   bash "$REPO_ROOT/scripts/dev/check-hyprland-vars.sh" "$REPO_ROOT"
 }
 
-gate_relative_paths() {
-  bash "$REPO_ROOT/scripts/dev/check-relative-paths.sh" "$REPO_ROOT"
-}
-
-gate_absolute_home() {
-  bash "$REPO_ROOT/scripts/dev/check-absolute-home.sh" "$REPO_ROOT"
+gate_paths() {
+  bash "$REPO_ROOT/scripts/dev/check-paths.sh" "$REPO_ROOT"
 }
 
 gate_doc_links() {
@@ -171,10 +167,6 @@ gate_all_syntax() {
   bash "$REPO_ROOT/scripts/dev/check-all-syntax.sh" "$REPO_ROOT"
 }
 
-gate_osh_syntax() {
-  bash "$REPO_ROOT/scripts/dev/check-osh-syntax.sh" "$REPO_ROOT"
-}
-
 gate_annotations() {
   bash "$REPO_ROOT/scripts/dev/check-package-annotations.sh" "$REPO_ROOT"
 }
@@ -190,20 +182,20 @@ gate_annotations() {
 #                  uutils), which is the failure that actually bit;
 #   repo_stats     it only compared the README counts with the tree, so every
 #                  moved file demanded a README edit and caught nothing. The
-#                  numbers are still printed by `just stats`.
+#                  numbers are still printed by `just stats`;
+#   osh_syntax     folded into all_syntax, which now walks the shell corpus by
+#                  shebang and parses it with osh -n like the other sections.
 GATES=(
   nix
   python
   toml
   lua
   hyprland_vars
-  relative_paths
-  absolute_home
+  paths
   doc_links
   domain_map
   markdown_language
   all_syntax
-  osh_syntax
   annotations
 )
 
@@ -218,8 +210,7 @@ declare -A GATE_PATHS=(
   [hyprland_vars]='*hypr*'
   [doc_links]='*.md'
   [markdown_language]='*.md'
-  [all_syntax]='*.lua *.luau *.js *.json *.jsonc *.toml *.css'
-  [osh_syntax]='*.sh *.bash'
+  [all_syntax]='*.lua *.luau *.js *.json *.jsonc *.toml *.css *.sh *.bash'
   [annotations]='modules/*'
 )
 

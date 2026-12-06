@@ -143,8 +143,8 @@ fzf and lists who uses it, and
 `paths resolve ../../../lib/x.nix --from hosts/trantor/services/y.nix` resolves a relative reference
 (and warns when it leaves the repo).
 
-The rule is enforced: `scripts/dev/check-relative-paths.sh` (run by `just lint`) fails on **any**
-`../` in `modules/`, `hosts/` and `overlays/` — the three trees are at zero. A line that truly must
-go up carries `# allow-relative: <reason>` on itself or the line before it; a file whose `../` all
-belong to something embedded (a build script walking the unpacked source tree) carries
+The rule is enforced: `scripts/dev/check-paths.sh` (run by `just lint`) fails on **any** `../` in
+`modules/`, `hosts/` and `overlays/` — the three trees are at zero. A line that truly must go up
+carries `# allow-relative: <reason>` on itself or the line before it; a file whose `../` all belong
+to something embedded (a build script walking the unpacked source tree) carries
 `# allow-relative-file: <reason>` and is listed by the guard, so the exemption stays visible.
