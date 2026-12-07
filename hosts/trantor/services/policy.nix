@@ -170,10 +170,6 @@ lib.mkMerge [
       # its bcrypt hash (world-readable on purpose, see the module).
       basicAuth = lib.trim (config.lib.neg.readFile "files/net/caddy-basic-auth");
       vhosts = {
-        vane = {
-          listen = 8443;
-          upstream = "127.0.0.1:3005";
-        };
         board = {
           listen = 8444;
           upstream = "127.0.0.1:8090";
@@ -272,12 +268,6 @@ lib.mkMerge [
 
     services = lib.mkMerge [
       {
-        # Vane (Perplexica): self-hosted Perplexity-style AI search on the local
-        # ollama (modules/llm/vane.nix). LAN-only, no auth; needs llm domain
-        # (active on trantor). Image/port unverified — first boot pulls the OCI
-        # image and shows the one-time setup wizard (see modules/llm/vane.nix).
-        vane.enable = true;
-
         # llama-swap swaps one model at a time by default, and a local load
         # aborts a *starting* remote tier (its ~4 min cold load is the longest in
         # the fleet). The remote tier runs on the other machine's card, so nothing

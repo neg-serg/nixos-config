@@ -19,9 +19,8 @@ in
   config = lib.mkIf enabled {
     services.ollama = {
       enable = lib.mkDefault true;
-      # Loopback only. Containers do not reach this through a host interface:
-      # vane's podman command maps a pasta address onto the host loopback
-      # (`--map-host-loopback`), so nothing network-reachable answers here.
+      # Loopback only: no container reaches this through a host interface, so
+      # nothing network-reachable answers here.
       host = lib.mkDefault "127.0.0.1";
       port = lib.mkDefault 11434;
       # RX 9070 XT (gfx1201): the pinned nixpkgs' ROCm ships those code

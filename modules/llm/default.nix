@@ -5,8 +5,7 @@
 
 # Ollama: `pkgs.ollama-rocm`, static `ollama` user, model store on the zero
 # pool (`/zero/ai/ollama`) — never on the system disks or in the store.
-# Loopback only: containers reach it through pasta's host-loopback mapping
-# (modules/llm/vane.nix), never through a host interface.
+# Loopback only: nothing network-reachable answers here.
 
 # llama-swap: one OpenAI-compatible endpoint, `model` picks a backend; the
 # tiers (window, TTL, aliases, command) are records in slots.nix, read by the

@@ -40,7 +40,7 @@ in
   options.features.net.caddy = {
     # `enable` is declared in modules/features/net.nix with the other flags.
     # Deliberately by IP and port, not by name: household clients resolve
-    # `trantor.local` through mDNS, which cannot publish `vane.trantor.local`
+    # `trantor.local` through mDNS, which cannot publish per-service aliases,
     # aliases, and a path-prefix layout breaks apps with absolute asset URLs.
     address = lib.mkOption {
       type = lib.types.str;
