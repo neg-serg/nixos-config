@@ -53,8 +53,10 @@ let
       pkgs.findutils # eval gate's file discovery
       pkgs.openssh # ssh for the aurora git+ssh fetch
     ];
+    # The checkout carries the script as 100644 and every other caller runs it
+    # through bash, so exec the interpreter instead of the path.
     text = ''
-      exec "${cfg.repo}/tooling/scripts/flake-bump-own.sh"${args}
+      exec "${pkgs.bash}/bin/bash" "${cfg.repo}/tooling/scripts/flake-bump-own.sh"${args}
     '';
   };
 in
