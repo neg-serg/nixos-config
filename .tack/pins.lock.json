@@ -25,11 +25,11 @@
   },
   "bootvine": {
     "type": "git",
-    "url": "https://codeberg.org/wvhulle/bootvine",
+    "url": "https://github.com/neg-serg/nixos-sources",
     "ref": "HEAD",
-    "rev": "c3011df9d1df0a1fb9c4bb75a8c009e9d09f533b",
-    "narHash": "sha256-6cezNaNv+jHJj/Q0uNv/As1L85IhLQhxT/D2KPud8Hw=",
-    "lastModified": 1796583441
+    "rev": "68122a453e86e3c1f76b069071d021949353b4b5",
+    "narHash": "sha256-3O7WiNMHK1uCARYMKBBtVZnv484HqSFk3282o0rYs8s=",
+    "lastModified": 1796672619
   },
   "determinate": {
     "type": "github",
@@ -177,11 +177,11 @@
   },
   "nix-maid": {
     "type": "git",
-    "url": "https://codeberg.org/viperML/nix-maid",
+    "url": "https://github.com/neg-serg/nixos-sources",
     "ref": "HEAD",
-    "rev": "d104b7497d15a593c3b5d6200d392320d626892a",
-    "narHash": "sha256-KwipEAmXRwCpFccoUXkE7bw4Rg3Fqlm0GpSVNLlvCTU=",
-    "lastModified": 1795368880
+    "rev": "68122a453e86e3c1f76b069071d021949353b4b5",
+    "narHash": "sha256-3O7WiNMHK1uCARYMKBBtVZnv484HqSFk3282o0rYs8s=",
+    "lastModified": 1796672619
   },
   "nix-optimized": {
     "type": "git",

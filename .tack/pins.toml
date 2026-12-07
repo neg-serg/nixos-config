@@ -62,8 +62,12 @@ url = "github:samjoshuadud/waylandar?rev=b46d5c348f846ca489071f2d271312ea35c019b
 [inputs.aws-emulator]
 url = "github:olafkfreund/nix-aws-emulator"
 
+# codeberg.org answers 503 from here for hours, which broke a pin update and
+# would break every evaluation that follows it, so bootvine and nix-maid read
+# the mirror in neg-serg/nixos-sources (sync recipe in its README).
 [inputs.bootvine]
-url = "git+https://codeberg.org/wvhulle/bootvine"
+url = "git+https://github.com/neg-serg/nixos-sources"
+dir = "bootvine"
 
 [inputs.import-tree]
 url = "github:vic/import-tree"
@@ -75,7 +79,8 @@ url = "github:nix-community/neovim-nightly-overlay"
 flake-parts = "flake-parts"
 
 [inputs.nix-maid]
-url = "git+https://codeberg.org/viperML/nix-maid"
+url = "git+https://github.com/neg-serg/nixos-sources"
+dir = "nix-maid"
 
 [inputs.sops-nix]
 url = "github:Mic92/sops-nix"
