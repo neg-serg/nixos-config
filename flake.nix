@@ -1,7 +1,7 @@
 {
   description = "Neg-Serg configuration";
   nixConfig = { extra-experimental-features = "pipe-operators"; };
-  # No inputs block: the 44 pins live in .tack/pins.toml, are
+  # No inputs block: the 43 pins live in .tack/pins.toml, are
   # locked by .tack/pins.lock.json and arrive here already evaluated by
   # .tack/default.nix, while self is threaded in by hand because flake-parts
   # takes it from inputs.self, and tackOverrides is empty unless this flake

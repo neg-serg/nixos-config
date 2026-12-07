@@ -1,16 +1,9 @@
 {
   self,
-  inputs,
   pkgs,
   ...
 }:
-system:
-let
-  # nix-cache-pin apps (cache-pin-<pin> and the aggregate cache-pin); pins and
-  # their JSON configs live in ./cache-pin.nix.
-  cachePin = import ./cache-pin.nix { inherit inputs pkgs system; };
-in
-{
+system: {
   apps = {
     # Same treefmt wrapper as the flake `formatter` output — single source of
     # truth (per-system.nix), so `nix run .#fmt` and `nix fmt` stay in sync.
@@ -33,6 +26,5 @@ in
       type = "app";
       program = "${pkgs.faust2sc}/bin/faust2sc";
     };
-  }
-  // cachePin.apps;
+  };
 }

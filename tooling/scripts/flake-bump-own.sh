@@ -130,7 +130,6 @@ inputs=(
   lazytail
   music-stack
   neg-pkgs
-  nix-cache-pin
   nixos-music
   rag-search
   raise

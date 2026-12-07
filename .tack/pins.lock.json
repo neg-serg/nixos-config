@@ -159,14 +159,6 @@
     "narHash": "sha256-vjpt91pcW8t1qOFc6fRfWrZ9EcOEhgNm7Tm8Ko0DfaY=",
     "lastModified": 1796601749
   },
-  "nix-cache-pin": {
-    "type": "git",
-    "url": "https://github.com/neg-serg/nix-cache-pin",
-    "ref": "HEAD",
-    "rev": "3d5dfb1ba0e0371987a71deb96a9eaaa9dab7235",
-    "narHash": "sha256-bl3RMt5/WXLyiY4cIlehvebGGmvtdzof4ZMZc1BJE3U=",
-    "lastModified": 1793678162
-  },
   "nix-cachyos-kernel": {
     "type": "github",
     "owner": "xddxdd",

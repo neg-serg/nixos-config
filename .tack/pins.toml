@@ -8,7 +8,7 @@
 #
 # URL policy: neg's own repositories use `git+https://` because tack resolves
 # them with `git ls-remote`, while every `github:` pin asks api.github.com —
-# a full run of 44 pins gets rate-limited and fails mid-way with `auth:`.
+# a full run of 43 pins gets rate-limited and fails mid-way with `auth:`.
 # Third-party pins keep `github:` (codeload tarball, cheapest at evaluation).
 # `?rev=` pins an exact commit and must carry the full hash.
 
@@ -17,8 +17,7 @@ recomposable = true
 
 [all_follow]
 # Deep rule: every input named nixpkgs below every pin follows this flake's
-# pin. It also covers nix-cache-pin's nested harbor-rs.nixpkgs, which the flake
-# used to follow by hand. Pins that must keep their own nixpkgs opt out below.
+# pin. Pins that must keep their own nixpkgs opt out below.
 nixpkgs = "nixpkgs"
 
 # --- third-party, pinned to an exact commit --------------------------------
@@ -135,9 +134,6 @@ rsmetrx = "rsmetrx"
 rust-pkgs = "rust-pkgs"
 waylandar = "waylandar"
 wl = "wl"
-
-[inputs.nix-cache-pin]
-url = "git+https://github.com/neg-serg/nix-cache-pin"
 
 [inputs.nix-optimized]
 url = "git+https://github.com/neg-serg/nix-optimized"

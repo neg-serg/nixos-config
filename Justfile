@@ -453,19 +453,6 @@ update-proxy *ARGS:
 bump-own *ARGS:
     bash "{{repo_root}}/tooling/scripts/flake-bump-own.sh" {{ARGS}}
 
-# TODO(tack): nix-cache-pin rewrites the input revision inside flake.nix and
-# re-locks it; this repo now pins in .tack/pins.toml, which the tool does not
-# know about. Both recipes stay disabled until `flake/cache-pin.nix` learns to
-# rewrite `?rev=` in pins.toml and run `tack update <pin>`.
-# Usage: just cache-pin [pin]
-cache-pin pin="cachyos":
-    @echo "cache-pin is disabled after the tack migration (see flake/cache-pin.nix)" >&2; exit 1
-
-# TODO(tack): see `cache-pin` above.
-# Usage: just cache-pin-apply [pin]
-cache-pin-apply pin="cachyos":
-    @echo "cache-pin-apply is disabled after the tack migration (see flake/cache-pin.nix)" >&2; exit 1
-
 # Fail early when the music-stack checkout is missing: every music-* recipe
 # below runs a script from it, and a bare "no such file" says nothing about why.
 music-ops-check:
