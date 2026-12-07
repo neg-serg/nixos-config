@@ -64,7 +64,7 @@ just check     # Run all checks
 ## Non-interactive runs (agents, CI)
 
 On this host do not call `sudo nixos-rebuild switch`: the build runs as root, which cannot fetch the
-private `aurora` `git+ssh` input (see "Human switch" below). `just agent-switch` is the
+private `aurora` `git+ssh` pin (see "Human switch" below). `just agent-switch` is the
 non-interactive path: it builds as the invoking user and activates through polkit, no password.
 `just switch-sudo` builds the same way but activates through sudo, so it is human-only.
 
@@ -129,7 +129,7 @@ both flags back on restores it.
    `switch-to-configuration` with `NIXOS_INSTALL_BOOTLOADER=1`, password prompt included. That is
    the point of a fallback — it needs neither the polkit rule nor a working
    `nixos-agent-rollout.service`. A root-side *build* is still not possible: `aurora` is a private
-   `git+ssh` flake input and root has no access to it, while the fetcher clones a git input on every
+   `git+ssh` pin and root has no access to it, while the fetcher clones a git pin on every
    evaluation (root's per-user fetcher cache stays empty even after the user built the same tree).
    `sudo nixos-rebuild switch` therefore stops at
    `error: Failed to fetch git repository 'ssh://git@github.com/neg-serg/aurora'` — measured

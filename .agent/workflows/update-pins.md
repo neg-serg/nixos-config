@@ -31,6 +31,20 @@ tack update aurora dsh-app     # several at once
 
 A `?rev=` pin does not move until its hash is edited; `tack look` still reports the drift.
 
+## Add Or Remove A Pin
+
+```bash
+tack add rust-overlay github:oxalica/rust-overlay   # writes [inputs.<name>] and locks it
+tack rm rust-overlay                                # drops the block and its lock entry
+```
+
+`flake.nix` needs no edit: a pin arrives in `outputs` as `inputs.<name>` exactly like a flake input
+did. After `tack add`, edit the new block for `follows` / `exclude_follow` / `type`; after changing
+a `url` by hand, run `tack update <name>`. Delete the consumer (an `inputs.<name>` read, an overlay
+entry) before removing a pin, or the next evaluation throws. `tack add` with a `github:` URL asks
+api.github.com like any other `github:` pin, so add own repositories as `git+https://` (the URL
+policy is at the top of `pins.toml`).
+
 ## Update Only My Pins
 
 `just bump-own` bumps the pins that are neg's own repositories. Every published one is included,

@@ -6,8 +6,9 @@ ______________________________________________________________________
 
 No recipe lives in this tree. A third-party fetch-and-wrap recipe belongs in
 `github:neg-serg/nixos-pkgs`; own code belongs in its own repository, and the licensed Renoise
-installers stay outside git as the `renoise-src` path input. This workflow wires such a recipe
-through the host package set; `overlays/AGENTS.md` maps each moved package set to its owner.
+installers live in `~/src/nixos-src/renoise` and enter as the `git+file` pin `renoise-src`. This
+workflow wires such a recipe through the host package set; `overlays/AGENTS.md` maps each moved
+package set to its owner.
 
 ## Steps
 

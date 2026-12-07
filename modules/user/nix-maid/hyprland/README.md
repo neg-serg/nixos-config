@@ -59,8 +59,8 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
 
 ## Updating Hyprland + plugins
 
-1. Bump nixpkgs (`nix flake lock --update-input nixpkgs`) — the compositor and the nixpkgs-built
-   plugins move together.
+1. Bump nixpkgs (`tack update nixpkgs`) — the compositor and the nixpkgs-built plugins move
+   together.
 1. Third-party plugins pinned in `overlay.nix` (hyprexpo, GloView, Hymission, HyprWindowShade,
    hyprwinwrap) carry revs or patches pinned to a Hyprland commit; bump them with the compositor and
    re-check the patch headers.
@@ -437,7 +437,7 @@ Spawning windows inside the stand exercises the real render path:
 
 How to update Hyprland (and hy3):
 
-1. Hyprland itself bumps with nixpkgs (`nix flake lock --update-input nixpkgs`).
+1. Hyprland itself bumps with nixpkgs (`tack update nixpkgs`).
 1. `xdg-desktop-portal-hyprland` moves with nixpkgs — no companion pin to refresh.
 1. Build the toplevel with `rom build ... -- --out-link result`, then activate it with
    `just agent-switch "$(readlink -f result)"`.

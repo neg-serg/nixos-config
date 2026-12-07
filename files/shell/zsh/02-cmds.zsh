@@ -25,10 +25,10 @@ _exists sudo && {
 }
 _exists journalctl && journalctl() {command journalctl "${@:--b}";}
 
-# Run any command through the local SOCKS5 proxy (nh os switch, nix flake lock,
+# Run any command through the local SOCKS5 proxy (nh os switch, nix build,
 # git over https, curl/yt-dlp...). Thin wrapper over `proxy run <cmd...>`.
 _exists proxy && xp() { proxy run "$@"; }
-_exists proxy && nxp() { xp nix "$@"; } # nix through the proxy: nxp flake update / nxp flake lock --update-input <name>
+_exists proxy && nxp() { xp nix "$@"; } # nix through the proxy: nxp build .#x / nxp eval .#x
 # Completion for the two proxy wrappers. `xp`'s first argument is the command to
 # run, which is exactly what the shell's precommand completer does; `nxp` has
 # `nix` baked in, so its completer restores the full word list and lets the
