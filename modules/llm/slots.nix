@@ -305,11 +305,11 @@ in
 
   # MiniCPM5-15B-A2.5B (OpenBMB, 160 experts, 2.5B active) — the fast general
   # tier. Needs `llamaQwen4`: nixpkgs' llama.cpp has no `minicpm5_moe`. Q4_K_M at
-  # 32k costs 13.11 GiB with a 3.1 GiB desktop (no GTT spill), 205 t/s decode,
-  # 1358 t/s prefill; Q5_K_M also fits but leaves 0.5 GiB and is no faster, and
-  # the DSpark draft (0.8 GiB) is a wash (206 vs 207). Thinking is on by default;
-  # tool calls and Russian work; chem 8/13, Lean 2/7, fp 3.1/6 — the cap, not the
-  # model: P6 scores 4/5 and chem 12/13 at a 16k budget (71 s of thinking).
+  # 128k with q8_0 KV is 15.07 GiB next to a 3.9 GiB desktop, no GTT spill; f16 KV
+  # stops at 64k (15.01) because 128k f16 spills 1.1 GiB. 205 t/s decode short, 90
+  # at 30k depth, and a needle at 30.6k is found. Q5_K_M fits only at 32k (0.5
+  # GiB left) and the DSpark draft is a wash. Chem 8/13, Lean 2/7, fp 3.1/6 —
+  # the cap, not the model: P6 scores 4/5 and chem 12/13 at a 16k budget.
   "minicpm5-15b-a2.5b" = mkLocalSlot {
     ttl = 600;
     aliases = [
@@ -318,8 +318,8 @@ in
     ];
     binary = llamaQwen4;
     model = "minicpm5/MiniCPM5-15B-A2.5B-Q4_K_M.gguf";
-    ctx = 32768;
-    extraArgs = "--flash-attn on --fit off --jinja";
+    ctx = 131072;
+    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
   };
 
   "ornith-1.5-35b-a3b" = {

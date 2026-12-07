@@ -76,14 +76,14 @@ CATALOG = {
         "fp": "5.8/6",
     },
     # MiniCPM5-15B-A2.5B (OpenBMB, 2026-12-03): 160-expert MoE, 2.5B active.
-    # Q4_K_M is the whole-model fit at 32k (Q5_K_M fits too but leaves 0.5 GiB);
-    # 205 t/s decode, 1358 t/s prefill, ~0.3 s per short request. Fleet tasks:
+    # Q4_K_M with q8_0 KV is the whole-model fit at 128k (f16 stops at 64k);
+    # 205 t/s decode, ~0.3 s per short request, 90 t/s at 30k depth. Fleet tasks:
     # chem 8/13, Lean 2/7, fp 3.1/6 — but P6 hits the 6k cap and scores 4/5 at
     # 16k (chem 12/13). Thinking is on unless the client sends enable_thinking=false.
     "minicpm5-15b-a2.5b": {
         "aliases": ["minicpm5", "mini5"],
         "role": "15B MoE (2.5B active): fast general tier",
-        "ctx": "32k",
+        "ctx": "128k",
         "size": "9.1 GB",
         "chem": "8/13",
         "lean": "2/7",
