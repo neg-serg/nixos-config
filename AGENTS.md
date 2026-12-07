@@ -35,6 +35,8 @@ Quick Commands
   does this on trantor; aurora included, and a moved aurora pin must build). `--all` adds
   `nix-optimized`, whose next switch recompiles Nix for hours. Pins live in `.tack/pins.toml`, the
   lock is `.tack/pins.lock.json`; `nix flake update` and `--override-input` no longer apply.
+  `just update-proxy` runs the same with `HTTPS_PROXY` pointed at the local HTTP proxy (10812):
+  tack has no `--proxy` flag and rejects `socks5h`, so that is the only proxy form it accepts.
 - Seed a blocked fixed-output source: `just seed`.
 - GC: `sudo nix-collect-garbage -d && nix-collect-garbage -d` — destructive, ask first.
 - Never `sudo nixos-rebuild switch`: its build runs as root, which cannot fetch the private

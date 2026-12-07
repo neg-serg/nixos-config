@@ -21,6 +21,11 @@ music_ops := env("HOME") + "/src/nix/music-stack/scripts"
 # The dsh session-format diagnostic lives in github:neg-serg/dsh-app; the recipe
 # runs the live checkout, like the music operations.
 dsh_app := env("HOME") + "/src/nix/dsh-app"
+# HTTP proxy for `just update-proxy`: tack resolves refs itself, has no --proxy
+# flag and only reads HTTPS_PROXY/HTTP_PROXY. It rejects socks5h URLs ("Could
+# not initialize the http client"), so only the sing-box mixed inbound works,
+# not the Xray SOCKS5 one nix-daemon uses. Override with TACK_PROXY.
+tack_proxy := env("TACK_PROXY", "http://127.0.0.1:10812")
 # Nix flags for the deploy builds and the check gates: pin the client
 # substituter list instead of inheriting it. /etc/nix/nix.conf ends with the
 # installer's `extra-substituters = https://install.determinate.systems/`, which
@@ -425,9 +430,17 @@ check-dsh-sessions dsh-path: dsh-app-check
 
 # Update every tack pin. `tack update` resolves refs through git and the forge
 # API instead of nix's fetchers, so the HOME-cache workaround the flake lock
-# needed does not apply here.
-update:
-    tack update
+# needed does not apply here. tack reads no proxy config of its own: when a
+# forge is unreachable from this network, use `just update-proxy`.
+# Usage: just update [pins...]
+update *ARGS:
+    tack update {{ARGS}}
+
+# Same, through the HTTP proxy above. A proxy is not a fix for an upstream that
+# answers 503 on every path, only for one this network cannot reach.
+# Usage: just update-proxy [pins...]
+update-proxy *ARGS:
+    HTTPS_PROXY="{{tack_proxy}}" HTTP_PROXY="{{tack_proxy}}" tack update {{ARGS}}
 
 # Bump every published own pin, keep each one only when the toplevel still
 # evaluates (aurora's package must also build), and commit .tack without

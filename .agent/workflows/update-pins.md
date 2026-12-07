@@ -22,6 +22,23 @@ are `github:` and ask api.github.com, which allows 60 requests an hour: a run th
 `auth: https://api.github.com/...` for a pin locked nothing for it. Wait for the window and run
 `tack update <pin>` for the names it listed — the rest of the lock is already written.
 
+## Unreachable Forge
+
+tack resolves refs itself, has no `--proxy` flag, and reads only `HTTPS_PROXY`/`HTTP_PROXY`. A
+`socks5h://` URL is rejected with `Could not initialize the http client`, so the Xray SOCKS5 inbound
+that nix-daemon uses does not work here; only an HTTP CONNECT proxy does. `just update-proxy`
+exports the sing-box mixed inbound (`http://127.0.0.1:10812`, override with `TACK_PROXY`) and runs
+the same `tack update`.
+
+```bash
+just update-proxy                    # every pin, through the proxy
+just update-proxy bootvine nix-maid  # only the pins the direct run could not reach
+```
+
+A proxy fixes a forge this network cannot reach, nothing else: when the same URL answers HTTP 503
+through the proxy too, the upstream is down. Leave the pin on its locked revision — a failed pin
+keeps what the lock already had — and re-run later with `tack update <pin>`.
+
 ## Update One Pin
 
 ```bash

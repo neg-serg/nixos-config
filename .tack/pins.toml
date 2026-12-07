@@ -3,7 +3,8 @@
 # `tack update` writes pins.lock.json, and `import ./.tack` hands the locked
 # pins to flake.nix; the flake itself declares no inputs. Commands: `just
 # update` (all pins), `just bump-own` (neg's repositories), `tack look` (drift
-# without writing), `tack update <pin>` (one pin).
+# without writing), `tack update <pin>` (one pin), `just update-proxy` (the
+# same through the local HTTP proxy, for a forge this network cannot reach).
 #
 # URL policy: neg's own repositories use `git+https://` because tack resolves
 # them with `git ls-remote`, while every `github:` pin asks api.github.com —
