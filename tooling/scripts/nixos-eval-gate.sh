@@ -7,7 +7,7 @@
 # moves on every call. Both answers are pure functions of the tree.
 #
 # Tier A (`just eval-gate`): the label, keyed on the evaluation input set —
-# every `*.nix`, `flake.lock`, the non-Nix files a `.nix` names literally, plus
+# every `*.nix`, `.tack/`, the non-Nix files a `.nix` names literally, plus
 # git status/diff restricted to exactly that set. Editing a doc, a QML scene or
 # a picture is a hit; editing any input is a miss.
 # Tier B (`--drv`, before a rollout): the toplevel drvPath, keyed on the WHOLE

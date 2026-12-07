@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Bump the flake inputs pointing at neg's own repositories, keep only the bumps that still
-# evaluate (and, for aurora, build), then commit the lock — never push: `nix flake update` would
-# move nixpkgs too, where one bad pin hides the rest. nix-optimized stays opt-in, local git+file
-# inputs stay manual, and flake.lock is manual-only, so activation is `just switch-sudo`.
+# Bump the tack pins pointing at neg's own repositories, keep only the bumps that still
+# evaluate (and, for aurora, build), then commit the lock — never push: `tack update` without
+# names would move nixpkgs too, where one bad pin hides the rest. nix-optimized stays opt-in,
+# local git+file pins stay manual, and .tack/pins.lock.json is manual-only, so activation is
+# `just switch-sudo`.
+#
+# The script keeps its old name: the systemd unit and the `features.system.flakeBump`
+# flag still say `flake`, and renaming them is a separate change.
 
 # Usage: flake-bump-own.sh [--all] [--no-commit] [--allow-skip]
 #   --all         also bump nix-optimized (patched/PGO Nix; hours-long rebuild)
-#   --no-commit   leave the updated flake.lock in the working tree for review
+#   --no-commit   leave the updated pins in the working tree for review
 #   --allow-skip  exit 0 instead of 1 when the tree is dirty or not on main
 #   -h, --help    print this help
 
@@ -63,6 +67,7 @@ status=$(git -C "$repo" status --porcelain --untracked-files=no)
 [ -z "$status" ] || skip "working tree is dirty; commit or stash the changes first"
 
 command -v nix > /dev/null 2>&1 || die "nix is not on PATH"
+command -v tack > /dev/null 2>&1 || die "tack is not on PATH"
 command -v jq > /dev/null 2>&1 || die "jq is not on PATH"
 
 gate="$script_dir/nixos-eval-gate.sh"
@@ -70,10 +75,28 @@ gate="$script_dir/nixos-eval-gate.sh"
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/flake-bump-own.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-backup="$tmp/flake.lock"
+pin_dir="$repo/.tack"
+backup="$tmp/tack"
+
+# The lock and the resolver are one unit: restoring half of it leaves nix
+# evaluating a lock the pins.toml next to it no longer describes.
+save_lock() {
+  rm -rf "$backup"
+  cp -a "$pin_dir" "$backup"
+}
+
+restore_lock() {
+  # Copy first, then swap: a failed copy must not leave the checkout without .tack.
+  local staging="$pin_dir.restore.$$"
+  rm -rf "$staging"
+  cp -a "$backup" "$staging"
+  rm -rf "$pin_dir"
+  mv "$staging" "$pin_dir"
+}
 
 lock_rev() {
-  jq -r --arg name "$1" '.nodes[$name].locked.rev // empty' "$repo/flake.lock"
+  [ -f "$pin_dir/pins.lock.json" ] || die "no $pin_dir/pins.lock.json: run tack update once (this checkout predates the tack pins)"
+  jq -r --arg name "$1" '.[$name].rev // empty' "$pin_dir/pins.lock.json"
 }
 
 # A moved pin that ships compiled code needs a build, not just an eval: the gate below only
@@ -92,7 +115,7 @@ build_ok() {
   (cd "$repo" && nix build ".#$attr" --no-link) > /dev/null 2> "$tmp/build.log"
 }
 
-# Published own inputs bumped by default; each moved pin must keep the toplevel
+# Published own pins bumped by default; each moved pin must keep the toplevel
 # evaluating, and a pin named in build_attr() must also build.
 inputs=(
   aurora
@@ -141,7 +164,7 @@ declare -A original_rev=()
 for input in "${inputs[@]}"; do
   before=$(lock_rev "$input")
   if [ -z "$before" ]; then
-    printf 'flake-bump-own: input %s is not in flake.lock, skipped\n' "$input" >&2
+    printf 'flake-bump-own: pin %s is not in .tack/pins.lock.json, skipped\n' "$input" >&2
     continue
   fi
   printf 'flake-bump-own: %s at %s\n' "$input" "${before:0:8}"
@@ -155,9 +178,9 @@ update_individually() {
   local input before after
   for input in "${locked_inputs[@]}"; do
     before=$(lock_rev "$input")
-    cp -p "$repo/flake.lock" "$backup"
-    if ! (cd "$repo" && nix flake update "$input" > /dev/null); then
-      cp -p "$backup" "$repo/flake.lock"
+    save_lock
+    if ! (cd "$repo" && tack update "$input" > /dev/null); then
+      restore_lock
       failed+=("$input: lock update failed")
       continue
     fi
@@ -170,7 +193,7 @@ update_individually() {
 
     printf '  %s -> %s, checking eval\n' "${before:0:8}" "${after:0:8}"
     if ! "$gate" --drv > /dev/null 2> "$tmp/eval.log"; then
-      cp -p "$backup" "$repo/flake.lock"
+      restore_lock
       failed+=("$input: toplevel eval failed")
       tail -3 "$tmp/eval.log" | sed 's/^/  /' >&2
       continue
@@ -179,7 +202,7 @@ update_individually() {
     if build_ok "$input"; then
       moved+=("$input: ${before:0:8} -> ${after:0:8}")
     else
-      cp -p "$backup" "$repo/flake.lock"
+      restore_lock
       failed+=("$input: package build failed")
       tail -3 "$tmp/build.log" | sed 's/^/  /' >&2
     fi
@@ -192,8 +215,8 @@ batch_done=0
 if [ "${#locked_inputs[@]}" -eq 0 ]; then
   batch_done=1
 else
-  cp -p "$repo/flake.lock" "$backup"
-  if (cd "$repo" && nix flake update "${locked_inputs[@]}" > /dev/null); then
+  save_lock
+  if (cd "$repo" && tack update "${locked_inputs[@]}" > /dev/null); then
     batch_moved=()
     for input in "${locked_inputs[@]}"; do
       before=${original_rev["$input"]}
@@ -225,14 +248,14 @@ else
         moved=("${batch_moved[@]}")
         batch_done=1
       else
-        cp -p "$backup" "$repo/flake.lock"
+        restore_lock
       fi
     else
-      cp -p "$backup" "$repo/flake.lock"
+      restore_lock
       printf 'flake-bump-own: batch toplevel eval failed; restored lock, retrying inputs individually\n' >&2
     fi
   else
-    cp -p "$backup" "$repo/flake.lock"
+    restore_lock
     printf 'flake-bump-own: batch lock update failed; restored lock, retrying inputs individually\n' >&2
   fi
 fi
@@ -253,7 +276,12 @@ report_opt_in() {
 }
 
 if [ "${#moved[@]}" -eq 0 ]; then
-  echo 'flake-bump-own: no own input moved'
+  echo 'flake-bump-own: no own pin moved'
+  # `tack update` can still rewrite the resolver; leaving that uncommitted
+  # would make every later tick skip on a dirty tree.
+  if [ -n "$(git -C "$repo" status --porcelain --untracked-files=no -- .tack)" ]; then
+    die "tack rewrote .tack without moving a pin; commit it by hand"
+  fi
   report_opt_in
   if [ "${#failed[@]}" -eq 0 ]; then exit 0; else exit 1; fi
 fi
@@ -263,13 +291,15 @@ printf '  %s\n' "${moved[@]}"
 report_opt_in
 
 if [ "$commit" -eq 0 ]; then
-  git -C "$repo" diff --stat -- flake.lock
-  echo 'flake-bump-own: flake.lock left uncommitted (--no-commit)'
+  git -C "$repo" diff --stat -- .tack
+  echo 'flake-bump-own: .tack left uncommitted (--no-commit)'
   if [ "${#failed[@]}" -eq 0 ]; then exit 0; else exit 1; fi
 fi
 
 changed=$(git -C "$repo" status --porcelain --untracked-files=no)
-[ "$changed" = " M flake.lock" ] || die "unexpected working-tree changes:$changed"
+# `tack update` may also refresh the managed resolver, so any file under .tack is expected.
+unexpected=$(printf '%s\n' "$changed" | grep -v -E '^ M \.tack/' || true)
+[ -z "$unexpected" ] || die "unexpected working-tree changes:$changed"
 
 {
   echo '[flake] Bump own project inputs'
@@ -286,7 +316,7 @@ changed=$(git -C "$repo" status --porcelain --untracked-files=no)
   fi
 } > "$tmp/message"
 
-git -C "$repo" add flake.lock
+git -C "$repo" add .tack
 git -C "$repo" commit --quiet -F "$tmp/message"
 printf 'flake-bump-own: committed %s\n' "$(git -C "$repo" rev-parse --short HEAD)"
 

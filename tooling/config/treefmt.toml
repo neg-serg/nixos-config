@@ -3,7 +3,7 @@
 [global]
 # Keep noise down and avoid rewriting encrypted or VCS-managed files
 excludes = [
-  "flake.lock",
+  ".tack/**",
   "flake.nix",
   ".git/*",
   # Accidental nix store dump (nix/store/*.drv, .patch) — never source, gitignored

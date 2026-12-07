@@ -3,8 +3,9 @@
   mkScriptCheck,
   ...
 }:
-# The own-input bump regression uses temporary git repositories and fake
-# nix/eval executables: it is offline and never touches the checked-out lock.
+# The own-pin bump regression uses temporary git repositories and fake
+# tack/nix/eval executables: it is offline and never touches the checked-out
+# .tack directory.
 
 mkScriptCheck "flake-bump-own-self-test"
   [

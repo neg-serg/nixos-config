@@ -70,20 +70,20 @@ if [[ -e /etc/NIXOS ]]; then
     }
     foobar(){nix run github:emmanuelrosa/erosanix#foobar2000}
     flake-checker(){nix run github:DeterminateSystems/flake-checker}
-    # Root-side /etc/nixos work over a git+ssh flake input (aurora is git+file today):
-    # sudo scrubs the environment, so nix would clone them with root's own ssh
-    # setup and stop at "Permission denied (publickey)". Hand the caller's key
-    # over explicitly. Extra arguments are appended, so an override such as
-    # `nfu --option substitute false` beats the defaults baked in below.
+    # Root-side /etc/nixos work over a private pin: sudo scrubs the environment,
+    # so nix would clone aurora with root's own ssh setup and stop at "Permission
+    # denied (publickey)". Hand the caller's key over explicitly. `nfu` keeps its
+    # old name but now runs `tack update` in the repo as the user — there is no
+    # root-side lock to rewrite any more, and the pins live in .tack/.
     _nix_root_ssh="ssh -F $HOME/.ssh/config -i $HOME/.ssh/id_ecdsa -o IdentitiesOnly=yes"
-    nfu(){ sudo env GIT_SSH_COMMAND="$_nix_root_ssh" nix flake update --flake /etc/nixos "$@" || return; [[ -w /etc/nixos/flake.lock ]] || sudo chown --reference=/etc/nixos/flake.nix /etc/nixos/flake.lock } # root rewrote flake.lock: give it back to the caller, or the next user-side `just update` hits EACCES
+    nfu(){ ( cd /etc/nixos && tack update "$@" ) }
     nsw(){ sudo env GIT_SSH_COMMAND="$_nix_root_ssh" nixos-rebuild switch --flake /etc/nixos --option substituters https://cache.nixos.org "$@" } # same, for the switch
     # Completion for those two: the command they run is baked into the function,
     # so the completer restores the full word list (including the flags the
     # function adds) and lets the normal dispatch complete the tool's own
     # options. Without it both complete file names.
     if (( $+functions[compdef] )); then
-        _nfu_complete() { words=(nix flake update --flake /etc/nixos "${words[2,-1]}"); (( CURRENT += 5 )); _normal }
+        _nfu_complete() { words=(tack update "${words[2,-1]}"); (( CURRENT += 2 )); _normal }
         _nsw_complete() { words=(nixos-rebuild switch --flake /etc/nixos --option substituters https://cache.nixos.org "${words[2,-1]}"); (( CURRENT += 7 )); _normal }
         compdef _nfu_complete nfu
         compdef _nsw_complete nsw

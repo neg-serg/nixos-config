@@ -6,4 +6,4 @@ disabled = [
   'empty_pattern',       # W10
 ]
 nix_version = '2.4'
-ignore = ['.direnv', 'result', '*/result/*', '.git', 'flake.lock']
+ignore = ['.direnv', 'result', '*/result/*', '.git', '.tack']

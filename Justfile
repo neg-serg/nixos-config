@@ -108,25 +108,21 @@ deploy-debug host="trantor": hooks-ensure
 # nothing here. The module and worker sources come from the pinned revision
 # instead, and a new commit is invisible to the build until the lock follows it.
 # `deploy` runs it first, so it stays off the hot path: a checkout whose HEAD is
-# already the locked revision is a no-op (no `nix flake lock`, no re-evaluation).
+# already the locked revision is a no-op (no `tack update`, no re-evaluation).
 #
-# The update goes through `--override-input` with the checkout's HEAD spelled
-# out, not through `--update-input`: nix 2.35 refuses to lock a dirty git+file
-# input at all ("unlocked input"), and --allow-dirty-locks only makes it write
-# an *unlocked* entry, which would drop the pinned revision. An explicit rev
-# locks the committed HEAD either way — verified that the resulting lock
-# evaluates with no hash mismatch — so uncommitted scene work in the checkout
-# no longer breaks `just deploy`.
+# `tack update pleamar-config` re-resolves the checkout's committed HEAD. The
+# pin carries no `?rev=`, so a dirty checkout does not matter: a git+file pin
+# only sees committed changes, and uncommitted scene work stays live anyway.
 pleamar-sync:
     #!/usr/bin/env bash
     set -euo pipefail
     repo="$HOME/src/nix/pleamar-config"
     head_rev="$(git -C "$repo" rev-parse HEAD)"
-    locked_rev="$(jq -r '.nodes["pleamar-config"].locked.rev // empty' "{{repo_root}}/flake.lock")"
+    locked_rev="$(jq -r '.["pleamar-config"].rev // empty' "{{repo_root}}/.tack/pins.lock.json")"
     if [ "$head_rev" = "$locked_rev" ]; then
       exit 0
     fi
-    nix flake lock --override-input pleamar-config "git+file://$repo?rev=$head_rev"
+    tack update pleamar-config
 
 # Alias for deploy
 switch host="trantor":
@@ -137,11 +133,12 @@ switch host="trantor":
 #
 # This is the fallback when the agent rollout is off, not activated yet, or the
 # change *is* the mechanism. It used to be `sudo nixos-rebuild switch`, which
-# cannot work on this host any more. `aurora` is a private `git+ssh` flake input,
-# and the build under `sudo` runs as root, which has no way into that
-# repository. The fetcher also clones a git input on every evaluation — root's
-# per-user fetcher cache stays empty even after the user built the same tree, so
-# a user-side prefetch does not help it — and the run died with
+# cannot work on this host any more. `aurora` is a private repository pinned
+# over ssh (git+ssh), and the build under `sudo` runs as root, which has no
+# access to that repository. The fetcher also clones a git pin on every
+# evaluation — root's per-user fetcher cache stays empty even after the user
+# built the same tree, so a user-side prefetch does not help it — and the run
+# died with
 #
 #   error: Failed to fetch git repository 'ssh://git@github.com/neg-serg/aurora'
 #
@@ -426,43 +423,35 @@ dsh-app-check:
 check-dsh-sessions dsh-path: dsh-app-check
     bash "{{dsh_app}}/scripts/check-dsh-sessions.sh" {{dsh-path}}
 
-# Update the flake lock (all inputs). The agent session sandbox cannot write $HOME
-# (Landlock reports it writable but denies the opens), so fall back to the repo-local
-# nix cache the way .agent/tmp-nix-cache is already used by the build recipes.
+# Update every tack pin. `tack update` resolves refs through git and the forge
+# API instead of nix's fetchers, so the HOME-cache workaround the flake lock
+# needed does not apply here.
 update:
-    cache="${XDG_CACHE_HOME:-$HOME/.cache}"; \
-    if ( mkdir -p "$cache/nix" && touch "$cache/nix/.probe" ) 2>/dev/null; then \
-      rm -f "$cache/nix/.probe"; \
-    else \
-      cache="{{repo_root}}/.agent/tmp-nix-cache"; \
-      echo "update: using repo-local nix cache at $cache" >&2; \
-    fi; \
-    XDG_CACHE_HOME="$cache" nix flake update
+    tack update
 
-# Bump every published own input, keep each pin only when the toplevel still
-# evaluates (aurora's package must also build), and commit flake.lock without
+# Bump every published own pin, keep each one only when the toplevel still
+# evaluates (aurora's package must also build), and commit .tack without
 # pushing. nix-optimized is opt-in via --all; rollout-watch reports the commit
-# and stops for `just switch-sudo` because the lock is manual-only. The pleamar
-# git+file input stays on its manual workflow.
+# and stops for `just switch-sudo` because the pins are manual-only. The pleamar
+# git+file pin stays on its manual workflow.
 # The trantor timer (features.system.flakeBump) runs this script
 # weekly with --allow-skip.
 # Usage: just bump-own [--all] [--no-commit] [--allow-skip]
 bump-own *ARGS:
     bash "{{repo_root}}/tooling/scripts/flake-bump-own.sh" {{ARGS}}
 
-# Search a nix-cache-pin pin for binary-cache hits without touching the tree.
-# The CLI edits ./flake.nix of the flake it runs in, so run this from the repo
-# root. Pins live in flake/cache-pin.nix; pass extra CLI flags (--plan,
-# --check-current, ...) by calling `nix run .#cache-pin-<pin> -- <flags>`.
+# TODO(tack): nix-cache-pin rewrites the input revision inside flake.nix and
+# re-locks it; this repo now pins in .tack/pins.toml, which the tool does not
+# know about. Both recipes stay disabled until `flake/cache-pin.nix` learns to
+# rewrite `?rev=` in pins.toml and run `tack update <pin>`.
 # Usage: just cache-pin [pin]
 cache-pin pin="cachyos":
-    nix run ".#cache-pin-{{ pin }}" -- --dry-run
+    @echo "cache-pin is disabled after the tack migration (see flake/cache-pin.nix)" >&2; exit 1
 
-# Apply a nix-cache-pin pin: rewrite the input revision in flake.nix and re-lock
-# it. Verify the result (diff, `just check`) before rebuilding anything.
+# TODO(tack): see `cache-pin` above.
 # Usage: just cache-pin-apply [pin]
 cache-pin-apply pin="cachyos":
-    nix run ".#cache-pin-{{ pin }}"
+    @echo "cache-pin-apply is disabled after the tack migration (see flake/cache-pin.nix)" >&2; exit 1
 
 # Fail early when the music-stack checkout is missing: every music-* recipe
 # below runs a script from it, and a bare "no such file" says nothing about why.
@@ -545,7 +534,7 @@ flag flag-path="features.cli.yazi.enable":
 #   just eval-gate        tier A — `config.system.nixos.label`, ~1.3 s cold, ~70 ms
 #                         on a hit. The "it still evaluates" signal: the module
 #                         tree without instantiating pkgs. Call it after every edit.
-#                         Key: the EVALUATION INPUT SET — every *.nix, flake.lock and
+#                         Key: the EVALUATION INPUT SET — every *.nix, .tack/ and
 #                         the non-Nix files a .nix file names literally (udev rules,
 #                         herdr config, sops paths, …), discovered per run. Editing
 #                         a doc, a QML or a .plm scene is a HIT; editing any *.nix is

@@ -6,8 +6,8 @@
 #     IP change while the tunnel stays up. Gated on config.trantor.telegram.enable
 #     (see hosts/trantor/telegram.nix).
 # (B) ntfy-system-stale (oneshot + timer, weekly Monday 10:00): reminds to run
-#     `nix flake update` when the last commit that touched flake.lock is older
-#     than 14 days. Posts an info/low ntfy message to the local server topic
+#     `just update` when the last commit that touched .tack/pins.lock.json is
+#     older than 14 days. Posts an info/low ntfy message to the local server topic
 #     `system`. Gated on features.net.netHealth and features.net.ntfy (the
 #     latter starts the local server on :2586).
 {
@@ -45,13 +45,13 @@ let
     );
   };
 
-  # Part B: weekly "system flake is stale" reminder on the local ntfy server.
+  # Part B: weekly "pins are stale" reminder on the local ntfy server.
   staleScript = pkgs.writeShellApplication {
     name = "ntfy-system-stale";
     runtimeInputs = [
       pkgs.curl # ntfy POST
       pkgs.coreutils # date arithmetic
-      pkgs.git # read last flake.lock-touching commit date
+      pkgs.git # read last .tack-touching commit date
     ];
     text = builtins.readFile (
       pkgs.replaceVars ./notify/netops-stale.sh {
@@ -81,8 +81,8 @@ mkMerge [
     (
       systemdUser.mkOneshotTimer {
         name = "ntfy-system-stale";
-        description = "Remind to nix flake update when flake.lock is stale";
-        timerDescription = "Weekly stale-flake reminder";
+        description = "Remind to run just update when the tack pins are stale";
+        timerDescription = "Weekly stale-pins reminder";
         script = lib.getExe staleScript;
         onCalendar = "Mon *-*-* 10:00:00";
       }

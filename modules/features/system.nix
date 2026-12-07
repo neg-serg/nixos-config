@@ -72,8 +72,8 @@
         Repo paths (regex prefixes) whose change makes the watcher stop and ask for
         a manual switch instead of deploying: a wrong secret, VPN or security-module
         change can lock the host out, and the watcher is itself part of the
-        deployment mechanism. `flake.lock` belongs here too: the lock is the only
-        gate on every external input the system closure is built from, and nothing
+        deployment mechanism. `.tack/` belongs here too: the pin lock is the only
+        gate on every external source the system closure is built from, and nothing
         verifies those upstream commits cryptographically.
 
         The module seeds the shared set below as a plain definition rather than as
@@ -95,13 +95,13 @@
 
     # Weekly bump of the flake inputs that point at neg's own repositories. The
     # user timer (modules/user/nix-maid/sys/user-services/flake-bump.nix) runs
-    # tooling/scripts/flake-bump-own.sh, which commits flake.lock without pushing;
+    # tooling/scripts/flake-bump-own.sh, which commits .tack without pushing;
     # rollout-watch reports that commit and stops because the lock is manual-only.
     # Activation needs `just switch-sudo`. Off by default: the timer turns "weekly"
     # into local commits with no human in the loop, so enabling it is a trust
     # decision, not a preference.
     flakeBump = {
-      enable = mkBool "bump neg's own flake inputs weekly and commit the lock" false;
+      enable = mkBool "bump neg's own tack pins weekly and commit the lock" false;
 
       repo = mkOpt lib.types.str "/etc/nixos" ''
         Live git checkout the bump operates on. Not `repoRoot` from specialArgs:
@@ -123,11 +123,11 @@
   # shows default plus mkAfter yielding only the mkAfter entry, which would
   # silently drop every entry below).
   #
-  # `flake.lock` is the remote-to-root gate: the weekly bump rewrites it and
-  # every input that points at a GitHub repository (19 of them) enters the
+  # `.tack/` is the remote-to-root gate: the weekly bump rewrites
+  # pins.lock.json and every pin that points at a GitHub repository enters the
   # system closure through it. No signature check exists for those commits, so
   # an upstream account compromise would otherwise become a root switch within
-  # minutes of the bump. With the lock here, a human has to run the switch.
+  # minutes of the bump. With the pins here, a human has to run the switch.
   config.features.system.rolloutWatch.riskyPaths = [
     "secrets/"
     ".sops.yaml"
@@ -152,6 +152,6 @@
     "tooling/scripts/eval-gate/"
     "tooling/scripts/flake-bump-own.sh"
     "Justfile"
-    "flake.lock"
+    ".tack/"
   ];
 }

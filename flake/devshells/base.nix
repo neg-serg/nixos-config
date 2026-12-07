@@ -7,6 +7,7 @@
     pkgs.nil # nix language server
     pkgs.just # command runner
     pkgs.jq # json processor
+    pkgs.tack # pin manager behind `just update` and `just bump-own`
     pkgs.perf # Linux profiling with perf_events (top-level alias; tracks kernel version)
     pkgs.hyperfine # command-line benchmarking tool
     # Linters/Formatters required by 'just lint' (moved from system pkgs)

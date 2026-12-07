@@ -1,15 +1,15 @@
 ##
 # Module: user/nix-maid/sys/user-services/flake-bump — run
-# tooling/scripts/flake-bump-own.sh weekly: it bumps the flake inputs of neg's own
+# tooling/scripts/flake-bump-own.sh weekly: it bumps the tack pins of neg's own
 # repositories, keeps only the bumps whose toplevel eval passes (aurora's
-# package must also build) and commits flake.lock locally, never pushes.
+# package must also build) and commits .tack locally, never pushes.
 ##
 
 # rollout-watch reports that commit and stops: activation still needs
 # `just switch-sudo`.
 
 # Why the user manager: the bump needs neg's git identity and network access,
-# and `nix flake update` / `nix eval` run as the user. Hand-rolled like
+# and `tack update` / `nix eval` run as the user. Hand-rolled like
 # rollout-watch's: lib/systemd-user.nix's mkOneshotTimer emits system units, so
 # the commit would run as root.
 
@@ -34,16 +34,18 @@ let
 
   # The script and the eval gate shell out to git/jq/sed/awk/find/grep, so the
   # oneshot gets an explicit PATH instead of the user manager's minimal one.
-  # openssh is part of that list because aurora is a git+ssh input: the fetcher
-  # spawns ssh, and the timer must not depend on openssh happening to sit in the
-  # ambient PATH.
+  # `tack` comes from this system's nixpkgs pin, so the tool that rewrites the
+  # lock is the one the running generation shipped. openssh is part of that
+  # list because aurora is a git+ssh pin: `tack update` and the fetcher both
+  # spawn ssh, and the timer must not depend on it sitting in the ambient PATH.
   bump = pkgs.writeShellApplication {
     name = "flake-bump-own";
     runtimeInputs = [
-      config.nix.package # nix flake update / nix eval
+      pkgs.tack # tack update: resolve and lock the own pins
+      config.nix.package # nix eval / nix build for the gates
       pkgs.bash # the live script's `#!/usr/bin/env bash`
       pkgs.git # branch/status/commit, the eval gate's tree hashing
-      pkgs.jq # flake.lock revisions
+      pkgs.jq # pins.lock.json revisions
       pkgs.coreutils # cp/mktemp/tail/sha256sum/readlink/stat
       pkgs.gnused # eval gate output trimming
       pkgs.gawk # the script's --help header
@@ -58,7 +60,7 @@ let
 in
 lib.mkIf cfg.enable {
   systemd.user.services.flake-bump-own = {
-    description = "Bump neg's own flake inputs and commit flake.lock";
+    description = "Bump neg's own tack pins and commit .tack";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     serviceConfig = {

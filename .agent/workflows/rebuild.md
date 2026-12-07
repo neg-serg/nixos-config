@@ -154,9 +154,9 @@ path to `.agent/switch-request` — the same request an agent makes by hand abov
 Telegram.
 
 Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the watcher itself and
-`flake.lock` are **not** deployed automatically: the report asks for `just switch-sudo` instead,
-because a wrong secret/VPN/security-module change can lock the host out, and the lock is the only
-gate on external inputs that no signature check covers.
+`.tack/` are **not** deployed automatically: the report asks for `just switch-sudo` instead, because
+a wrong secret/VPN/security-module change can lock the host out, and the pin lock is the only gate
+on external sources that no signature check covers.
 
 - state (`head`, `status`, `base`, the last `check.log`/`build.log`):
   `~/.local/state/nixos-rollout-watch/`

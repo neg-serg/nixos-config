@@ -137,9 +137,9 @@
     ntfyUrl = lib.mkIf config.features.net.ntfy.enable "http://127.0.0.1:2586/system";
     telegramSender = lib.mkIf config.trantor.telegram.enable config.trantor.telegram.sender;
   };
-  # Weekly bump of the inputs that point at neg's own repositories: the user
-  # timer commits flake.lock locally (aurora included, and its package must
-  # build) and rollout-watch reports it, then waits for `just switch-sudo`.
+  # Weekly bump of the pins that point at neg's own repositories: the user
+  # timer commits .tack locally (aurora included, and its package must build)
+  # and rollout-watch reports it, then waits for `just switch-sudo`.
   # `just bump-own --all` adds nix-optimized, whose next switch recompiles Nix.
   features.system.flakeBump.enable = true;
   # Declarative Wine apps — features.wine.apps.<id>; managed via the `wineapps`

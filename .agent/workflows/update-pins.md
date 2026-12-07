@@ -1,0 +1,108 @@
+______\*\*\*______\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+## description: Update tack pins — all of them, one pin, or neg's own repositories
+
+______\*\*\*______\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+# Update Pins
+
+Pins live in `.tack/pins.toml`; `tack update` rewrites `.tack/pins.lock.json`, and the flake reads
+that lock through `.tack/default.nix`. `nix flake update`, `--override-input` and `flake.lock` no
+longer take part.
+
+## Update All Pins
+
+```bash
+just update      # tack update
+tack look        # upstream drift only, writes nothing
+```
+
+Own repositories resolve through `git ls-remote` (they are `git+https` pins). The third-party pins
+are `github:` and ask api.github.com, which allows 60 requests an hour: a run that prints
+`auth: https://api.github.com/...` for a pin locked nothing for it. Wait for the window and run
+`tack update <pin>` for the names it listed — the rest of the lock is already written.
+
+## Update One Pin
+
+```bash
+tack update nixpkgs
+tack update aurora dsh-app     # several at once
+```
+
+A `?rev=` pin does not move until its hash is edited; `tack look` still reports the drift.
+
+## Update Only My Pins
+
+`just bump-own` bumps the pins that are neg's own repositories. Every published one is included,
+aurora with a real build: a bump is kept only when the trantor toplevel still evaluates and, for
+aurora, the player package still compiles; a failing bump is restored and listed. The result is one
+`[flake] Bump own project inputs` commit, never pushed: review it and push by hand. Because the
+commit changes `.tack/`, `rollout-watch` only reports it and stops; activate it manually with
+`just switch-sudo`. The run always names what it deliberately left alone (`nix-optimized` unless
+`--all`), so a green week cannot hide a stale pin.
+
+```bash
+just bump-own              # every published own pin; commit when eval/build passes
+just bump-own --all        # also nix-optimized (PGO Nix; hours-long rebuild on the next switch)
+just bump-own --no-commit  # leave .tack modified for review
+```
+
+The local `git+file:` pins stay manual: `pleamar-config` goes through `just pleamar-sync` (which
+`just deploy` runs), and `emotion-diary` moves only when the served page should move.
+
+The recipe refuses a dirty tree or a branch other than `main`, and never touches `nixpkgs` or
+third-party pins.
+
+On trantor `features.system.flakeBump.enable` runs the same script weekly (`flake-bump-own.timer`,
+Sunday 04:00): the tick commits `.tack` and `rollout-watch` reports the commit, then stops for a
+manual `just switch-sudo`. A dirty tree or another branch makes the tick skip quietly
+(`--allow-skip`); a failed eval or a broken aurora build leaves the unit failed in
+`systemctl --user --failed`. `features.system.flakeBump.heavy = true` adds `--all`, and
+`features.system.flakeBump.calendar` moves the schedule.
+
+## Pins That Need Their Own Steps
+
+| Pin                                                                                                 | Why                                                                                                     |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `pleamar-config`                                                                                    | `git+file:` on `~/src/nix/pleamar-config`; `just pleamar-sync` re-resolves its committed HEAD           |
+| `emotion-diary`                                                                                     | `git+file:`; the lock names the revision whose site is served                                           |
+| `renoise-src`                                                                                       | `git+file:` on `~/src/nixos-src/renoise` with a `?rev=`; add the installers, commit, then edit the hash |
+| `nixpkgs`, `nix-src`, `flake-parts`, `determinate`, `waylandar`, `multiverse`, `nix-cachyos-kernel` | `?rev=` pins; no automatic update                                                                       |
+| `steam-config-nix`                                                                                  | tracks `feat/winetricks`, not a release                                                                 |
+
+## Rebuild After Update
+
+```bash
+just switch-sudo
+```
+
+## Rollback
+
+`tack undo` walks back the last pin edits (one step per run, `tack redo` reverses it). Its history
+lives outside the repository, in the per-machine state directory, so it is not shared through git —
+what git carries is `.tack/pins.lock.json`, so a rollback that must be reviewable is a revert.
+
+If the switched system is broken:
+
+1. **List generations**:
+
+   ```bash
+   sudo nix-env --list-generations --profile /nix/var/nix/profiles/system
+   ```
+
+1. **Switch to a previous generation**: replace `GENERATION` with its number from the list, select
+   it, then activate that generation's own switch binary:
+
+   ```bash
+   sudo nix-env --profile /nix/var/nix/profiles/system --switch-generation GENERATION
+   sudo env NIXOS_INSTALL_BOOTLOADER=1 \
+     /nix/var/nix/profiles/system/bin/switch-to-configuration switch
+   ```
+
+## Check Changelog
+
+After updating nixpkgs:
+
+```bash
+dix /run/current-system result
+```

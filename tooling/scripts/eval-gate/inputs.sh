@@ -114,7 +114,7 @@ collect_inputs() {
 
 # Emit the tier-A key material: the content of the input set, and nothing else.
 key_material_a() {
-  local -a spec=(':(glob)*.nix' ':(glob)**/*.nix' 'flake.lock')
+  local -a spec=(':(glob)*.nix' ':(glob)**/*.nix' '.tack/pins.toml' '.tack/pins.lock.json' '.tack/default.nix')
   local path sum
 
   collect_inputs || return 1

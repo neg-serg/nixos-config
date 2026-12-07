@@ -1,5 +1,10 @@
 # Declarative nix-cache-pin pins for this repository.
 #
+# TODO(tack): the CLI rewrites an input revision inside ./flake.nix and re-locks
+# it; this flake now pins in .tack/pins.toml, so the apps and the
+# `just cache-pin*` recipes are disabled until the tool learns to rewrite the
+# `?rev=` in pins.toml and run `tack update <pin>`.
+#
 # nix-cache-pin ships a flake-parts module, but this flake is not flake-parts
 # based, so the module is not imported. This file mirrors the module's JSON
 # contract instead: every pin below becomes a JSON config plus a

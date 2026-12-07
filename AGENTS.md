@@ -31,14 +31,16 @@ Quick Commands
   `rom build .#nixosConfigurations.trantor.config.system.build.toplevel -- --out-link result`
   (substitution on; use `--option substitute false` only for a one-off debug build or while
   `sing-box-proxy` is down).
-- Update inputs: `just update`; own repositories: `just bump-own` (the weekly timer does this on
-  trantor; aurora included, and a moved aurora pin must build). `--all` adds `nix-optimized`,
-  whose next switch recompiles Nix for hours.
+- Update pins: `just update` (`tack update`); own repositories: `just bump-own` (the weekly timer
+  does this on trantor; aurora included, and a moved aurora pin must build). `--all` adds
+  `nix-optimized`, whose next switch recompiles Nix for hours. Pins live in `.tack/pins.toml`, the
+  lock is `.tack/pins.lock.json`; `nix flake update` and `--override-input` no longer apply.
 - Seed a blocked fixed-output source: `just seed`.
 - GC: `sudo nix-collect-garbage -d && nix-collect-garbage -d` — destructive, ask first.
 - Never `sudo nixos-rebuild switch`: its build runs as root, which cannot fetch the private
-  `aurora` `git+ssh` input (`error: Failed to fetch git repository ...`). Use the rollout paths
-  below.
+  `aurora` pin (the URL is `git+ssh`, resolved by git under the user's config; root has neither
+  the key nor `url.git@github.com:.insteadOf`, so it dies with `error: Failed to fetch git
+  repository ...`). Use the rollout paths below.
 
 Automatic rollout (currently OFF)
 
@@ -57,9 +59,9 @@ Automatic rollout (currently OFF)
   a **user** timer: check it with `systemctl --user is-enabled nixos-rollout-watch.timer`; the
   system manager has no unit of that name.
 - Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the watcher itself and
-  `flake.lock` were only ever reported, never auto-deployed; those need `just switch-sudo`.
-- `flake-bump-own.timer` still commits `flake.lock` weekly (Sunday 04:00). With the watcher off
-  that commit waits for the next manual switch.
+  `.tack/` were only ever reported, never auto-deployed; those need `just switch-sudo`.
+- `flake-bump-own.timer` still commits `.tack/` weekly (Sunday 04:00). With the watcher off that
+  commit waits for the next manual switch.
 - Details, journal commands and the pause switch: `.agent/workflows/rebuild.md`.
 
 Rollout
@@ -101,8 +103,9 @@ Rollout
 
 Project Structure
 
-- `flake.nix` — entry point (NixOS + the nix-maid user layer); `flake/` — helpers (`nixos.nix`
-  with `trantorDomains`, `checks/`).
+- `flake.nix` — entry point (NixOS + the nix-maid user layer), no inputs of its own; `.tack/` —
+  the pins (`pins.toml`), their lock (`pins.lock.json`) and the tack resolver; `flake/` — helpers
+  (`nixos.nix` with `trantorDomains`, `checks/`).
 - `modules/` — system modules by domain; feature flags in `modules/features/<domain>.nix`.
 - `hosts/trantor/` — host glue: `hardware.nix`, `networking.nix`, `services/`, the
   notify/telegram units and `unbound-hosts.nix`.
@@ -115,7 +118,7 @@ Project Structure
   build/eval/maintenance helpers (`scripts/`); `.agent/workflows/` — step-by-step procedures (no
   overviews or generated maps); `.githooks/` — hooks (`just hooks-enable`, currently enabled).
 - `result`, `nix/` and `viz/` are gitignored build/local outputs — never commit them.
-- The pleamar shell is its own repo, consumed as a `git+file:` input on
+- The pleamar shell is its own repo, consumed as a `git+file:` pin on
   `~/src/nix/pleamar-config`: scene links are live, module/worker code needs a commit plus
   `just pleamar-sync` (`just deploy` runs it).
 - The dsh plugins live in `github:neg-serg/dsh-plugins` (30 packages); the host keeps the roster
@@ -123,7 +126,7 @@ Project Structure
 - Neovim config is `github:neg-serg/nvim-config` at `~/src/nix/nvim-config`, linked live into
   `~/.config/nvim`; deliberately not a flake input.
 - More packages live outside this tree, each in its own repository. The authoritative list is
-  `overlays/AGENTS.md` plus the own inputs in `flake.nix`; do not copy a recipe back in, and do not
+  `overlays/AGENTS.md` plus the own pins in `.tack/pins.toml`; do not copy a recipe back in, and do not
   maintain a second list here that will drift.
 
 Feature Flags
