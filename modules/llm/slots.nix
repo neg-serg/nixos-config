@@ -323,12 +323,13 @@ in
     extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
   };
 
-  # MiniCPM5-15B-A2.5B Uncensored (AtomicChat, AD-Q4_K_M, imatrix): the same MoE
-  # with refusals removed, on the base slot's 128k/q8_0 footprint (13.66 GiB next
-  # to a 2.8 GiB desktop; AD-Q5_K_M also fits at 14.83 with the better KLD, 0.029
-  # against 0.041). Quality is the price: chem 6/13, fp 2.2/6 and Lean 0/7 with
-  # the compiler loop, against 8/13, 3.1/6 and 4/7 for the base — a no-refusal
-  # tier, not a better one.
+  # MiniCPM5-15B-A2.5B Uncensored (AtomicChat): the same MoE with refusals
+  # removed, served at the best quality that fits whole — Q6_K with 64k of q8_0
+  # KV is 15.06 GiB next to a 2.4 GiB desktop, where Q6 at 128k spills 0.4 GiB
+  # and prefill falls 1475 -> 410. AD-Q5_K_M keeps 128k at 14.62 GiB (KLD 0.029)
+  # if the window matters more than Q6_K's 0.0218. The quality loss is the
+  # abliteration, not the quant: chem 6/13, fp 2.6/6, Lean 0/7 with retries on
+  # every quant of this family, against 8/13, 3.1/6 and 4/7 for the base.
   "minicpm5-15b-a2.5b-uncensored" = mkLocalSlot {
     ttl = 600;
     aliases = [
@@ -336,8 +337,8 @@ in
       "mini5-unc"
     ];
     binary = llamaQwen4;
-    model = "minicpm5/MiniCPM5-15B-A2.5B-Uncensored-AD-Q4_K_M.gguf";
-    ctx = 131072;
+    model = "minicpm5/MiniCPM5-15B-A2.5B-Uncensored-Q6_K.gguf";
+    ctx = 65536;
     extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
   };
 

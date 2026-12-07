@@ -90,18 +90,19 @@ CATALOG = {
         "lean": "4/7",
         "fp": "3.1/6",
     },
-    # The same MoE with refusals removed (AtomicChat AD-Q4_K_M, imatrix). Fits the
-    # base footprint at 128k; quality drops a tier: chem 6/13, fp 2.2/6, and Lean
-    # 0/7 even with the compiler loop, so it is the no-refusal option, not a
-    # better one. A refusal still showed up in 22 of its 456 allowed requests.
+    # The same MoE with refusals removed (AtomicChat Q6_K, 64k of q8_0 KV). The
+    # quality loss is the abliteration, not the quant: chem 6/13, fp 2.6/6 and
+    # Lean 0/7 with the compiler loop, the same on Q4, Q5 and Q6 — a no-refusal
+    # option, not a better one. A refusal still showed up in 22 of its 456
+    # allowed requests.
     "minicpm5-15b-a2.5b-uncensored": {
         "aliases": ["minicpm5-unc", "mini5-unc"],
         "role": "15B MoE uncensored: no-refusal tier",
-        "ctx": "128k",
-        "size": "8.7 GB",
+        "ctx": "64k",
+        "size": "11.5 GB",
         "chem": "6/13",
         "lean": "0/7",
-        "fp": "2.2/6",
+        "fp": "2.6/6",
     },
     # Inkling-2-Mini (Apache-2.0, 26B MoE, vision, 1M native): needs the
     # #32704 fix in `llama-cpp-inkling`, so it is the one model the stable
