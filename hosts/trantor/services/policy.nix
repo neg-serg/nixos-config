@@ -23,7 +23,6 @@ lib.mkMerge [
     # (If you prefer toggling via an option, we can expose one later.)
 
     # Host-specific system policy
-    system.autoUpgrade.enable = false;
     nix = {
       gc.automatic = false;
       optimise.automatic = false;
