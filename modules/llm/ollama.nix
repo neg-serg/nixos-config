@@ -1,3 +1,13 @@
+# ollama keeps this store for the decision models (clef, clef-flash): they
+# answer /v1/systemone only — a state plus typed questions in, probabilities
+# back — and have no chat/completions, so neither can be a llama-swap slot.
+# clef-flash: 12 GB on the card at 16k, 100% GPU, ~0.09 s warm per request.
+# clef is 17.9 GB of weights, more than the card, and runs split CPU/GPU.
+# noul (yes/no) is trustworthy on text and collapses to ~0.03 on images.
+# Its 5m keep-alive holds that 12 GB against llama-swap: `ollama stop
+# clef-flash` before a heavy tier needs the card (the game guard only knows
+# llama-swap).
+
 {
   config,
   lib,
