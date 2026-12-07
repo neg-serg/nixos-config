@@ -308,8 +308,9 @@ in
   # 128k with q8_0 KV is 15.07 GiB next to a 3.9 GiB desktop, no GTT spill; f16 KV
   # stops at 64k (15.01) because 128k f16 spills 1.1 GiB. 205 t/s decode short, 90
   # at 30k depth, and a needle at 30.6k is found. Q5_K_M fits only at 32k (0.5
-  # GiB left) and the DSpark draft is a wash. Chem 8/13, Lean 2/7, fp 3.1/6 —
-  # the cap, not the model: P6 scores 4/5 and chem 12/13 at a 16k budget.
+  # GiB left) and the DSpark draft is a wash. Chem 8/13 (12/13 at a 16k budget —
+  # the cap, not the model), Lean 2/7 -> 4/7 with the compiler loop and 0/7 with
+  # thinking, fp 3.1/6.
   "minicpm5-15b-a2.5b" = mkLocalSlot {
     ttl = 600;
     aliases = [
@@ -318,6 +319,24 @@ in
     ];
     binary = llamaQwen4;
     model = "minicpm5/MiniCPM5-15B-A2.5B-Q4_K_M.gguf";
+    ctx = 131072;
+    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
+  };
+
+  # MiniCPM5-15B-A2.5B Uncensored (AtomicChat, AD-Q4_K_M, imatrix): the same MoE
+  # with refusals removed, on the base slot's 128k/q8_0 footprint (13.66 GiB next
+  # to a 2.8 GiB desktop; AD-Q5_K_M also fits at 14.83 with the better KLD, 0.029
+  # against 0.041). Quality is the price: chem 6/13, fp 2.2/6 and Lean 0/7 with
+  # the compiler loop, against 8/13, 3.1/6 and 4/7 for the base — a no-refusal
+  # tier, not a better one.
+  "minicpm5-15b-a2.5b-uncensored" = mkLocalSlot {
+    ttl = 600;
+    aliases = [
+      "minicpm5-unc"
+      "mini5-unc"
+    ];
+    binary = llamaQwen4;
+    model = "minicpm5/MiniCPM5-15B-A2.5B-Uncensored-AD-Q4_K_M.gguf";
     ctx = 131072;
     extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
   };
