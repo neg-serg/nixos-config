@@ -72,20 +72,14 @@ if [[ -e /etc/NIXOS ]]; then
     flake-checker(){nix run github:DeterminateSystems/flake-checker}
     # Root-side /etc/nixos work over a private pin: sudo scrubs the environment,
     # so nix would clone aurora with root's own ssh setup and stop at "Permission
-    # denied (publickey)". Hand the caller's key over explicitly. `nfu` keeps its
-    # old name but now updates the tack pins in the repo as the user; it goes
-    # through tooling/scripts/tack.sh, which adds the forge token from gh.
+    # denied (publickey)". Hand the caller's key over explicitly.
     _nix_root_ssh="ssh -F $HOME/.ssh/config -i $HOME/.ssh/id_ecdsa -o IdentitiesOnly=yes"
-    nfu(){ ( cd /etc/nixos && bash tooling/scripts/tack.sh update "$@" ) }
-    nsw(){ sudo env GIT_SSH_COMMAND="$_nix_root_ssh" nixos-rebuild switch --flake /etc/nixos --option substituters https://cache.nixos.org "$@" } # same, for the switch
-    # Completion for those two: the command they run is baked into the function,
-    # so the completer restores the full word list (including the flags the
-    # function adds) and lets the normal dispatch complete the tool's own
-    # options. Without it both complete file names.
+    nsw(){ sudo env GIT_SSH_COMMAND="$_nix_root_ssh" nixos-rebuild switch --flake /etc/nixos --option substituters https://cache.nixos.org "$@" }
+    # Completion: the command the function runs is baked in, so the completer
+    # restores the full word list (including the flags it adds) and lets the
+    # normal dispatch complete nixos-rebuild's own options. Without it, file names.
     if (( $+functions[compdef] )); then
-        _nfu_complete() { words=(tack update "${words[2,-1]}"); (( CURRENT += 1 )); _normal }
         _nsw_complete() { words=(nixos-rebuild switch --flake /etc/nixos --option substituters https://cache.nixos.org "${words[2,-1]}"); (( CURRENT += 7 )); _normal }
-        compdef _nfu_complete nfu
         compdef _nsw_complete nsw
     fi
 
