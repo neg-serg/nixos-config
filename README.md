@@ -468,8 +468,8 @@ mixes three different things:
   recipe lives here: the attr exists so a module launcher can `nix build .#<attr>` on first use and
   register a GC root, keeping that closure out of every system generation.
 - **Own packages** re-exported as `pkgs.neg.*`. Their recipes sit in the `neg-pkgs` input, not in
-  this tree; [`overlays/AGENTS.md`](overlays/AGENTS.md) plus the own inputs in
-  [`flake.nix`](flake.nix) are the authoritative list of those repositories.
+  this tree; [`overlays/AGENTS.md`](overlays/AGENTS.md) plus the own pins in
+  [`.tack/pins.toml`](.tack/pins.toml) are the authoritative list of those repositories.
 - **Compositions** assembled here: `speech-stack`, `fastfetch` (ZFS-enabled), `stable-diffusion-cpp`
   (Vulkan), `hyprcapture` and `telegram-desktop-proxy`.
 

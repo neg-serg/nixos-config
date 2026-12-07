@@ -17,9 +17,9 @@
 # (the vcv-rack dependency tarballs and the unbound blocklist snapshots).
 # Keeping them out of the tree keeps clones small; the release lives on GitHub,
 # which a clone needs anyway.
-# Exception: the licensed Renoise installers are never published — they live
-# outside the repo, under `$XDG_DATA_HOME/nixos-src/renoise`, and arrive as the
-# `renoise-src` path input (flake.nix); see the renoise block below.
+# Exception: the licensed Renoise installers are never published — they live in the
+# local checkout `~/src/nixos-src/renoise` and arrive as the `renoise-src` `git+file:`
+# pin (`.tack/pins.toml`); see the renoise block below.
 # Other overlays refer to this as "the vendored-tarball note in
 # overlays/vendored-sources.nix".
 { inputs, paths }:
@@ -50,7 +50,7 @@ in
 
   # renoise: full licensed release tarball (user's own Renoise 3.5.4 build,
   # backstage.renoise.com download — not the public demo). Too large to commit,
-  # so it comes from the `renoise-src` path input (see the header comment);
+  # so it comes from the `renoise-src` `git+file:` pin (see the header comment);
   # files.renoise.com throttles from this region anyway.
   # The bin wrapper runs under pw-jack so the JACK audio driver joins the
   # shared 48k PipeWire graph (plain ALSA default grabs 44.1k and distorts).

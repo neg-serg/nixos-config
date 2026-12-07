@@ -1,8 +1,8 @@
-______\*\*\*______\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+______________________________________________________________________
 
 ## description: Update tack pins — all of them, one pin, or neg's own repositories
 
-______\*\*\*______\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+______________________________________________________________________
 
 # Update Pins
 
@@ -18,9 +18,11 @@ tack look        # upstream drift only, writes nothing
 ```
 
 Own repositories resolve through `git ls-remote` (they are `git+https` pins). The third-party pins
-are `github:` and ask api.github.com, which allows 60 requests an hour: a run that prints
-`auth: https://api.github.com/...` for a pin locked nothing for it. Wait for the window and run
-`tack update <pin>` for the names it listed — the rest of the lock is already written.
+are `github:` and ask api.github.com; `just update` passes the gh token from the keyring
+(`tooling/scripts/tack.sh`), which keeps a full run inside the authenticated limit. A bare `tack`
+runs anonymously — 60 requests an hour — and prints `auth: https://api.github.com/...` for the pins
+it could not lock: wait for the window and run `tack update <pin>` for those names; the rest of the
+lock is already written.
 
 ## Unreachable Forge
 
@@ -31,8 +33,8 @@ exports the sing-box mixed inbound (`http://127.0.0.1:10812`, override with `TAC
 the same `tack update`.
 
 ```bash
-just update-proxy                    # every pin, through the proxy
-just update-proxy bootvine nix-maid  # only the pins the direct run could not reach
+just update-proxy                 # every pin, through the proxy
+just update-proxy <pin>           # only the pins the direct run could not reach
 ```
 
 A proxy fixes a forge this network cannot reach, nothing else: when the same URL answers HTTP 503

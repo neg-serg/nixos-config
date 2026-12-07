@@ -48,9 +48,14 @@ generation comes from `just switch-sudo`, which prompts for the password.
 
 ## Options
 
-| Flag | Description | |------|-------------| | `--flake .#host` | Use flake for host | |
-`--show-trace` | Show error trace | | `--dry-run` | Preview changes | | `--upgrade` | Update flake
-inputs |
+| Flag             | Description        |
+| ---------------- | ------------------ |
+| `--flake .#host` | Use flake for host |
+| `--show-trace`   | Show error trace   |
+| `--dry-run`      | Preview changes    |
+
+`--upgrade` is deliberately absent: it moves flake inputs, and this flake declares none — pins move
+through `tack update` (see `just update` and `.tack/pins.toml`).
 
 ## Troubleshooting
 

@@ -1,8 +1,8 @@
 #
 # Host package set: overlay aggregate plus the machine-local launchers; recipes live in
 # their owning repositories (overlays/AGENTS.md). Renoise/Redux installers sit outside the
-# repo as the `renoise-src` path input, so a clone without $XDG_DATA_HOME/nixos-src/renoise
-# cannot evaluate `renoise` — and pure evaluation rejects absolute paths.
+# repo: `renoise-src` is a `git+file:` pin on ~/src/nixos-src/renoise in `.tack/pins.toml`,
+# so a machine without that checkout cannot evaluate `renoise`.
 
 inputs: final: finalPrev:
 let

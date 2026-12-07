@@ -24,9 +24,9 @@ Guidelines
 
 ## Where the extracted packages live
 
-`flake.nix` names the inputs. The table maps a moved package set to its owner and to what stays
+`.tack/pins.toml` names the pins. The table maps a moved package set to its owner and to what stays
 here; no recipe lives in this tree, so a name that is missing here has no owner — look in
-`flake.nix` before creating anything.
+`.tack/pins.toml` before creating anything.
 
 | Attribute(s)                                                                                         | Owner                                  | Host-side constraint                                                                                                                                                       |
 | ---------------------------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
 | `pkgs.wl`, `pkgs.wl-switcher`                                                                        | `wl`                                   | the host keeps the extension symlink and the preferences                                                                                                                   |
 | `lazytail`                                                                                           | `lazytail` (fork)                      | top-level name kept; the `rustSlim` wrap stays here; a bump is a commit in the fork                                                                                        |
 | `pkgs.elio`, `pkgs.oaa`, `pkgs.neg.omniroute`, `pkgs.waylandar`                                      | `nixos-pkgs`                           | `waylandar`'s upstream source pin is an input there                                                                                                                        |
-| `pkgs.neg.renoise-redux`                                                                             | `nixos-music`                          | the host passes the licensed `renoise-src` path input                                                                                                                      |
+| `pkgs.neg.renoise-redux`                                                                             | `nixos-music`                          | the host passes the licensed `renoise-src` git+file pin                                                                                                                    |
 | `pkgs.neg.rsmetrx`, `.tint`, `.genlc`, `.tgchat-rs`, `.telegram-notify`, `.sing-box-proxy`, `.lusty` | one repository per tool                | consumed as the repository's package output; no local recipe                                                                                                               |
 | `pkgs.hyprwhspr`, `pkgs.wallhaven`                                                                   | `vicinae-extensions`                   | the module keeps the package list and the extension symlinks                                                                                                               |
 | `pkgs.neg.music-ai`                                                                                  | `music-stack`                          | payloads and launchers live in `libs/`; the timer, the `features.media.audio.musicTagging.*` options and the `scripts/` read stay here (see below)                         |
@@ -70,9 +70,9 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
   (`overlays/migrated.nix`, `overlays/fix-sources.nix`); the host keeps no patch files. The
   `hyprscratch` keep-alive exit is committed in that fork, and the overlay only selects its default
   output.
-- The licensed Renoise/Redux installers cannot live here (GitHub's 100 MB limit, and pure evaluation
-  rejects absolute paths): they sit under `$XDG_DATA_HOME/nixos-src/renoise` and arrive as the
-  `renoise-src` path input, so a clone without that directory fails to evaluate them.
+- The licensed Renoise/Redux installers cannot live here (GitHub's 100 MB limit): they sit in the
+  local checkout `~/src/nixos-src/renoise`, which arrives as the `renoise-src` `git+file:` pin in
+  `.tack/pins.toml`, so a machine without that repository cannot evaluate them.
 
 ## Music-AI launchers
 

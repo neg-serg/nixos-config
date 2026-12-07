@@ -70,8 +70,8 @@ in
     # skipped the same way the nixpkgs `nix` package skips its own (disable-checks.nix):
     # doCheck = false. Verified on 3.21.7 — the resulting drv lists no `*-tests-run`
     # inputs at all, because nixpkgs' mkDerivation gates checkInputs on doCheck. The pin
-    # has since moved to determinate-nix-3.23.3 (flake.nix); the skip is kept unverified
-    # there: it only drops tests, while re-enabling it may reintroduce the failures.
+    # has since moved to determinate-nix-3.23.3 (`.tack/pins.toml`); the skip is kept
+    # unverified there: it only drops tests, while re-enabling it may reintroduce them.
     # Meson >=1.12 counts every file below the build directory as generated;
     # nix-src's `src/libstore/build` holds real sources, so the in-source
     # `meson setup build` makes ninja fail there with "missing and no known
@@ -190,9 +190,9 @@ in
       automatic = lib.mkDefault true;
       dates = "weekly";
     };
-    # Keep `nixpkgs` in the flake registry pinned to the revision flake.nix
-    # locks, but as a fetchable reference: `flake = inputs.nixpkgs` wrote the
-    # source store path into /etc/nix/registry.json, which kept the nixpkgs
+    # Keep `nixpkgs` in the flake registry pinned to the revision
+    # `.tack/pins.lock.json` locks, but as a fetchable reference: `flake = inputs.nixpkgs`
+    # wrote the source store path into /etc/nix/registry.json, which kept the nixpkgs
     # tree (~207 MiB NAR) in the system closure. The github ref resolves
     # through the fetcher/eval cache instead, so offline resolution works only
     # once that revision is cached.
