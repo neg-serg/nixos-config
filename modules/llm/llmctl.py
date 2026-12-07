@@ -104,6 +104,18 @@ CATALOG = {
         "lean": "0/7",
         "fp": "2.6/6",
     },
+    # The same uncensored weights at Q5_K_M, kept for long conversations where
+    # the 128k window matters more than Q6_K's bits-per-weight; prefill is
+    # 746 t/s against 1475 at 64k, and its fp is the worst of the three.
+    "minicpm5-15b-a2.5b-uncensored-128k": {
+        "aliases": ["minicpm5-unc-128", "mini5-unc-128"],
+        "role": "15B MoE uncensored: 128k window",
+        "ctx": "128k",
+        "size": "10.0 GB",
+        "chem": "6/13",
+        "lean": "0/7",
+        "fp": "1.5/6",
+    },
     # Inkling-2-Mini (Apache-2.0, 26B MoE, vision, 1M native): needs the
     # #32704 fix in `llama-cpp-inkling`, so it is the one model the stable
     # build cannot serve. Benchmarks 2026-11-21 with the fleet's own tasks

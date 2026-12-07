@@ -342,6 +342,23 @@ in
     extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
   };
 
+  # The same uncensored weights at Q5_K_M so a 128k window is available for
+  # long conversations: 14.62 GiB with q8_0 KV, prefill 746 t/s where Q6_K
+  # reaches 1475 but stops at 64k. It plans worse than the lower quants —
+  # fp 1.5/6 against 2.6 (Q6_K) and 2.2 (AD-Q4) — and P6 spent 784 s in the
+  # thought loop, so this is the window option, not the quality one.
+  "minicpm5-15b-a2.5b-uncensored-128k" = mkLocalSlot {
+    ttl = 600;
+    aliases = [
+      "minicpm5-unc-128"
+      "mini5-unc-128"
+    ];
+    binary = llamaQwen4;
+    model = "minicpm5/MiniCPM5-15B-A2.5B-Uncensored-AD-Q5_K_M.gguf";
+    ctx = 131072;
+    extraArgs = "--flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0";
+  };
+
   "ornith-1.5-35b-a3b" = {
     ttl = 900;
     aliases = [
