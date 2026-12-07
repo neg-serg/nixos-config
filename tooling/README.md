@@ -61,8 +61,9 @@ machine-specific paths. A new repo gate is not written here — it goes to `chec
 | `lib.sh`             | shared `repo_root` and the assertion harness the shell tests use                         |
 | `build-toplevel.sh`  | build trantor through the eval gate, assert the realised artifact                        |
 | `nixos-eval-gate.sh` | memoize the two `nix eval` answers an agent loop asks for (`eval-gate/` holds the seams) |
-| `flake-bump-own.sh`  | bump neg's own flake inputs, keep the ones that still evaluate, commit the lock          |
+| `flake-bump-own.sh`  | bump neg's own tack pins, keep the ones that still evaluate, commit .tack                |
 | `nix-seed-fods.sh`   | seed missing fixed-output sources through the SOCKS5 proxy                               |
+| `tack.sh`            | run tack with gh's GitHub token: the authenticated api.github.com limit                  |
 
 Device tooling that belongs to one device does not live here: the Wellum keymap, its flasher and the
 QMK devshell are `github:neg-serg/wellum`, checked out at `~/src/nix/wellum`. The host's

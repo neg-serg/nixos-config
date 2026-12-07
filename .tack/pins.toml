@@ -8,7 +8,7 @@
 #
 # URL policy: neg's own repositories use `git+https://` because tack resolves
 # them with `git ls-remote`, while every `github:` pin asks api.github.com —
-# a full run of 43 pins gets rate-limited and fails mid-way with `auth:`.
+# anonymous there is 60 requests an hour, so `just update` passes gh's token.
 # Third-party pins keep `github:` (codeload tarball, cheapest at evaluation).
 # `?rev=` pins an exact commit and must carry the full hash.
 

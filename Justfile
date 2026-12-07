@@ -431,16 +431,18 @@ check-dsh-sessions dsh-path: dsh-app-check
 # Update every tack pin. `tack update` resolves refs through git and the forge
 # API instead of nix's fetchers, so the HOME-cache workaround the flake lock
 # needed does not apply here. tack reads no proxy config of its own: when a
-# forge is unreachable from this network, use `just update-proxy`.
+# forge is unreachable from this network, use `just update-proxy`. The forge
+# token comes from gh (tooling/scripts/tack.sh): that is what keeps a full run
+# inside api.github.com's authenticated limit.
 # Usage: just update [pins...]
 update *ARGS:
-    tack update {{ARGS}}
+    bash "{{repo_root}}/tooling/scripts/tack.sh" update {{ARGS}}
 
 # Same, through the HTTP proxy above. A proxy is not a fix for an upstream that
 # answers 503 on every path, only for one this network cannot reach.
 # Usage: just update-proxy [pins...]
 update-proxy *ARGS:
-    HTTPS_PROXY="{{tack_proxy}}" HTTP_PROXY="{{tack_proxy}}" tack update {{ARGS}}
+    HTTPS_PROXY="{{tack_proxy}}" HTTP_PROXY="{{tack_proxy}}" bash "{{repo_root}}/tooling/scripts/tack.sh" update {{ARGS}}
 
 # Bump every published own pin, keep each one only when the toplevel still
 # evaluates (aurora's package must also build), and commit .tack without
@@ -562,7 +564,7 @@ flag flag-path="features.cli.yazi.enable":
 # Anything unhashable (unreadable input, unknown file type, unwritable cache dir)
 # falls through to a real eval with a notice. Entries live in
 # $XDG_CACHE_HOME/nixos-eval-gate/<key>, or in the repo-local .agent/tmp-nix-cache
-# when $HOME is not writable (the same fallback `just update` has).
+# when $HOME is not writable.
 # `--no-cache` forces a real eval, `--verbose` shows tier, key, hit/miss and the
 # proof record each answer was stored with.
 # Two memoized eval tiers: label (fast) and toplevel drvPath (--drv)
