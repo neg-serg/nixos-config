@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796612628,
-        "narHash": "sha256-eKfj883HkbhYHwvLoR/i+4chcpdL/bFKN4IXkK8RKHs=",
+        "lastModified": 1796615976,
+        "narHash": "sha256-g4849eOJukbQNG4XKVSLSaTu1FhSv1mIV3R9K9ROBHY=",
         "ref": "refs/heads/main",
-        "rev": "4e2fd7aaab2058d99ca4c53944986a3199efff0f",
-        "revCount": 1813,
+        "rev": "d8d3c0f36cebdc48a1a433d9da471518d5aae59d",
+        "revCount": 1818,
         "type": "git",
         "url": "ssh://git@github.com/neg-serg/aurora"
       },
