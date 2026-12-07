@@ -145,4 +145,18 @@ assert "$rc" 'no-cache JSON output is unchanged'
 check [ "$(cat "$COUNT")" -eq 8 ]
 assert "$rc" 'no-cache calls always evaluate and never reuse the entry'
 
+echo '5. the .tack lock is part of the tier-A key'
+mkdir -p "$REPO/.tack"
+printf '{"nixpkgs":{"rev":"a"}}\n' > "$REPO/.tack/pins.lock.json"
+run_gate --label
+label_a=$GATE_OUTPUT
+assert "$rc" 'a tack lock state evaluates once'
+check [ "$(cat "$COUNT")" -eq 9 ]
+printf '{"nixpkgs":{"rev":"b"}}\n' > "$REPO/.tack/pins.lock.json"
+run_gate --label
+check [ "$GATE_OUTPUT" = "$label_a" ]
+assert "$rc" 'a changed tack lock still answers the label'
+check [ "$(cat "$COUNT")" -eq 10 ]
+assert "$rc" 'a changed tack lock invalidates the tier-A entry'
+
 summary 'nixos-eval-gate canonical cache'

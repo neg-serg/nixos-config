@@ -80,7 +80,7 @@ lib.mkIf cfg.enable {
   };
 
   systemd.user.timers.flake-bump-own = {
-    description = "Weekly bump of own flake inputs";
+    description = "Weekly bump of neg's own tack pins";
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnCalendar = cfg.calendar;

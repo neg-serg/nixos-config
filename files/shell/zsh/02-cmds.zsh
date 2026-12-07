@@ -83,7 +83,7 @@ if [[ -e /etc/NIXOS ]]; then
     # function adds) and lets the normal dispatch complete the tool's own
     # options. Without it both complete file names.
     if (( $+functions[compdef] )); then
-        _nfu_complete() { words=(tack update "${words[2,-1]}"); (( CURRENT += 2 )); _normal }
+        _nfu_complete() { words=(tack update "${words[2,-1]}"); (( CURRENT += 1 )); _normal }
         _nsw_complete() { words=(nixos-rebuild switch --flake /etc/nixos --option substituters https://cache.nixos.org "${words[2,-1]}"); (( CURRENT += 7 )); _normal }
         compdef _nfu_complete nfu
         compdef _nsw_complete nsw

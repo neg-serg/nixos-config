@@ -84,7 +84,10 @@ export PMAP_JOBS
 
 gate_nix() {
   statix check -c tooling/config/statix.toml -- . || return $?
-  deadnix --fail . || return $?
+  # `.tack` is tack's managed tree: statix and treefmt already ignore it, and a
+  # pin bump must not fail lint here. deadnix skips hidden directories anyway;
+  # the flag keeps that true if the traversal ever changes.
+  deadnix --fail --exclude .tack . || return $?
   # Repo-wide Nix anti-patterns (with-pkgs forms, ExecStart file/dir mutations,
   # bare `with lib`, hand-rolled restart policies). Rule list:
   #   python3 -m devchecks --list guards
