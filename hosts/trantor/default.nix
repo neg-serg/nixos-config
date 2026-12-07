@@ -51,12 +51,17 @@
   # (modules/system/console/log-ttys.nix) — two writers on that VT would interleave.
   services.bootvine.enable = true;
 
-  # Do not let switch-to-configuration start bootvine again on every switch: it
-  # is a boot-time Type=simple job, so after boot it is inactive and every
-  # activation restarts it, switching the display to tty12 and back (the visible
-  # flicker). RemainAfterExit keeps it active(exited) instead; Type stays simple
-  # so greetd does not wait for the boot job to finish.
-  systemd.services.bootvine.serviceConfig.RemainAfterExit = true;
+  # Never let an activation touch bootvine: it is a boot-time Type=simple job
+  # whose every start switches the display to tty12 and back (the visible
+  # flicker). RemainAfterExit covers the "unit is inactive, start it again" case;
+  # a changed definition or package (a bootvine bump) still triggers a restart,
+  # so restartIfChanged leaves the running splash alone and a new version takes
+  # over at the next boot. Type stays simple so greetd does not wait for the job.
+  # Check after a build: X-RestartIfChanged=false in the generated unit.
+  systemd.services.bootvine = {
+    restartIfChanged = false;
+    serviceConfig.RemainAfterExit = true;
+  };
 
   # greetd pre-start: host variant of pleamar's login block (in the pleamar flake
   # input, modules/login.nix). It polls SubState, not ActiveState: RemainAfterExit
