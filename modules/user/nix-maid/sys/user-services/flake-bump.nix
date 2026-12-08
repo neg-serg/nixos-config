@@ -9,9 +9,8 @@
 # `just switch-sudo`.
 
 # Why the user manager: the bump needs neg's git identity and network access,
-# and `tack update` / `nix eval` run as the user. Hand-rolled like
-# rollout-watch's: lib/systemd-user.nix's mkTimer emits system units, so
-# the commit would run as root.
+# and `tack update` / `nix eval` run as the user; mkUserTimer keeps the pair on
+# that side (mkTimer emits system units, which would run the commit as root).
 
 # Quirks: it runs the LIVE checkout (features.system.flakeBump.repo), not the
 # store copy, because the script commits into that checkout and reads its .git;
@@ -25,6 +24,7 @@
   config,
   lib,
   pkgs,
+  neg,
   ...
 }:
 let
@@ -60,14 +60,16 @@ let
     '';
   };
 in
-lib.mkIf cfg.enable {
-  systemd.user.services.flake-bump-own = {
+lib.mkIf cfg.enable (
+  (neg.systemdUser lib).mkUserTimer {
+    name = "flake-bump-own";
     description = "Bump neg's own tack pins and commit .tack";
+    timerDescription = "Weekly bump of neg's own tack pins";
+    script = lib.getExe bump;
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
+    onCalendar = cfg.calendar;
     serviceConfig = {
-      Type = "oneshot";
-      ExecStart = lib.getExe bump;
       WorkingDirectory = cfg.repo;
       # A failing eval must not loop; the next weekly tick retries from HEAD.
       Restart = "no";
@@ -77,15 +79,5 @@ lib.mkIf cfg.enable {
       MemoryMax = "12G";
       MemorySwapMax = "4G";
     };
-  };
-
-  systemd.user.timers.flake-bump-own = {
-    description = "Weekly bump of neg's own tack pins";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = cfg.calendar;
-      Unit = "flake-bump-own.service";
-      Persistent = false;
-    };
-  };
-}
+  }
+)

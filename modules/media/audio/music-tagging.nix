@@ -14,6 +14,7 @@
   config,
   pkgs,
   inputs,
+  neg,
   ...
 }:
 let
@@ -23,7 +24,7 @@ let
   autoIndex = cfg.autoIndex;
   onDemand = config.lib.neg.onDemand pkgs;
   # Per-user unit constructor (lib/systemd-user.nix, see modules/AGENTS.md).
-  systemdUser = config.lib.neg.systemdUser;
+  systemdUser = neg.systemdUser lib;
 
   # music-index comes from rust-pkgs/music-index-tools as
   # `pkgs.neg.music-index-tools`. It shells out to the `music-embed` wrapper for
@@ -94,13 +95,14 @@ in
     # Opt-in weekly refresh (autoIndex): re-runs the indexer, which skips files
     # whose cache key still matches, so only new/changed albums are embedded
     # after the first pass.
-    (lib.mkIf (enabled && autoIndex.enable) {
-      systemd.user.services.music-index = systemdUser.mkUserService {
-        presets = [
-          "oneshot"
-          "restartOnFailure"
-        ];
+    (lib.mkIf (enabled && autoIndex.enable) (
+      systemdUser.mkUserTimer {
+        name = "music-index";
         description = "Refresh the MERT similarity index incrementally";
+        timerDescription = "Timer: refresh the music similarity index weekly";
+        presets = [ "restartOnFailure" ];
+        onCalendar = autoIndex.onCalendar;
+        persistent = true;
         # Safety net against a deterministic failure looping the whole chain:
         # a run lasts ~1 h, so three starts inside six hours pass and the fourth
         # is refused until the window closes (the weekly timer fires far outside
@@ -154,19 +156,7 @@ in
           # ROCm fault on 2026-10-12 did); a timer must never do that.
           LimitCORE = 0;
         };
-      };
-
-      systemd.user.timers.music-index = {
-        description = "Timer: refresh the music similarity index weekly";
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnCalendar = autoIndex.onCalendar;
-          # Catch up a Sunday missed while the machine was off; the run is
-          # incremental.
-          Persistent = true;
-          Unit = "music-index.service";
-        };
-      };
-    })
+      }
+    ))
   ];
 }

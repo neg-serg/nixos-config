@@ -32,6 +32,7 @@
   lib,
   config,
   pkgs,
+  neg,
   ...
 }:
 let
@@ -40,6 +41,7 @@ let
     getExe
     escapeShellArg
     ;
+  systemdUser = neg.systemdUser lib;
   cfg = config.features.system.rolloutWatch;
 
   # Telegram needs the bot token, a root-only secret (0400, hosts/trantor/
@@ -550,71 +552,65 @@ let
     '';
   };
 in
-mkIf cfg.enable ({
-  # ARCH-002: the root consumer and the manual recipe still hardcode
-  # /etc/nixos/.agent/switch-request. Keep the watcher and bump checkout options
-  # aligned with that boundary until producer and consumer share one option.
-  assertions = [
+mkIf cfg.enable (
+  lib.mkMerge [
+    (systemdUser.mkUserTimer {
+      name = "nixos-rollout-watch";
+      description = "Deploy committed ${config.networking.hostName} changes via nixos-agent-rollout";
+      timerDescription = "Timer: deploy new /etc/nixos commits";
+      script = getExe watchScript;
+      onCalendar = cfg.interval;
+      serviceConfig = {
+        # A build plus activation takes minutes; the 90 s oneshot default is wrong.
+        TimeoutStartSec = "infinity";
+        # The watcher only reports: a failed tick is recorded in the state dir and
+        # the journal, and the next commit retries. Restarting it would only
+        # re-run the same failing gate.
+        Restart = "no";
+      };
+    })
     {
-      assertion = cfg.repo == "/etc/nixos";
-      message = "features.system.rolloutWatch.repo must be /etc/nixos until the root agent-switch consumer and Justfile share the option.";
+      # ARCH-002: the root consumer and the manual recipe still hardcode
+      # /etc/nixos/.agent/switch-request. Keep the watcher and bump checkout options
+      # aligned with that boundary until producer and consumer share one option.
+      assertions = [
+        {
+          assertion = cfg.repo == "/etc/nixos";
+          message = "features.system.rolloutWatch.repo must be /etc/nixos until the root agent-switch consumer and Justfile share the option.";
+        }
+        {
+          assertion =
+            !config.features.system.flakeBump.enable || config.features.system.flakeBump.repo == cfg.repo;
+          message = "features.system.flakeBump.repo must equal features.system.rolloutWatch.repo so the bump commit reaches the watcher.";
+        }
+      ];
+
+      # Telegram queue, only when a sender is configured. mkIf, not
+      # `optionalAttrs`: the latter forces cfg.telegramSender while the module's
+      # config attrset is built, which recurses through the host's `lib.mkIf
+      # config.trantor.telegram.enable config.trantor.telegram.sender`. The inbox is
+      # the only interface between the user-level watcher and the root sender.
+      systemd.tmpfiles.rules = mkIf telegramEnabled [
+        "d /var/lib/nixos-rollout-telegram 0750 root ${telegramGroup} - -"
+        "d ${telegramInbox} 0770 root ${telegramGroup} - -"
+      ];
+
+      systemd.services.nixos-rollout-telegram = mkIf telegramEnabled {
+        description = "Send queued rollout reports to Telegram";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = getExe telegramDrain;
+          # A failed delivery is logged and dropped; retrying a dead proxy would
+          # only block the next report behind a stuck unit.
+          Restart = "no";
+        };
+      };
+
+      systemd.paths.nixos-rollout-telegram = mkIf telegramEnabled {
+        description = "Start the Telegram drain when a rollout report is queued";
+        pathConfig.PathExistsGlob = "${telegramInbox}/msg-*";
+        wantedBy = [ "paths.target" ];
+      };
     }
-    {
-      assertion =
-        !config.features.system.flakeBump.enable || config.features.system.flakeBump.repo == cfg.repo;
-      message = "features.system.flakeBump.repo must equal features.system.rolloutWatch.repo so the bump commit reaches the watcher.";
-    }
-  ];
-
-  systemd.user.services.nixos-rollout-watch = {
-    description = "Deploy committed ${config.networking.hostName} changes via nixos-agent-rollout";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = getExe watchScript;
-      # A build plus activation takes minutes; the 90 s oneshot default is wrong.
-      TimeoutStartSec = "infinity";
-      # The watcher only reports: a failed tick is recorded in the state dir and
-      # the journal, and the next commit retries. Restarting it would only
-      # re-run the same failing gate.
-      Restart = "no";
-    };
-  };
-
-  systemd.user.timers.nixos-rollout-watch = {
-    description = "Timer: deploy new /etc/nixos commits";
-    timerConfig = {
-      OnCalendar = cfg.interval;
-      # No catch-up runs: the state file already says what was deployed, and a
-      # burst of missed ticks at login buys nothing.
-      Persistent = false;
-      Unit = "nixos-rollout-watch.service";
-    };
-    wantedBy = [ "timers.target" ];
-  };
-  # Telegram queue, only when a sender is configured. mkIf, not
-  # `optionalAttrs`: the latter forces cfg.telegramSender while the module's
-  # config attrset is built, which recurses through the host's `lib.mkIf
-  # config.trantor.telegram.enable config.trantor.telegram.sender`. The inbox is
-  # the only interface between the user-level watcher and the root sender.
-  systemd.tmpfiles.rules = mkIf telegramEnabled [
-    "d /var/lib/nixos-rollout-telegram 0750 root ${telegramGroup} - -"
-    "d ${telegramInbox} 0770 root ${telegramGroup} - -"
-  ];
-
-  systemd.services.nixos-rollout-telegram = mkIf telegramEnabled {
-    description = "Send queued rollout reports to Telegram";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = getExe telegramDrain;
-      # A failed delivery is logged and dropped; retrying a dead proxy would
-      # only block the next report behind a stuck unit.
-      Restart = "no";
-    };
-  };
-
-  systemd.paths.nixos-rollout-telegram = mkIf telegramEnabled {
-    description = "Start the Telegram drain when a rollout report is queued";
-    pathConfig.PathExistsGlob = "${telegramInbox}/msg-*";
-    wantedBy = [ "paths.target" ];
-  };
-})
+  ]
+)

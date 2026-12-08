@@ -29,11 +29,12 @@
   pkgs,
   lib,
   config,
+  neg,
   ...
 }:
 let
   guiEnabled = config.lib.neg.enabled "gui";
-  systemdUser = config.lib.neg.systemdUser;
+  systemdUser = neg.systemdUser lib;
 
   steamWindowIcons = pkgs.writeShellApplication {
     name = "steam-window-icons";
@@ -122,21 +123,14 @@ let
   };
 in
 {
-  config = lib.mkIf guiEnabled {
-    systemd.user.services.steam-window-icons = systemdUser.mkUserService {
-      presets = [ "oneshot" ];
+  config = lib.mkIf guiEnabled (
+    systemdUser.mkUserTimer {
+      name = "steam-window-icons";
       description = "Render Steam game icons and tie game windows to them";
-      serviceConfig.ExecStart = lib.getExe steamWindowIcons;
-    };
-
-    systemd.user.timers.steam-window-icons = {
-      description = "Timer: refresh Steam game icons after library or art changes";
-      wantedBy = [ "timers.target" ];
-      timerConfig = {
-        OnStartupSec = "30s";
-        OnUnitActiveSec = "5min";
-        Unit = "steam-window-icons.service";
-      };
-    };
-  };
+      timerDescription = "Timer: refresh Steam game icons after library or art changes";
+      script = lib.getExe steamWindowIcons;
+      onStartupSec = "30s";
+      onUnitActiveSec = "5min";
+    }
+  );
 }

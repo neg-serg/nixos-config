@@ -13,10 +13,11 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
   source for `specialArgs.neg` (flake/nixos.nix) and `flake/checks/`; also re-exports `ruKeys` from
   `ru-keys.nix`.
 - `systemd-user.nix` — systemd unit helpers: `mkUnitFromPresets` plus the module-shaped
-  `mkUserService` / `mkUserOneshot` / `mkUserActivation`, and the system-level oneshot+timer factory
-  `mkTimer` used by `hosts/trantor`; the legacy `mkSimple*` helpers were removed. The `presets`
-  table holds both scheduling keys (`after`/`wants`/`requires`/`bindsTo`/`partOf`/`wantedBy`) and a
-  `service` attrset (`Restart`/`RestartSec`/`Type`): `defaultWanted`, `restartOnFailure`, `oneshot`,
+  `mkUserService` / `mkUserOneshot` / `mkUserActivation`, and the timer factories `mkTimer` (system
+  units) / `mkUserTimer` (user units), each pairing a timer with its oneshot service; the legacy
+  `mkSimple*` helpers were removed. The `presets` table holds both scheduling keys
+  (`after`/`wants`/`requires`/`bindsTo`/`partOf`/`wantedBy`) and a `service` attrset
+  (`Restart`/`RestartSec`/`Type`): `defaultWanted`, `restartOnFailure`, `oneshot`,
   `graphicalSession`, `graphicalWanted`, `audioGraph` (client of the running PipeWire graph — after
   `pipewire` + `wireplumber`). Preset service keys are merged under the caller's own `serviceConfig`
   (caller wins per key), so `presets = [ "restartOnFailure" ]` + `RestartSec = 3` keeps the shared

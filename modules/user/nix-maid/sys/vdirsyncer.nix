@@ -13,6 +13,7 @@
 let
   inherit (config.users.users.neg) home;
   cfg = config.features.mail.vdirsyncer;
+  systemdUser = neg.systemdUser lib;
 in
 {
   config = lib.mkIf (cfg.enable or false) (
@@ -40,27 +41,18 @@ in
           "d ${home}/.config/vdirsyncer/calendars/pills 0700 neg users -"
           "d ${home}/.config/vdirsyncer/contacts 0700 neg users -"
         ];
-
-        # User service and timer
-        systemd.user.services.vdirsyncer = {
-          description = "Vdirsyncer synchronization service";
-          serviceConfig = {
-            Type = "oneshot";
-            ExecStartPre = "${lib.getExe pkgs.vdirsyncer} metasync"; # Synchronize calendars and contacts
-            ExecStart = "${lib.getExe pkgs.vdirsyncer} sync"; # Synchronize calendars and contacts
-          };
-        };
-
-        systemd.user.timers.vdirsyncer = {
-          description = "Vdirsyncer synchronization timer";
-          timerConfig = {
-            OnBootSec = "2m";
-            OnUnitActiveSec = "5m";
-            Unit = "vdirsyncer.service";
-          };
-          wantedBy = [ "timers.target" ];
-        };
       }
+
+      # User service and timer
+      (systemdUser.mkUserTimer {
+        name = "vdirsyncer";
+        description = "Vdirsyncer synchronization service";
+        timerDescription = "Vdirsyncer synchronization timer";
+        script = "${lib.getExe pkgs.vdirsyncer} sync";
+        onBootSec = "2m";
+        onUnitActiveSec = "5m";
+        serviceConfig.ExecStartPre = "${lib.getExe pkgs.vdirsyncer} metasync"; # Synchronize calendars and contacts
+      })
 
       (neg.mkHomeFiles {
         # Link the template to ~/.config/vdirsyncer/config

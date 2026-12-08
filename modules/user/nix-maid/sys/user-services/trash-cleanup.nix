@@ -11,6 +11,7 @@
   lib,
   config,
   pkgs,
+  neg,
   ...
 }:
 let
@@ -19,6 +20,7 @@ let
     getExe
     ;
   cfg = config.features.trashCleanup;
+  systemdUser = neg.systemdUser lib;
 
   # Freedesktop Trash layout: files/<name> plus info/<name>.trashinfo are
   # created together, so both sides use the same age filter and go together.
@@ -43,23 +45,14 @@ let
     '';
   };
 in
-mkIf cfg.enable {
-  systemd.user.services.trash-cleanup = {
+mkIf cfg.enable (
+  systemdUser.mkUserTimer {
+    name = "trash-cleanup";
     description = "Empty Trash entries older than 30 days";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = getExe cleanupScript;
-    };
-  };
-
-  systemd.user.timers.trash-cleanup = {
-    description = "Timer: empty old Trash entries daily";
-    timerConfig = {
-      OnCalendar = "daily";
-      RandomizedDelaySec = "30m";
-      Persistent = true;
-      Unit = "trash-cleanup.service";
-    };
-    wantedBy = [ "timers.target" ];
-  };
-}
+    timerDescription = "Timer: empty old Trash entries daily";
+    script = getExe cleanupScript;
+    onCalendar = "daily";
+    randomizedDelaySec = "30m";
+    persistent = true;
+  }
+)

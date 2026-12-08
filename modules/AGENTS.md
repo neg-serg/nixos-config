@@ -17,7 +17,9 @@ Guidelines
 - Per-user systemd units go through `lib/systemd-user.nix`: use `mkUserService` for module-shaped
   `systemd.user.services.<name>` entries (it emits only the fields you pass and routes scheduling
   through the `presets`/`mkUnitFromPresets` table), and `mkUserOneshot` for the login-oneshot shape.
-  Do not hand-roll the attrset — the module shape keeps scheduling in one place.
+  Do not hand-roll the attrset — the module shape keeps scheduling in one place. A timer pair goes
+  through `mkUserTimer` (user units) or `mkTimer` (system units); the `timer-constructor` rule of
+  the `guards` gate rejects a hand-rolled `systemd[.user].timers.<name>` definition.
 - Presets carry scheduling (`after`/`wants`/`partOf`/`wantedBy`) *and* service defaults
   (`Restart`/`RestartSec`/`Type`): `defaultWanted`, `restartOnFailure` (`Restart=on-failure`, no
   `RestartSec` — pass your own when the unit had one), `oneshot`, `graphicalSession`,

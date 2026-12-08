@@ -128,6 +128,7 @@ def rule_names() -> list[str]:
     return [rule.name for rule in RULES] + [
         "restart-preset",
         "restart-preset-system",
+        "timer-constructor",
         "dsh-plugin-source-kind",
         "manifest-version",
     ]
@@ -196,6 +197,29 @@ def _restart_preset(repo: Repo, scope: str) -> list[str]:
                     hits.append(f"{repo.rel(path)}:{number}:{line}")
                 if depth <= 0 and opens + closes > 0:
                     in_block = False
+    return hits
+
+
+def _timer_constructor(repo: Repo) -> list[str]:
+    """A hand-rolled `systemd[.user].timers.<name> = ...` definition.
+
+    Timers come from lib/systemd-user.nix (`mkTimer` for system units,
+    `mkUserTimer` for user units) so the timer policy (Persistent,
+    RandomizedDelaySec, AccuracySec) and the paired service stay in one place.
+    A line that only toggles an upstream timer — `= false;`, `= true;`,
+    `= lib.mkForce false;` — is not a definition and is left alone.
+    """
+    definition = re.compile(
+        r"^\s*systemd(?:\.user)?\.timers\.[A-Za-z0-9\"_.-]+\s*=\s*"
+        r"(?!\s*(?:false\b|true\b|lib\.mkForce\s+(?:false|true)\b))"
+    )
+    hits: list[str] = []
+    for top in ("modules", "hosts"):
+        for path in _nix_files(repo, top):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for number, line in enumerate(text.splitlines(), start=1):
+                if definition.match(line):
+                    hits.append(f"{repo.rel(path)}:{number}:{line}")
     return hits
 
 
@@ -296,6 +320,13 @@ def run(repo: Repo) -> int:
             return 1
 
     checks = (
+        (
+            _timer_constructor,
+            "Found a hand-rolled systemd timer: declare it with mkTimer "
+            "(system units) or mkUserTimer (user units) from "
+            "lib/systemd-user.nix, so Persistent, RandomizedDelaySec and the "
+            "paired service policy stay in one place.",
+        ),
         (
             _dsh_plugin_source_kind,
             "Found a retired dsh message source kind in a plugin: write "

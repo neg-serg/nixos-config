@@ -42,19 +42,27 @@ module-shaped unit. For a login oneshot, use `mkUserOneshot { description = "…
 
 ## Timer Service
 
-```nix
-systemd.timers.my-timer = {
-  wantedBy = [ "timers.target" ];
-  timerConfig = {
-    OnCalendar = "daily";
-    Persistent = true;
-  };
-};
+Do not hand-roll the timer. `mkTimer` (system units) and `mkUserTimer` (user units) emit the timer
+plus its oneshot service in one call, and the `guards` gate (`timer-constructor`) rejects a raw
+`systemd[.user].timers.<name>` definition.
 
-systemd.services.my-timer = {
-  serviceConfig.ExecStart = "${pkgs.script}/bin/script";
-};
+```nix
+# A module value, or an element of lib.mkMerge [...]; the fragment carries
+# top-level `systemd.*` keys.
+(neg.systemdUser lib).mkUserTimer {
+  name = "my-timer";
+  description = "My timer task";
+  timerDescription = "Run my timer task daily";
+  script = "${pkgs.script}/bin/script";
+  onCalendar = "daily";
+  persistent = true;
+}
 ```
+
+`mkTimer` is the system twin with stronger defaults (sandbox, `Nice`/idle IO, `TimeoutStartSec`);
+`mkUserTimer` leaves those to `serviceConfig` because user tasks write `$HOME`. Both take
+`unit = "other.service"` when the timer fires a unit with a different name and `service = false` for
+a timer that starts a target or an existing daemon.
 
 ## Control
 

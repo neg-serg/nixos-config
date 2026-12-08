@@ -3,6 +3,7 @@
   lib,
   pkgs,
   inputs,
+  neg,
   ...
 }:
 let
@@ -303,15 +304,19 @@ in
   # repairs a machine that is rarely re-logged. It does not advance the pinned
   # plugin versions. No catch-up runs: a missed day is not worth a burst of
   # installs at login.
-  systemd.user.timers.dsh-tui-ensure = {
-    description = "Timer: repair the dsh-TUI profile with pinned plugins";
-    timerConfig = {
-      OnCalendar = "daily";
-      Persistent = false;
-      Unit = "dsh-tui-refresh.service";
-    };
-    wantedBy = [ "timers.target" ];
-  };
+  imports = [
+    # The timer fires dsh-tui-refresh, a service declared above; mkUserTimer
+    # emits top-level `systemd.user.*` keys, so it joins as an inline module.
+    {
+      config = (neg.systemdUser lib).mkUserTimer {
+        name = "dsh-tui-ensure";
+        timerDescription = "Timer: repair the dsh-TUI profile with pinned plugins";
+        unit = "dsh-tui-refresh.service";
+        service = false;
+        onCalendar = "daily";
+      };
+    }
+  ];
 
   # Manual entry point: `systemctl --user start dsh-xdg-migrate`. The caretaker
   # already runs the same script on every rebuild/login; this unit is for

@@ -173,9 +173,44 @@ def test_manifest_version_from_input_passes(tree, capsys):
     assert guards.run(tree.repo) == 0
 
 
+def test_raw_timer_is_rejected(tree, capsys):
+    tree.write(
+        "modules/t.nix",
+        textwrap.dedent(
+            # fmt: off
+            """
+            { ... }:
+            {
+              systemd.user.timers.daily = {
+                timerConfig.OnCalendar = "daily";
+              };
+            }
+            """
+            # fmt: on
+        ),
+    )
+    tree.commit()
+
+    assert guards.run(tree.repo) == 1
+    err = capsys.readouterr().err
+    assert "hand-rolled systemd timer" in err
+    assert "modules/t.nix:4:" in err
+
+
+def test_timer_disable_is_not_a_definition(tree, capsys):
+    tree.write(
+        "modules/t.nix",
+        "{ lib, ... }: { systemd.timers.upstream.enable = lib.mkForce false; }\n",
+    )
+    tree.commit()
+
+    assert guards.run(tree.repo) == 0
+
+
 def test_rule_names_cover_both_kinds():
     names = guards.rule_names()
     assert "with-lib" in names
     assert "restart-preset" in names
+    assert "timer-constructor" in names
     assert "manifest-version" in names
     assert len(names) == len(set(names))

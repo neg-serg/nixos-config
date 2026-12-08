@@ -14,6 +14,7 @@
   lib,
   config,
   pkgs,
+  neg,
   ...
 }:
 let
@@ -22,6 +23,7 @@ let
     getExe
     ;
   enabled = config.lib.neg.enabled "virt.docker";
+  systemdUser = neg.systemdUser lib;
 
   pruneScript = pkgs.writeShellApplication {
     name = "podman-prune";
@@ -39,23 +41,14 @@ let
     '';
   };
 in
-mkIf enabled {
-  systemd.user.services.podman-prune = {
+mkIf enabled (
+  systemdUser.mkUserTimer {
+    name = "podman-prune";
     description = "Prune stopped podman containers and untagged images";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = getExe pruneScript;
-    };
-  };
-
-  systemd.user.timers.podman-prune = {
-    description = "Timer: prune podman debris daily";
-    timerConfig = {
-      OnCalendar = "daily";
-      RandomizedDelaySec = "45m";
-      Persistent = true;
-      Unit = "podman-prune.service";
-    };
-    wantedBy = [ "timers.target" ];
-  };
-}
+    timerDescription = "Timer: prune podman debris daily";
+    script = getExe pruneScript;
+    onCalendar = "daily";
+    randomizedDelaySec = "45m";
+    persistent = true;
+  }
+)

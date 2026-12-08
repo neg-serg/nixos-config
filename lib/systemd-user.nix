@@ -397,4 +397,90 @@ rec {
         };
     };
 
+  # User-manager twin of mkTimer: `systemd.user.timers.<name>` plus the oneshot
+  # `systemd.user.services.<name>` it fires (none with `service = false` — a
+  # timer whose unit is a daemon or another task). The service goes through
+  # mkUserService, so the `presets` table keeps one policy for user units; the
+  # timer carries Unit = <name>.service and WantedBy = timers.target.
+  #
+  # Deliberately weaker defaults than the system side: these units run with the
+  # user's own privileges and usually write $HOME, so there is no sandbox and
+  # no Nice/timeout preset. `serviceConfig` carries Type, limits, WorkingDirectory
+  # and the rest; `presets = [ "restartOnFailure" ]` opts into the retry policy.
+  mkUserTimer =
+    {
+      name,
+      description ? null,
+      timerDescription ? null,
+      script ? null,
+      unit ? "${name}.service",
+      service ? true,
+      presets ? [ ],
+      serviceConfig ? { },
+      unitConfig ? { },
+      path ? [ ],
+      environment ? { },
+      after ? [ ],
+      wants ? [ ],
+      partOf ? [ ],
+      wantedBy ? [ ],
+      onCalendar ? null,
+      onBootSec ? null,
+      onStartupSec ? null,
+      onUnitActiveSec ? null,
+      onUnitInactiveSec ? null,
+      persistent ? false,
+      randomizedDelaySec ? null,
+      accuracySec ? null,
+      timerConfig ? { },
+    }:
+    let
+      timer = lib.filterAttrs (_: v: v != null) (
+        {
+          Unit = unit;
+          OnCalendar = onCalendar;
+          OnBootSec = onBootSec;
+          OnStartupSec = onStartupSec;
+          OnUnitActiveSec = onUnitActiveSec;
+          OnUnitInactiveSec = onUnitInactiveSec;
+          Persistent = if persistent then true else null;
+          RandomizedDelaySec = randomizedDelaySec;
+          AccuracySec = accuracySec;
+        }
+        // timerConfig
+      );
+    in
+    {
+      systemd.user =
+        lib.optionalAttrs service {
+          services.${name} = mkUserService {
+            inherit
+              description
+              after
+              wants
+              partOf
+              wantedBy
+              path
+              environment
+              unitConfig
+              ;
+            presets = [ "oneshot" ] ++ presets;
+            serviceConfig = {
+              ExecStart = script;
+            }
+            // serviceConfig;
+          };
+        }
+        // {
+          timers.${name} =
+            lib.optionalAttrs (timerDescription != null) {
+              description = timerDescription;
+            }
+            // {
+              wantedBy = [ "timers.target" ];
+              timerConfig = timer;
+            };
+        };
+    };
+
 }

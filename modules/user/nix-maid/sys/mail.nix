@@ -12,6 +12,7 @@ let
   # used to collide in environment.systemPackages and the winner dropped the
   # other's extensions.
   passPkg = import (config.lib.neg.path "lib/pass.nix") { inherit pkgs; };
+  systemdUser = neg.systemdUser lib;
 
   # Helper to generate mbsync config
   # ... (rest of mkMbsyncConfig remains unchanged)
@@ -89,31 +90,29 @@ in
           '') # Helper script to trigger mail synchronization
         ];
 
-        systemd.user.services."mbsync-gmail" = lib.mkIf cfg.mbsync.enable {
+      }
+
+      (lib.mkIf cfg.mbsync.enable (
+        systemdUser.mkUserTimer {
+          name = "mbsync-gmail";
           description = "Sync mail via mbsync (gmail)";
+          timerDescription = "Timer: mbsync gmail";
+          script = "${lib.getExe pkgs.isync} -c %h/.config/mbsync/mbsyncrc -a"; # Free IMAP and MailDir mailbox synchronizer
+          onBootSec = "2m";
+          onUnitActiveSec = "10m";
+          persistent = true;
           path = [
             passPkg # password manager for PassCmd
             # gnupg is installed via gpg.nix
           ];
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
           serviceConfig = {
             Type = "simple";
             TimeoutStartSec = "30min";
-            ExecStart = "${lib.getExe pkgs.isync} -c %h/.config/mbsync/mbsyncrc -a"; # Free IMAP and MailDir mailbox synchronizer
           };
-          after = [ "network-online.target" ];
-          wants = [ "network-online.target" ];
-        };
-
-        systemd.user.timers."mbsync-gmail" = lib.mkIf cfg.mbsync.enable {
-          description = "Timer: mbsync gmail";
-          timerConfig = {
-            OnBootSec = "2m";
-            OnUnitActiveSec = "10m";
-            Persistent = true;
-          };
-          wantedBy = [ "timers.target" ];
-        };
-      }
+        }
+      ))
 
       (neg.mkHomeFiles {
         # ========================================================================
