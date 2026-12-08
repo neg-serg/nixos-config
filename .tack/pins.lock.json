@@ -3,9 +3,9 @@
     "type": "git",
     "url": "ssh://git@github.com/neg-serg/aurora",
     "ref": "HEAD",
-    "rev": "6615d0e31099dff97104ec93693cb06fc5012372",
-    "narHash": "sha256-OtnToXN1TDatOsm5NW3mgVIs8UYKA0drLElx6my4wcc=",
-    "lastModified": 1796668754
+    "rev": "61227482144e671d95ca12af29d8f9124474c5ef",
+    "narHash": "sha256-Wp2QOvq/LrC1lKwzrs7Yfm1EWIVqux7/Y3cI3+bF/Jo=",
+    "lastModified": 1796718362
   },
   "aurora-plugins": {
     "type": "git",
@@ -155,9 +155,9 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "neovim-nightly-overlay",
-    "rev": "01f86b3e7fecacfeb5318d7f91c8fdabf2e286d0",
-    "narHash": "sha256-vjpt91pcW8t1qOFc6fRfWrZ9EcOEhgNm7Tm8Ko0DfaY=",
-    "lastModified": 1796601749
+    "rev": "937ca6d9b6ab66f3cf4cbe6fb01cb4ee14dcbfa5",
+    "narHash": "sha256-cX9pDNi15lo0lpglbSEStFVy/opwVi1DgvHwG+tTSZ8=",
+    "lastModified": 1796688163
   },
   "nix-cachyos-kernel": {
     "type": "github",
