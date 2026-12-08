@@ -16,6 +16,33 @@ in
   # built against this package set and still rustSlim-wrapped here.
   lazytail = rustSlim (final.callPackage (inputs.lazytail + "/package.nix") { });
 
+  # Comparing a `github:` pin's revision asks api.github.com, where an anonymous
+  # caller gets 60 requests an hour: a full `tack update` overruns that, tack
+  # drops to a commit lookup plus a git DAG compare and says so on stderr. The
+  # token lives in the gh keyring (nix.conf carries no access-tokens here and
+  # TACK_NIX_CONF_TOKENS stays unset), so the wrapper exports it when the caller
+  # has none. No gh, a locked keyring or the timeout leaves the variable unset and
+  # tack takes the old anonymous path. Wrapping the binary rather than its callers
+  # covers `just update`, the weekly bump unit and a bare `tack` alike.
+  tack = prev.writeShellApplication {
+    name = "tack";
+    runtimeInputs = [
+      prev.tack # the pin manager itself
+      prev.gh # `gh auth token`: the token from the keyring
+      prev.coreutils # timeout, so a locked keyring cannot stall the weekly bump
+    ];
+    # Absolute path: the wrapper's own bin dir would otherwise win the lookup.
+    text = ''
+      if [ -z "''${GITHUB_TOKEN:-}''${GH_TOKEN:-}" ]; then
+        token=$(timeout 10 gh auth token 2> /dev/null) || token=
+        if [ -n "$token" ]; then
+          export GITHUB_TOKEN="$token"
+        fi
+      fi
+      exec ${prev.lib.getExe prev.tack} "$@"
+    '';
+  };
+
   # neg sub-attributes are merged once in overlays/default.nix — no
   # `(prev.neg or {})` accumulation here (prev is the unmodified base).
   neg = {

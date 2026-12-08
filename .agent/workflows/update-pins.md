@@ -18,11 +18,12 @@ tack look        # upstream drift only, writes nothing
 ```
 
 Own repositories resolve through `git ls-remote` (they are `git+https` pins). The third-party pins
-are `github:` and ask api.github.com; `just update` passes the gh token from the keyring
-(`tooling/scripts/tack.sh`), which keeps a full run inside the authenticated limit. A bare `tack`
-runs anonymously — 60 requests an hour — and prints `auth: https://api.github.com/...` for the pins
-it could not lock: wait for the window and run `tack update <pin>` for those names; the rest of the
-lock is already written.
+are `github:` and ask api.github.com; the `tack` wrapper in `overlays/tools.nix` exports the gh
+token from the keyring, which keeps a full run inside the authenticated limit. `just update`, the
+weekly `flake-bump-own` unit and a bare `tack` all go through it. Without gh, or with a locked
+keyring, tack runs anonymously — 60 requests an hour — and prints `auth: https://api.github.com/...`
+for the pins it could not lock: unlock the keyring, wait for the window and run `tack update <pin>`
+for those names; the rest of the lock is already written.
 
 ## Unreachable Forge
 

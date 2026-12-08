@@ -432,17 +432,18 @@ check-dsh-sessions dsh-path: dsh-app-check
 # API instead of nix's fetchers, so the HOME-cache workaround the flake lock
 # needed does not apply here. tack reads no proxy config of its own: when a
 # forge is unreachable from this network, use `just update-proxy`. The forge
-# token comes from gh (tooling/scripts/tack.sh): that is what keeps a full run
-# inside api.github.com's authenticated limit.
+# token comes from the gh keyring through the `tack` wrapper in
+# `overlays/tools.nix`: that is what keeps a full run inside
+# api.github.com's authenticated limit.
 # Usage: just update [pins...]
 update *ARGS:
-    bash "{{repo_root}}/tooling/scripts/tack.sh" update {{ARGS}}
+    tack update {{ARGS}}
 
 # Same, through the HTTP proxy above. A proxy is not a fix for an upstream that
 # answers 503 on every path, only for one this network cannot reach.
 # Usage: just update-proxy [pins...]
 update-proxy *ARGS:
-    HTTPS_PROXY="{{tack_proxy}}" HTTP_PROXY="{{tack_proxy}}" bash "{{repo_root}}/tooling/scripts/tack.sh" update {{ARGS}}
+    HTTPS_PROXY="{{tack_proxy}}" HTTP_PROXY="{{tack_proxy}}" tack update {{ARGS}}
 
 # Bump every published own pin, keep each one only when the toplevel still
 # evaluates (aurora's package must also build), and commit .tack without
