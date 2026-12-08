@@ -19,8 +19,9 @@ let
   # daemon could never call it otherwise.
   scratchpadGeometry = pkgs.neg.scratchpad-geometry;
 
-  # The lock command every launch path shares: hypridle's lock_cmd, the
-  # pre-sleep unit and Super+Shift+L. The XKB group is forced to `us` before
+  # The lock command the manual path uses: Super+Shift+L in hyprland.lua (the
+  # two automatic paths, hypridle's lock_cmd and the pre-sleep unit, are off —
+  # see services/idle.nix). The XKB group is forced to `us` before
   # hyprlock starts, because the lock surface inherits the group of the last
   # focused window, `kb_options` is empty in hyprland.lua (no key switches it),
   # and a Latin password typed in the `ru` group is rejected by pam_unix with
@@ -46,7 +47,7 @@ in
   };
 
   packages = [
-    pkgs.hypridle # idle daemon (runs the lock command below on idle)
+    pkgs.hypridle # idle daemon (its lock listener is off, see services/idle.nix)
     pkgs.hyprlock # session lock screen: black fade, password field (config: hyprlock.conf)
     hyprlockUs # hyprlock with the XKB group forced to us — the one lock command (see above)
     pkgs.hyprpolkitagent # Polkit authentication agent for Hyprland

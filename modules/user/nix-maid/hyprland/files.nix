@@ -54,28 +54,9 @@ in
 
         ".config/hypr/hypridle.conf".text = ''
           # Hypridle — idle configuration
-          # 2 min idle → lock with the black fade-out screen (hyprlock.conf).
-          # No DPMS off: the monitor stays powered and the lock screen itself is
-          # the blackout, which avoids the DPMS wake-up bug.
-          #
-          # Absolute paths are required: the hypridle user service runs with a
-          # minimal PATH (coreutils only), so bare pidof/hyprlock resolve to
-          # "command not found" and the screen never locks.
-          #
-          # `hyprlock-us` (compositor-helpers.nix) resets the XKB group to us
-          # before locking: the lock inherits the group of the last focused
-          # window and cannot switch it, so a ru-group lock rejects a Latin
-          # password with no way out. The pidof guard then sees the exec'd
-          # hyprlock and never starts a second instance.
-
-          general {
-              lock_cmd = /run/current-system/sw/bin/pidof hyprlock || /run/current-system/sw/bin/hyprlock-us
-          }
-
-          listener {
-              timeout = 120
-              on-timeout = /run/current-system/sw/bin/pidof hyprlock || /run/current-system/sw/bin/hyprlock-us
-          }
+          # Auto-lock temporarily disabled (2026-12-08): the 120 s listener and the
+          # logind lock_cmd are gone, so idling no longer locks. Restore both from
+          # git history together with the hyprlock-sleep unit (services/idle.nix).
         '';
 
         # Hyprscratch config: Telegram scratchpad (name without dots — togglespecialworkspace breaks on '.')
