@@ -113,7 +113,7 @@ _zpcompinit_custom() {
 }
 
 zmodload -i zsh/complist
-autoload -Uz -- history-search-end split-shell-arguments lookupinit dircolors_init greynoise
+autoload -Uz -- history-search-end split-shell-arguments lookupinit dircolors_init
 autoload -Uz run-help ${^fpath}/run-help-*(N:t) || return
 (( $+aliases[run-help] )) && unalias run-help # make run-help more useful
 
@@ -125,7 +125,6 @@ autoload -Uz fzf-on-tab
 zle -N fzf-on-tab
 
 autoload -Uz chpwd
-autoload -Uz zcompare
 autoload -Uz h
 zle_highlight=(region:bg=228 paste:none)
 # Deferred: completions are needed only once something actually completes, and this

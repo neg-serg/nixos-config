@@ -123,6 +123,4 @@ if _exists tint; then
   }
 fi
 
-autoload zc
-
 # vim: ft=zsh:nowrap
