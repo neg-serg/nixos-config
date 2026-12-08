@@ -83,6 +83,10 @@ focus_agent = "prefix+alt+1..9"
 [ui]
 tab_bar_position = "bottom"
 hide_tab_bar_when_single_tab = true
+# The pane scrollbar spends a terminal column and its glyphs end up in native
+# selections. Scrollback stays on copy_mode / edit_scrollback (see [keys]);
+# kitty's own scrollbar is already off (files/kitty/kitty.conf).
+pane_scrollbars = false
 
 # Kit Kat: kitty #000000 is left alone — the strip keeps theme.custom.panel_bg.
 active_tab_fg = "#6c7e96"                             # kitty foreground, used for the active tab text
