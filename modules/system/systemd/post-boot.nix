@@ -1,6 +1,7 @@
 {
   lib,
   config,
+  neg,
   ...
 }:
 let
@@ -23,14 +24,21 @@ in
   # The timer is not called post-boot.timer on purpose: nixpkgs ships a
   # post-boot.service (powerManagement.bootCommands) that such a name would
   # conventionally belong to, and it has nothing to do with this target.
-  systemd.timers.post-boot-deferred = {
-    description = "Start post-boot background services once the boot is over";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      Unit = "post-boot.target";
-      OnBootSec = "10s";
-    };
-  };
+  imports = [
+    # mkTimer emits top-level `systemd.*` keys; this module declares its own, so
+    # the fragment joins as an inline module instead of a merging `//`.
+    {
+      config = (neg.systemdUser lib).mkTimer {
+        name = "post-boot-deferred";
+        timerDescription = "Start post-boot background services once the boot is over";
+        unit = "post-boot.target";
+        onBootSec = "10s";
+        networkOnline = false;
+        # A target trigger, not a task: no oneshot service is emitted.
+        service = false;
+      };
+    }
+  ];
 
   systemd.targets.post-boot = {
     description = "Post-boot background services";

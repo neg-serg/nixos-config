@@ -46,7 +46,7 @@ let
   };
 in
 lib.mkIf config.trantor.telegram.enable (
-  systemdUser.mkOneshotTimer {
+  systemdUser.mkTimer {
     name = "telegram-digest";
     description = "Send the daily 08:00 Telegram morning digest";
     timerDescription = "Daily 08:00 Telegram morning digest";

@@ -10,7 +10,7 @@
 
 # Why the user manager: the bump needs neg's git identity and network access,
 # and `tack update` / `nix eval` run as the user. Hand-rolled like
-# rollout-watch's: lib/systemd-user.nix's mkOneshotTimer emits system units, so
+# rollout-watch's: lib/systemd-user.nix's mkTimer emits system units, so
 # the commit would run as root.
 
 # Quirks: it runs the LIVE checkout (features.system.flakeBump.repo), not the

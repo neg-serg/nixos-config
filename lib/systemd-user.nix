@@ -272,65 +272,129 @@ rec {
   #   };
   mkSystemService = mkService;
 
-  # System-level oneshot service + matching timer (emits `systemd.services` /
-  # `systemd.timers`, not user units) — the shape hosts/trantor repeats. Returns a
-  # fragment keyed by `name`, so the caller keeps its own gating and `config =` key:
+  # System-level timer for a background task: `systemd.timers.<name>` plus the
+  # oneshot service it fires (none with `service = false` — a timer that only
+  # starts a target). Returns a fragment keyed by `name`, so the caller
+  # keeps its own gating and `config =` key:
   #
-  #   config = lib.mkIf cond (systemdUser.mkOneshotTimer {
+  #   config = lib.mkIf cond (systemdUser.mkTimer {
   #     name = "telegram-digest"; description = "…"; timerDescription = "…";
-  #     script = lib.getExe telegramDigestScript;      # ExecStart, verbatim
-  #     onCalendar = "*-*-* 08:00:00";                 # or onBootSec[/OnUnitActiveSec]
-  #     restartSec = 30; stateDirectory = "telegram-digest";   # default 60
+  #     script = lib.getExe telegramDigestScript;     # ExecStart, verbatim
+  #     onCalendar = "*-*-* 08:00:00";                # or onBootSec /
+  #                                                   # onUnitActiveSec /
+  #                                                   # onUnitInactiveSec
+  #     stateDirectory = "telegram-digest";
   #   });
-  # Implied: Type = "oneshot", Unit = "<name>.service", WantedBy = timers.target
-  # and, unless `networkOnline = false`, After = Wants = network-online.target
-  # (`after` appends extra After= entries; `restart = null` drops Restart and
-  # RestartSec). Persistent is never set: on VM snapshot restores / boot
-  # catch-ups systemd would otherwise fire missed runs.
-  mkOneshotTimer =
+  #
+  # Service defaults, every one overridable through `serviceConfig`: Type =
+  # "oneshot", Restart = on-failure with RestartSec = 60 (`restart = null`
+  # drops both), TimeoutStartSec = 1h, Nice = 10 + idle IO, StateDirectory when
+  # given, and the sandbox group NoNewPrivileges + PrivateTmp +
+  # ProtectSystem = full + ProtectHome = read-only. A task that writes outside
+  # /var (and outside its StateDirectory) sets `sandbox = false`.
+  # Scheduling: Unit = <name>.service and WantedBy = timers.target; unless
+  # `networkOnline = false`, After = Wants = network-online.target (`after`
+  # appends extra After= entries).
+  # Timer defaults: no Persistent and no RandomizedDelaySec — both are per-site
+  # policy. Persistent = true catches up a run missed while the machine was off
+  # (a daily fetch wants that); a timer that re-arms every few seconds does not.
+  mkTimer =
     {
       name,
-      description,
-      timerDescription,
-      script,
+      description ? null,
+      timerDescription ? null,
+      script ? null,
+      # Emit the oneshot service (default) or only the timer (a target trigger).
+      # An explicit flag keeps the constructor lazy: testing `script != null`
+      # would force the ExecStart derivation during a module merge, where NixOS
+      # cannot build `pkgs` (`_module.args.pkgs` recurses on `config`).
+
+      service ? true,
+      unit ? "${name}.service",
       onCalendar ? null,
       onBootSec ? null,
       onUnitActiveSec ? null,
+      onUnitInactiveSec ? null,
+      persistent ? false,
+      randomizedDelaySec ? null,
+      accuracySec ? null,
+      timeoutStartSec ? "1h",
+      nice ? 10,
+      ioSchedulingClass ? "idle",
+      sandbox ? true,
       networkOnline ? true,
       after ? [ ],
       wantedBy ? [ ],
       restart ? "on-failure",
       restartSec ? 60,
       stateDirectory ? null,
+      environment ? { },
+      path ? [ ],
+      serviceConfig ? { },
+      timerConfig ? { },
     }:
     let
       serviceAfter = lib.unique (lib.optional networkOnline "network-online.target" ++ after);
-    in
-    {
-      systemd.services.${name} = lib.filterAttrs (_: v: v != [ ]) {
-        inherit description;
-        serviceConfig = lib.filterAttrs (_: v: v != null) {
+      hardened = lib.optionalAttrs sandbox {
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectSystem = "full";
+        ProtectHome = "read-only";
+      };
+      # Defaults first, the caller's own keys last: a per-site override always
+      # wins, and a null drops the key (systemd's own default applies).
+      unitServiceConfig = lib.filterAttrs (_: v: v != null) (
+        {
           Type = "oneshot";
           ExecStart = script;
           Restart = restart;
           RestartSec = if restart == null then null else restartSec;
+          TimeoutStartSec = timeoutStartSec;
+          Nice = nice;
+          IOSchedulingClass = ioSchedulingClass;
           StateDirectory = stateDirectory;
-        };
-        after = serviceAfter;
-        wants = lib.optional networkOnline "network-online.target";
-        inherit wantedBy;
-      };
-
-      systemd.timers.${name} = {
-        description = timerDescription;
-        wantedBy = [ "timers.target" ];
-        timerConfig = lib.filterAttrs (_: v: v != null) {
+        }
+        // hardened
+        // serviceConfig
+      );
+      serviceUnit = {
+        serviceConfig = unitServiceConfig;
+      }
+      // lib.optionalAttrs (description != null) { inherit description; }
+      // lib.optionalAttrs (path != [ ]) { inherit path; }
+      // lib.optionalAttrs (environment != { }) { inherit environment; }
+      // lib.optionalAttrs (serviceAfter != [ ]) { after = serviceAfter; }
+      // lib.optionalAttrs networkOnline { wants = [ "network-online.target" ]; }
+      // lib.optionalAttrs (wantedBy != [ ]) { inherit wantedBy; };
+      timer = lib.filterAttrs (_: v: v != null) (
+        {
+          Unit = unit;
           OnCalendar = onCalendar;
           OnBootSec = onBootSec;
           OnUnitActiveSec = onUnitActiveSec;
-          Unit = "${name}.service";
+          OnUnitInactiveSec = onUnitInactiveSec;
+          Persistent = if persistent then true else null;
+          RandomizedDelaySec = randomizedDelaySec;
+          AccuracySec = accuracySec;
+        }
+        // timerConfig
+      );
+    in
+    {
+      systemd =
+        lib.optionalAttrs service {
+          services.${name} = serviceUnit;
+        }
+        // {
+          timers.${name} =
+            lib.optionalAttrs (timerDescription != null) {
+              description = timerDescription;
+            }
+            // {
+              wantedBy = [ "timers.target" ];
+              timerConfig = timer;
+            };
         };
-      };
     };
 
 }

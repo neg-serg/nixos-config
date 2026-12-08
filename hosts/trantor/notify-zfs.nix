@@ -58,7 +58,7 @@ let
 in
 # Telegram is gated on config.trantor.telegram.enable (see hosts/trantor/telegram.nix).
 (lib.mkIf config.trantor.telegram.enable (
-  systemdUser.mkOneshotTimer {
+  systemdUser.mkTimer {
     name = "telegram-zfs-watch";
     description = "Watch ZFS pools, snapshots and NVMe SMART, alert to Telegram";
     timerDescription = "Check ZFS pools, snapshots and NVMe health every 10 minutes";

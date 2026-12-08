@@ -185,7 +185,7 @@ in
     lib.mkMerge [
       { monitoring.alertmanager.enable = true; }
 
-      (systemdUser.mkOneshotTimer {
+      (systemdUser.mkTimer {
         name = "telegram-alert-scanner";
         description = "Scan failed units, OOM kills and sshd brute-force attempts into Alertmanager";
         timerDescription = "Run the Telegram alert scanner every minute";
@@ -213,7 +213,7 @@ in
       # 20-45 s on every boot. The timer fires it after boot, the sender's own
       # retry loop (12 x 5 s) covers the proxy coming up at login, and the /run
       # marker makes it once per real boot rather than once per switch.
-      (systemdUser.mkOneshotTimer {
+      (systemdUser.mkTimer {
         name = "telegram-notify-boot";
         description = "Send a Telegram message that trantor has booted";
         timerDescription = "Fire the boot notice shortly after boot, off the boot critical path";
@@ -225,7 +225,7 @@ in
       # Telegram pill reminder: daily at 12:00 with a confirm button that
       # telegram-pill-bot turns into a "taken" confirmation. The script itself
       # guards "at most one send per day".
-      (systemdUser.mkOneshotTimer {
+      (systemdUser.mkTimer {
         name = "telegram-pill-reminder";
         description = "Send the daily 12:00 pill reminder to Telegram";
         timerDescription = "Daily 12:00 pill reminder";

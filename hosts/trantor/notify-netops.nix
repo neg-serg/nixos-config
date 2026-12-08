@@ -63,7 +63,7 @@ in
 mkMerge [
   # ---- Part A: telegram-vpn-watch (gated on the telegram sops file) ----
   (mkIf config.trantor.telegram.enable (
-    systemdUser.mkOneshotTimer {
+    systemdUser.mkTimer {
       name = "telegram-vpn-watch";
       description = "Notify Telegram on WireGuard up/public-IP changes";
       timerDescription = "Watch the WireGuard tunnel and public IP every 10 minutes";
@@ -79,7 +79,7 @@ mkMerge [
   (mkIf
     ((config.features.net.netHealth.enable or false) && (config.features.net.ntfy.enable or false))
     (
-      systemdUser.mkOneshotTimer {
+      systemdUser.mkTimer {
         name = "ntfy-system-stale";
         description = "Remind to run just update when the tack pins are stale";
         timerDescription = "Weekly stale-pins reminder";

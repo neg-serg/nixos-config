@@ -37,7 +37,7 @@ in
         exec ${lib.getExe' pkgs.neg.telegram-notify "telegram-calendar-reminder"} "$@"
       '';
     in
-    systemdUser.mkOneshotTimer {
+    systemdUser.mkTimer {
       name = "telegram-calendar-reminder";
       description = "Send today's khal calendar events to Telegram in the morning";
       timerDescription = "Daily 07:30 morning calendar reminder";

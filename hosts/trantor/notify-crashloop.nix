@@ -37,7 +37,7 @@ in
   # Telegram crash-loop scanner for systemd services. Gated on
   # config.trantor.telegram.enable (see hosts/trantor/telegram.nix).
   config = lib.mkIf config.trantor.telegram.enable (
-    systemdUser.mkOneshotTimer {
+    systemdUser.mkTimer {
       name = "telegram-crashloop-scan";
       description = "Scan for crash-looping systemd services and alert on Telegram";
       timerDescription = "Run the crash-loop Telegram scanner every 5 minutes";

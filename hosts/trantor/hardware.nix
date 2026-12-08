@@ -221,26 +221,7 @@ in
     services.systemd-boot-random-seed.enable = false;
   };
 
-  # Recover the GLM adapter after its intermittent USB enumeration failure.
-  # The oneshot is silent while the VID/PID is present; after a confirmed
-  # absence it power-cycles only the adapter's physical port. The helper itself
-  # limits each burst and applies a 15-minute backoff after three failures.
-  systemd.services.genlc-usb-recovery = {
-    description = "Recover the Genelec GLM USB adapter";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = lib.getExe systemData.genlcUsbRecovery;
-    };
-  };
-  systemd.timers.genlc-usb-recovery = {
-    description = "Check Genelec GLM USB adapter presence";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnBootSec = "20s";
-      OnUnitInactiveSec = "10s";
-      AccuracySec = "1s";
-    };
-  };
+  # The GLM USB adapter recovery timer is its own module (genlc-usb-recovery.nix).
 
   # Host-specific hardware tools
   # Bakecore udev rules for Dygma keyboards

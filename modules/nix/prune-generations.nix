@@ -11,7 +11,7 @@
 # boot entries and the profile links stay in step. nix.gc then frees what the
 # dropped generations were pinning.
 # Key options: features.system.generationPrune.enable (default true).
-# Dependencies: config.nix.package (nix-env), neg.systemdUser.mkOneshotTimer.
+# Dependencies: config.nix.package (nix-env), neg.systemdUser.mkTimer.
 {
   lib,
   config,
@@ -46,7 +46,7 @@ let
 in
 {
   config = mkIf cfg.enable (
-    systemdUser.mkOneshotTimer {
+    systemdUser.mkTimer {
       name = "nix-prune-generations";
       description = "Drop system generations beyond the newest ${toString keep}";
       timerDescription = "Prune old system generations daily";

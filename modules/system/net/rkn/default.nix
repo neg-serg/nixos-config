@@ -7,11 +7,13 @@
   lib,
   config,
   pkgs,
+  neg,
   ...
 }:
 let
   inherit (lib) mkIf;
   cfg = config.features.net.rknDomains or { };
+  systemdUser = neg.systemdUser lib;
 
   # Community-maintained RKN blocklists (family 1andrevich/Re-filter-lists,
   # updated daily; the only live family of clean domain lists — covers
@@ -43,11 +45,8 @@ let
   '';
 in
 {
-  config = mkIf cfg.enable {
-    environment.systemPackages = [ pkgs.curl ];
-
-    systemd.services.rkn-domains-fetch = {
-      description = "RKN domains fetcher";
+  config = mkIf cfg.enable (
+    lib.mkMerge [
       # Deliberately NOT a boot dependency: at boot raw.githubusercontent.com
       # is unreachable without zapret2 (chicken-and-egg — this service feeds
       # zapret2 its hostlist), so a boot-time run only burned ~7s of curl
@@ -56,30 +55,31 @@ in
       # net-health self-heal refresh it and restart zapret2.
       # curl must resolve raw.githubusercontent.com — wait for network-online
       # (same as zapret2 does) for timer-triggered runs.
-      after = [ "network-online.target" ];
-      wants = [ "network-online.target" ];
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = "${rknScript}";
+      (systemdUser.mkTimer {
+        name = "rkn-domains-fetch";
+        description = "RKN domains fetcher";
+        timerDescription = "Daily RKN domain fetch";
+        script = rknScript;
+        onCalendar = "daily";
+        persistent = true;
+        randomizedDelaySec = "1h";
+        # The timer is the retry mechanism; Restart would only re-run a failed
+        # fetch minutes before the next daily trigger.
+        restart = null;
+        stateDirectory = "rkn/domains";
+        environment = {
+          BLOCKLIST_DIR = "/var/lib/rkn/domains";
+        };
         # nfqws reads --hostlist only at start, so restart it to apply the
         # refreshed list. `--no-block` keeps timer-triggered runs from
         # stalling on zapret2's start. `|| true` — zapret2 may be disabled.
         # Needs an explicit shell: ExecStart lines are split on whitespace,
         # no `||`/`--` handling.
-        ExecStartPost = "${pkgs.bash}/bin/bash -c 'systemctl restart --no-block zapret2.service || true'";
-        StateDirectory = "rkn/domains";
-        Environment = "BLOCKLIST_DIR=/var/lib/rkn/domains";
-      };
-    };
-
-    systemd.timers.rkn-domains-fetch = {
-      description = "Daily RKN domain fetch";
-      wantedBy = [ "timers.target" ];
-      timerConfig = {
-        OnCalendar = "daily";
-        Persistent = true;
-        RandomizedDelaySec = "1h";
-      };
-    };
-  };
+        serviceConfig.ExecStartPost = "${pkgs.bash}/bin/bash -c 'systemctl restart --no-block zapret2.service || true'";
+      })
+      {
+        environment.systemPackages = [ pkgs.curl ];
+      }
+    ]
+  );
 }
