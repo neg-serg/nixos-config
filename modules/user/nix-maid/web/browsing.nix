@@ -35,7 +35,7 @@ let
       [
         skRu2en
       ]
-      (builtins.readFile (config.lib.neg.path "files/surfingkeys.js"));
+      (builtins.readFile (config.lib.neg.path "files/surfingkeys/surfingkeys.js"));
 in
 {
   imports = [
