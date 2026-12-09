@@ -143,7 +143,7 @@ lib.mkIf devEnabled (
         # Treesitter: the main branch of nvim-treesitter builds parsers with the
         # CLI (`require('nvim-treesitter').install{...}`); without it no parser
         # is ever installed
-        pkgs.tree-sitter # tree-sitter-cli equivalent in nixpkgs (0.26.11)
+        pkgs.tree-sitter # tree-sitter-cli equivalent in nixpkgs
 
         # Formatters/linters (for conform.nvim and nvim-lint)
         (onDemand {

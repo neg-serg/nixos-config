@@ -964,7 +964,7 @@ end
 
 -- Zoom and structure: hy3:expand covers one more sibling per press, hy3:shrink gives a level
 -- back, hy3:base drops every expansion — the closest thing hy3 has to ion3's zoom. Not bound:
--- "maximize"/"fullscreen" (they parse, but their switch cases are empty in 0.56.0.1
+-- "maximize"/"fullscreen" (they parse, but their switch cases are empty in 0.57.0
 -- src/Hy3Layout.cpp). hy3:changegroup opposite flips a split h<->v; toggletab turns the current
 -- group into a tab group in place, where make_group tab (M4+CTRL+g) wraps the node in a new one.
 -- Tree walking, equalize and the floating-layer hop live in the tiling submap (M4+minus).

@@ -5,14 +5,13 @@
   ...
 }:
 {
-  # Route Hyprland and its portal to the flake-pinned versions
-  # Gated behind features.gui.enable to avoid pkgs.hyprland evaluation on headless hosts
+  # Hyprland comes from nixpkgs (patched below); the flake-pinned compositor
+  # inputs are gone. Gated behind features.gui.enable so headless hosts skip
+  # the pkgs.hyprland evaluation.
   config = lib.mkIf (config.lib.neg.enabled "gui") {
     nixpkgs.overlays = [
-      # Hyprland overlays disabled — nixpkgs 0.55.4 is stable and works with
-      # hyprlock/hypridle; hyprutils 0.14.0 from the inputs breaks both.
-      # inputs.hyprland.overlays.hyprland-packages
-      # inputs.xdg-desktop-portal-hyprland.overlays.default
+      # The dedicated hyprland/portal flake inputs are gone; the hyprutils
+      # 0.14.0 they pinned broke hyprlock/hypridle.
       (final: prev: {
         # Six local patches for teardown crashes that 0.57.2 and aquamarine
         # 0.16.0 (both latest) still have; each is named after the call it

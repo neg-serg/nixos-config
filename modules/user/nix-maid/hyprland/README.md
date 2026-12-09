@@ -24,9 +24,9 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
   revision. Its `PLUGIN_INIT` compares an API hash and refuses to load on a mismatch, so an
   independently pinned plugin source must not be reintroduced.
 - `modules/user/nix-maid/hyprland/overlay.nix` adds the local compositor/Aquamarine crash guards and
-  imports the third-party plugin recipes from nixos-pkgs. The local overlay does not replace hy3
-  with a separate source pin. Everything is gated behind `features.gui.enable` so headless hosts
-  skip the `pkgs.hyprland` evaluation.
+  imports the third-party plugin recipes from nixos-pkgs, including hy3's source pin (same upstream
+  tag) and the local detach patch. Everything is gated behind `features.gui.enable` so headless
+  hosts skip the `pkgs.hyprland` evaluation.
 - `pkgs.xdg-desktop-portal-hyprland` is plain nixpkgs (>= 1.4.1, event-loop hangup fix); the 1.4.0
   pin (rev `08d99f72`, ~160% CPU busy spin) was dropped with the input on 2026-09-29.
 
@@ -116,7 +116,7 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
   base; the same three on e/s/b in the tiling submap) and `hy3.change_group` (M4+CTRL+i flips the
   containing split h\<->v, M4+CTRL+t turns it into a tab group in place). The tiling submap adds
   `hy3.change_focus("raise"/"lower")` on h/l, `hy3.equalize` on `equal` and `hy3.toggle_focus_layer`
-  on `f`. `hy3:expand`'s "maximize"/"fullscreen" modes parse but are empty switch cases in 0.56.0.1
+  on `f`. `hy3:expand`'s "maximize"/"fullscreen" modes parse but are empty switch cases in 0.57.0
   (src/Hy3Layout.cpp), so nothing is bound to them — the fullscreen-ish toggles stay M4+r /
   M4+SHIFT+f. The binds are lazy: hy3 is loaded *after* `hyprland.lua` is parsed, so the `hy3()`
   helper resolves `hl.plugin.hy3` at press time and skips silently when the plugin is not there.
@@ -136,8 +136,8 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
 - **Build**: `modules/user/nix-maid/hyprland/overlay.nix` — upstream retired hyprexpo from
   `hyprwm/hyprland-plugins` (which is why nixpkgs has no `hyprlandPlugins.hyprexpo`), so the
   maintained fork `sandwichfarm/hyprexpo` is built with nixpkgs' `mkHyprlandPlugin` helper. The rev
-  is the fork's own 0.56.2 pin from its `hyprpm.toml` (`5891014c…`), i.e. the plugin and the
-  compositor are guaranteed to be the same commit family.
+  is the fork's v0.57.0 release (`3ec4d82e…`), i.e. the plugin and the compositor are guaranteed to
+  be the same commit family.
 - **Load + configure**: the same load-then-push pattern as hyprexpo, in one command: `hypr-expo`
   (`modules/user/nix-maid/hyprland/plugins.nix`). `hypr-expo push` `hyprctl plugin load`s
   `libhyprexpo.so` and pushes `files/gui/hypr/hyprexpo.lua` through `hyprctl eval`;
@@ -205,9 +205,9 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
 
 - **Build**: `modules/user/nix-maid/hyprland/overlay.nix` — nixpkgs has no
   `hyprlandPlugins.hyprwindowshade`, so it is built with nixpkgs' `mkHyprlandPlugin` helper. The rev
-  is the commit its `hyprpm.toml` pins for the Hyprland commit we run (`efb5099378…` = 0.56.2), so
-  plugin and compositor stay in one commit family. Upstream ships a Makefile that links GLES/EGL/GL,
-  hence `dontUseCmakeConfigure` + `libglvnd` + the dev output of `hyprland` on `PKG_CONFIG_PATH`.
+  is upstream's v0.26 release, cut for the 0.57 ABI family. Upstream ships a Makefile that links
+  GLES/EGL/GL, hence `dontUseCmakeConfigure` + `libglvnd` + the dev output of `hyprland` on
+  `PKG_CONFIG_PATH`.
 - **Load + configure**: same load-then-push pattern as hyprexpo — the `hyprland.start` hook runs
   `hyprwindowshade-setup`, which `hyprctl plugin load`s `libHyprWindowShade.so` and pushes
   `files/gui/hypr/hyprwindowshade.lua` through `hyprctl eval`. The helper is in PATH, so the rules
@@ -279,13 +279,13 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
 ### HyprCapture (screenshots and screen recording)
 
 - **Build**: `modules/user/nix-maid/hyprland/overlay.nix` — the plugin ships its own Nix recipe
-  (`nix/package.nix`) and version-suffixed release tags; `v0.4.2-0.56.2` is the tag cut for exactly
-  the Hyprland 0.56.2 this nixpkgs carries, so the recipe is evaluated against this tree's `pkgs`
-  from the pinned checkout (its `../cmake` and `./aec-sources.json` references resolve inside the
-  store). Upstream's build also compiles the private gain-map HEIC codec (libultrahdr + patched
-  libheif), the DTLN TFLite AEC runtime and the pinned models, and embeds `$out/bin/hyprcapture-ui`
-  as the helper path (`HYPRCAPTURE_DEFAULT_HELPER_PATH`) — the plugin never resolves its helper
-  through `PATH`. `lua5_5` is passed explicitly (the unversioned `lua` alias does not exist with
+  (`nix/package.nix`) and version-suffixed release tags; `v0.6.0-v0.57.0` is the tag cut for the
+  0.57 ABI the compositor speaks, so the recipe is evaluated against this tree's `pkgs` from the
+  pinned checkout (its `../cmake` and `./aec-sources.json` references resolve inside the store).
+  Upstream's build also compiles the private gain-map HEIC codec (libultrahdr + patched libheif),
+  the DTLN TFLite AEC runtime and the pinned models, and embeds `$out/bin/hyprcapture-ui` as the
+  helper path (`HYPRCAPTURE_DEFAULT_HELPER_PATH`) — the plugin never resolves its helper through
+  `PATH`. `lua5_5` is passed explicitly (the unversioned `lua` alias does not exist with
   `allowAliases = false`).
 - **Load + configure**: the generated `hyprcapture-setup` helper `hyprctl plugin load`s
   `lib/libhyprcapture.so` and pushes `files/gui/hypr/hyprcapture.lua` through `hyprctl eval` (the
@@ -301,11 +301,11 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
   runtime push is lost; the guarded `hl.config` block at the top of `hyprland.lua` re-applies the
   keys on every parse (false on the first parse, when the plugin is not loaded yet). Keep its values
   in sync with `files/gui/hypr/hyprcapture.lua`.
-- **Verified at install time** (2026-10-16): the package builds against this nixpkgs' Hyprland
-  0.56.2, `libhyprcapture.so` exports `pluginInit`/`pluginExit`/`pluginAPIVersion`, the embedded
-  helper path points at the package's own `bin/hyprcapture-ui`. The 217 MiB closure (TFLite AEC
-  runtime, DTLN models, gain-map HEIC codec) is not in the system image: the helper builds the flake
-  attr `hyprcapture` on the first load after a clean/GC and pins it at
+- **Verified at install time** (2026-10-16, then-pinned Hyprland 0.56.2): the package built,
+  `libhyprcapture.so` exports `pluginInit`/`pluginExit`/`pluginAPIVersion`, the embedded helper path
+  points at the package's own `bin/hyprcapture-ui`. The 217 MiB closure (TFLite AEC runtime, DTLN
+  models, gain-map HEIC codec) is not in the system image: the helper builds the flake attr
+  `hyprcapture` on the first load after a clean/GC and pins it at
   `~/.local/state/nix-apps/hyprcapture`; the flake attr calls the same upstream recipe as the
   overlay (identical drvPath), so the on-demand build is the ABI-correct plugin. A nested-instance
   smoke test is not possible from the agent sandbox (no `/dev/dri` access — aquamarine's
@@ -344,14 +344,14 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
 
 ### Hymission (Mission Control overview)
 
-- **Build**: upstream `gfhdhytghd/hymission` at d0e847d9 (0.11.0), pinned in `overlay.nix` and built
-  with `mkHyprlandPlugin` against this nixpkgs' Hyprland 0.56.2 — the release line its own
-  `docs/changelog/releases.json` names for 0.11.0. Upstream ships CMake + a hyprpm manifest; the
-  package builds the plugin module and the GTK4/libadwaita/gtk4-layer-shell search helper the plugin
-  posix_spawns, and installs the helper into `$out/lib` next to `libhymission.so` because the plugin
-  resolves `hymission-search-input` among its own siblings first (upstream's `install()` would put
-  it in libexec). `-DBUILD_TESTING=OFF` skips the CTest suite (13 cases, several LD_PRELOADed
-  against the Hyprland binary) — a development target, not a packaging one.
+- **Build**: upstream `gfhdhytghd/hymission` at d4b2f91f (0.12.1), pinned in nixos-pkgs and built
+  with `mkHyprlandPlugin` against the pinned Hyprland 0.57.2. Its v0.12.1-v0.57.0 tag targets
+  0.57.0, so bump to v0.13.0-v0.57.2 before using it again. Upstream ships CMake + a hyprpm
+  manifest. The package builds the plugin module and the GTK4/libadwaita/gtk4-layer-shell search
+  helper the plugin posix_spawns, and installs the helper into `$out/lib` next to `libhymission.so`
+  because the plugin resolves `hymission-search-input` among its own siblings first (upstream's
+  `install()` would put it in libexec). `-DBUILD_TESTING=OFF` skips the CTest suite (13 cases,
+  several LD_PRELOADed against the Hyprland binary) — a development target, not a packaging one.
 - **Why the helper**: without cmake in `nativeBuildInputs` its setup hook never claims
   `configurePhase` and the build falls back to "no configure script, doing nothing", so the
   derivation lists `cmake` and `pkg-config` explicitly instead of inheriting them.
@@ -368,13 +368,13 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
   because the plugin namespace does not exist while that file is parsed and `hyprctl dispatch`
   mangles plugin dispatchers in Lua config mode. `SUPER+Tab` used to be window cycling
   (`hl.dsp.window.cycle_next`) before it opened Mission Control.
-- **Verified at install time** (2026-08-05): the package builds against this nixpkgs' Hyprland
-  0.56.2, `libhymission.so` exports `pluginInit`/`pluginExit`/`pluginAPIVersion`, the embedded API
-  version string is `0.56.2`, the search helper resolves all its libraries and sits next to the
-  module in `$out/lib` (the plugin's first lookup among its own siblings), the generated
-  `hymission-setup` carries the plugin path, and a `BUILD_TESTING=ON` build passes upstream's whole
-  suite: 13/13 CTest cases, including the two LD_PRELOAD contract probes that run against the real
-  Hyprland binary (native framebuffer cast, snapshot HDR/CM range). `luac -p` parses both Lua files.
+- **Verified at install time** (2026-08-05, then-pinned Hyprland 0.56.2): the package built,
+  `libhymission.so` exports `pluginInit`/`pluginExit`/`pluginAPIVersion`, the embedded API version
+  string is `0.56.2`, the search helper resolves all its libraries and sits next to the module in
+  `$out/lib` (the plugin's first lookup among its own siblings), the generated `hymission-setup`
+  carries the plugin path, and a `BUILD_TESTING=ON` build passes upstream's whole suite: 13/13 CTest
+  cases, including the two LD_PRELOAD contract probes that run against the real Hyprland binary
+  (native framebuffer cast, snapshot HDR/CM range). `luac -p` parses both Lua files.
 - **Not verified at runtime**: a nested instance is impossible from the agent sandbox (aquamarine's
   `CBackend::create()` fails there, same as for HyprCapture above), so nothing here proves the
   overview renders. The first live load is a first load: run `hymission-setup` in a session (it logs

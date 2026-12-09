@@ -1,10 +1,11 @@
 { inputs, nixpkgs, ... }:
 let
-  # NOTE: hy3 comes from nixpkgs 26.05 (0.55.0), built against the same
-  # Hyprland 0.55.4 the system ships. The github:outfoxxed/hy3 flake input
-  # tracked Hyprland 0.56+ and its .so failed to load here (undefined symbol
-  # IModeAlgorithm::getFSHandler); it was never used, so the input is gone
-  # (audit 2026-09-15) and hyprlandPlugins stays exactly as nixpkgs ships it.
+  # NOTE: hy3 comes from nixpkgs 26.11 (0.57.0), built by mkHyprlandPlugin
+  # against the same Hyprland 0.57.2 the system ships; the nixos-pkgs plugin
+  # overlay adds only the local detach patch. The github:outfoxxed/hy3 flake
+  # input tracked a newer Hyprland and its .so failed to load here (undefined
+  # symbol IModeAlgorithm::getFSHandler); it was never used, so the input is
+  # gone (audit 2026-09-15).
 
   bintoolsBootstrapFix = _: prev: {
     bintools = prev.bintools // {
@@ -34,7 +35,7 @@ let
         })
         # CachyOS kernel packages — overlays.default builds against OUR nixpkgs
         # rev (the pinned overlay would hijack the whole flake nixpkgs pin and
-        # break the Hyprland 0.56.2 setup); kernels are exposed as pkgs.cachyosKernels.*.
+        # break the pinned Hyprland build); kernels are exposed as pkgs.cachyosKernels.*.
         inputs.nix-cachyos-kernel.overlays.default
         # xdg-desktop-portal-hyprland deliberately comes from nixpkgs: since
         # 1.4.1 it carries the event-loop busy-spin fix (upstream #417 "core:
@@ -113,7 +114,7 @@ let
             rocSupport = false;
           };
         })
-        # nixos-unstable (0.56) rewrote buildFHSEnv on lib.extendMkDerivation
+        # nixos-unstable rewrote buildFHSEnv on lib.extendMkDerivation
         # (fixed-point __functor: the argument may be a config set OR a function).
         # The neg-serg/nixos-pkgs wrapper does
         # `args: prev.buildFHSEnv (args // {...})`, which throws "expected a set
