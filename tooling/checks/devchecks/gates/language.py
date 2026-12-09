@@ -1,8 +1,7 @@
 """Guard: Markdown is English-only — no Cyrillic, no CJK.
 
 Policy (hard rule, see AGENTS.md): documentation is English-only, and there are
-no `*.ru.md` variants either. One file is allowlisted because it carries glyphs
-as *content examples* (a UTF-8 test corpus); prose in it is still English.
+no `*.ru.md` variants either.
 """
 
 from __future__ import annotations
@@ -15,9 +14,6 @@ from ..repo import Repo
 
 CYRILLIC = "[\u0400-\u04ff]"
 CJK = "[\u4e00-\u9fff]"
-GLYPH_ALLOWLIST = {
-    ".agent/upstream-fix/verification.md",
-}
 
 
 def _hits(text: str, pattern: str) -> list[tuple[int, str]]:
@@ -42,8 +38,6 @@ def run(repo: Repo) -> int:
 
     failed = False
     for markdown in repo.tracked("--", "*.md"):
-        if markdown in GLYPH_ALLOWLIST:
-            continue
         path = repo.root / markdown
         if path.is_symlink():
             continue

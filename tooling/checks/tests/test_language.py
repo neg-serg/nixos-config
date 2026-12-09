@@ -1,4 +1,4 @@
-"""`markdown-language`: English-only docs, with the glyph allowlist and opt-out."""
+"""`markdown-language`: English-only docs, with opt-out and symlink handling."""
 
 from __future__ import annotations
 
@@ -32,14 +32,6 @@ def test_cjk_is_named_chinese(tree, capsys):
 
     assert language.run(tree.repo) == 1
     assert "Chinese found in notes.md" in capsys.readouterr().err
-
-
-def test_glyph_example_file_is_allowlisted(tree, capsys):
-    tree.write(".agent/upstream-fix/verification.md", "# Keys\n\n| я | z |\n")
-    tree.commit()
-
-    assert language.run(tree.repo) == 0
-    assert "Markdown language policy: OK" in capsys.readouterr().out
 
 
 def test_opt_out_env_var(tree, capsys, monkeypatch):
