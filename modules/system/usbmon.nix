@@ -21,7 +21,7 @@
 #
 # Why it exists at all: the Genelec GLM/GNet wire protocol is undocumented, so
 # the only way to learn what the official GLM sends to the adapter is to watch
-# the USB traffic (.agent/plans/2026-11-02-glm5-linux-port.md, task T1).
+# the USB traffic.
 { ... }:
 {
   systemd.tmpfiles.rules = [

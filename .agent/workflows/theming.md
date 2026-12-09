@@ -5,9 +5,7 @@ ______________________________________________________________________
 # Theming
 
 Pleamar's colours come from files, not from a settings dialog: a frozen palette in the tree and a
-generated skin in `~/.config/pleamar`. The Quickshell workflow this page used to describe (editing
-`files/quickshell/Theme/panel.jsonc`, then `quickshell --quit && quickshell &`) went away with that
-tree — see "Superseded" at the end.
+generated skin in `~/.config/pleamar`.
 
 ## What owns colour
 
@@ -39,20 +37,13 @@ wallpaper and no `--accent`/`--from-json` is an error and leaves the previous fi
 
 Pleamar re-reads an imported file when it changes, so rewriting `theme.plm` re-themes every running
 scene that imports it — no restart, no signal. The trigger is already wired: `pleamar-theme.service`
-(oneshot) seeds `theme.plm` from `theme.default.plm` when absent and runs `pleamar-theme`, and the
-`pleamar-theme` path unit in `modules/user/nix-maid/gui/pleamar.nix` starts it when either cache
-path changes. `theme.mode` is read at run time, so a mode change applies on the next wallpaper
-change or on an explicit run with `--mode`.
+(oneshot) seeds `theme.plm` from `theme.default.plm` when absent and runs the pipeline, and the
+`pleamar-theme` path unit in `~/src/nix/pleamar-config/modules/shell.nix` starts it when
+`~/.cache/pleamar/wallpaper-path` changes. `theme.mode` is read at run time, so a mode change
+applies on the next wallpaper change or on an explicit run with `--mode`.
 
 ## Verify
 
 ```bash
 (cd ~/src/nix/pleamar-config && just check)   # every scene still compiles
 ```
-
-## Superseded
-
-The Quickshell theming section (the `files/quickshell/` layout, the `Theme/panel.jsonc` colours and
-the `quickshell --quit` reload) described a tree that no longer exists; its palette and accent
-behaviour is what `pleamar-theme` reproduces for pleamar, and the panel's own tones are now the
-frozen ones in `lib/palette.plm`.

@@ -15,8 +15,8 @@ every fact — only repeatable procedures worth codifying.
    workflow), not a one-off fact or decision.
 1. **Solved a real problem** — it unblocked work or fixed something; not a hypothetical preference.
 1. **Likely to recur** — you expect to need it again within weeks.
-1. **Not already covered** — check the existing skill catalog (memory query / skill list) first;
-   prefer enhancing an existing skill over creating a near-duplicate.
+1. **Not already covered** — check the installed skill catalog first; prefer enhancing an existing
+   skill over creating a near-duplicate.
 
 ## Steps
 
@@ -39,15 +39,14 @@ every fact — only repeatable procedures worth codifying.
 1. **Never touch user-authored skills** — only create new ones or update skills this workflow
    created.
 
-1. **Validate it**: `bash ~/.dsh/skills/scripts/check-skills.sh` (the catalogue repo wires it as a
-   pre-commit hook, see `docs/howto/agent-skill-authoring.md`) — a skill the checker fails is not
+1. **Validate it**: `bash ~/.dsh/skills/scripts/check-skills.sh` — a skill the checker fails is not
    done.
 
 1. **Keep it small** — one screenful max; trim to the reusable essence.
 
 ## Notes
 
-- A durable FACT (not a procedure) goes to memory instead: `memory add` (see memory-extract
-  pipeline) — do not mint a skill for it.
+- A durable FACT (not a procedure) goes into the file it governs — `AGENTS.md` or the module header
+  it applies to — not into a skill.
 - If the catalog grows past ~20 skills, consolidate: merge related skills, archive unused ones.
 - This is the DSH-native version of omp's learn/manage_skill: no plugin needed, just discipline.

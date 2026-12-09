@@ -30,9 +30,8 @@ matter, 6 otherwise.
 ## Good example
 
 > **TASK**: Fix mobile layout breaking issue in the navbar component **CONTEXT**:
-> `packages/web/components/Navbar.tsx`, Tailwind CSS **MUST DO**: Change flex-direction at `md:`
-> breakpoint **MUST NOT DO**: Modify existing desktop layout **EXPECTED**: Buttons align vertically
-> on mobile
+> `src/components/Navbar.tsx`, Tailwind CSS **MUST DO**: Change flex-direction at `md:` breakpoint
+> **MUST NOT DO**: Modify existing desktop layout **EXPECTED**: Buttons align vertically on mobile
 
 ## Rules
 

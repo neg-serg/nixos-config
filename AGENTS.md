@@ -34,7 +34,7 @@ Quick Commands
 - Update pins: `just update` (`tack update`); own repositories: `just bump-own` (the weekly timer
   does this on trantor; aurora included, and a moved aurora pin must build). `--all` adds
   `nix-optimized`, whose next switch recompiles Nix for hours. Pins live in `.tack/pins.toml`, the
-  lock is `.tack/pins.lock.json`; `nix flake update` and `--override-input` no longer apply.
+  lock is `.tack/pins.lock.json`; `nix flake update` and `--override-input` do not apply.
   `just update-proxy` runs the same with `HTTPS_PROXY` pointed at the local HTTP proxy (10812):
   tack has no `--proxy` flag and rejects `socks5h`, so that is the only proxy form it accepts.
 - Seed a blocked fixed-output source: `just seed`.
@@ -44,64 +44,57 @@ Quick Commands
   the key nor `url.git@github.com:.insteadOf`, so it dies with `error: Failed to fetch git
   repository ...`). Use the rollout paths below.
 
-Automatic rollout (currently OFF)
+Automatic rollout (OFF)
 
 - `features.security.agentSwitch` and `features.system.rolloutWatch` are **off** on trantor
-  (`hosts/trantor/default.nix`): no `nixos-agent-switch` binary, no polkit rule, no watcher timer.
-  A commit on `main` therefore stays local; activation is the explicit, password-gated
-  `just switch-sudo`. `just agent-switch` and `just deploy` fail while the flags are off — the unit
-  they start does not exist. Do not "fix" that by inventing another passwordless path: an agent
-  asks the human to run `just switch-sudo`.
-- Why it was turned off: with the switch on, anything that can write `/etc/nixos` can install a
-  root unit. The verified-artifact gate keeps accidents out, not an adversary. The mechanism and
-  its constraints are documented in `.agent/workflows/rebuild.md`; re-enabling means flipping both
-  flags and switching once by hand.
+  (`hosts/trantor/default.nix`): no root unit, no polkit rule, no watcher timer, no
+  `nixos-agent-switch` binary. A commit on `main` stays local; activation is the explicit,
+  password-gated `just switch-sudo`. `just agent-switch` and `just deploy` fail while the flags are
+  off — the unit they start does not exist. Do not "fix" that by inventing another passwordless
+  path: an agent asks the human to run `just switch-sudo`.
+- The flags trade against a known risk: with them on, anything that can write `/etc/nixos` can
+  install a root unit, and the verified-artifact gate keeps accidents out, not an adversary.
+  Re-enabling means flipping both flags and switching once by hand; the mechanics are in
+  `.agent/workflows/rebuild.md`.
 - When it is on, the watcher takes a clean `main` every two minutes, runs `just check-fast`,
   builds the toplevel and starts `nixos-agent-rollout.service` with the verified store path. It is
   a **user** timer: check it with `systemctl --user is-enabled nixos-rollout-watch.timer`; the
   system manager has no unit of that name.
 - Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the watcher itself and
-  `.tack/` were only ever reported, never auto-deployed; those need `just switch-sudo`.
-- `flake-bump-own.timer` still commits `.tack/` weekly (Sunday 04:00). With the watcher off that
-  commit waits for the next manual switch.
+  `.tack/` are reported, never auto-deployed: those need `just switch-sudo`.
+- `flake-bump-own.timer` commits `.tack/` weekly (Sunday 04:00). With the watcher off that commit
+  waits for the next manual switch.
 - Details, journal commands and the pause switch: `.agent/workflows/rebuild.md`.
 
 Rollout
 
 - Human path, and the only one today: `just switch-sudo`. It builds with the invoking user's
-  credentials and activates through sudo, which prompts: `sudo` no longer accepts the ssh-agent key
-  (`security.pam.sshAgentAuth` is off, see modules/security/default.nix), and the passwordless
-  switch mechanism is disabled by the flags above.
+  credentials and activates through sudo, which prompts: `sudo` does not accept the ssh-agent key
+  (`security.pam.sshAgentAuth` is off, see `modules/security/default.nix`), and the passwordless
+  switch mechanism is off with the flags above.
+- `just deploy` is the polkit path — `pleamar-sync` and `hooks-ensure`, the same build, then
+  `just agent-switch`; it is what the `rebuild` scratchpad (`Super+Shift+N`) runs, and it fails
+  while the flags are off.
 - Agent path, only with `features.security.agentSwitch` enabled: `just agent-switch "$(readlink -f
   result)"`. It writes the verified toplevel to `.agent/switch-request` and starts the root-owned
-  `nixos-agent-rollout.service`
-  (a pre-rename generation still ships `nixos-agent-switch.service`, so the recipes fall back to
-  it). The unit
-  re-builds the flake as the main user, refuses when the tree now builds a different toplevel,
-  activates only the verified path as root, and logs HEAD, the dirty-file list and the artifact to
-  the journal (`journalctl -u nixos-agent-rollout`; the work unit is
-  `nixos-agent-rollout-work`).
-- That path used to be the fallback: `just switch-sudo` builds with the invoking user's credentials, then runs
-  `nix-env --set` plus `switch-to-configuration` with `NIXOS_INSTALL_BOOTLOADER=1` through sudo
-  (password prompt on purpose: it still works when the polkit rule or
-  `nixos-agent-rollout.service` does not). `just deploy` is the polkit path — `pleamar-sync` and
-  `hooks-ensure`, the same build, then `just agent-switch`; it is what the `rebuild` scratchpad
-  (`Super+Shift+N`) runs.
-  Neither runs `check-eval` any more: the build evaluates the toplevel itself and fails at the
-  same stage, so a second full flake evaluation only added ~3 s to every deploy. Use
-  `just check-eval` by hand after touching `checks/`, `overlays/` or a devShell; `just check`
-  remains the gate of record.
+  `nixos-agent-rollout.service`, which re-builds the flake as the main user, refuses when the tree
+  builds a different toplevel, activates only the verified path as root, and logs HEAD, the
+  dirty-file list and the artifact to the journal (`journalctl -u nixos-agent-rollout`; the work
+  unit is `nixos-agent-rollout-work`).
+- Neither `deploy` nor `switch-sudo` runs `check-eval`: the build evaluates the toplevel and fails
+  at the same stage. Use `just check-eval` by hand after touching `checks/`, `overlays/` or a
+  devShell; `just check` remains the gate of record.
 - Agent order: clean/intentional `git status` (the tree is what gets activated) → `just fmt` →
   `just lint` → build the closure → verify what `result` contains → commit (see "Committing"; with
   the watcher running, the commit is the deploy request) → `just agent-switch "$(readlink -f
   result)"` only when the artifact must go live before the next tick or the tree still carries
   someone else's uncommitted work.
-- The mechanism is deliberate: the removed `nixos-rebuild` NOPASSWD entry was passwordless
-  arbitrary root whose target lives in the user-writable `/etc/nixos`. The polkit rule allows only
-  `start` of that one unit. The tradeoff is known: whoever can write the flake can request a
-  switch. Never ask for the password.
+- The mechanism is deliberate: a NOPASSWD `nixos-rebuild` entry would be passwordless arbitrary
+  root whose target lives in the user-writable `/etc/nixos`. The polkit rule allows only `start` of
+  that one unit. The tradeoff is known: whoever can write the flake can request a switch. Never ask
+  for the password.
 - `features.security.tpmSudo` is off (the flag is commented in `hosts/trantor/default.nix`);
-  `/dev/tpmrm0` now exists, so enabling it is a real option.
+  `/dev/tpmrm0` exists, so enabling it is a real option.
 
 Project Structure
 
@@ -113,7 +106,7 @@ Project Structure
   notify/telegram units and `unbound-hosts.nix`.
 - `overlays/` — the host package set (domain overlays and `default.nix`); the remaining
   `~/.local/bin` launchers live under `modules/user/nix-maid/cli/local-bin/`, and the music-AI
-  launchers come from `music-stack/libs`.
+  launchers come from `~/src/nix/music-stack/libs`.
 - `lib/` — shared helpers (`opts.nix`,
   `neg-helpers.nix`, `systemd-user.nix`, ...); `secrets/` — SOPS; `files/` — config files.
 - `tooling/` — linters/formatters (`config/`), the repo gates and their tests (`checks/`), and the
@@ -193,9 +186,9 @@ Tooling
 
 Desktop automation (hard rules)
 
-- The browser tool is not used; GUI work goes through the `desktop` tool. Headless chromium and
-  dsh-browser were removed. The one CDP exception on this host is the rutracker workflow's live
-  Vivaldi session (skill `rutracker`); do not build new CDP automation.
+- The browser tool is not used and there is no headless chromium on this host: GUI work goes
+  through the `desktop` tool. The one CDP exception is the rutracker workflow's live Vivaldi
+  session (skill `rutracker`); do not build new CDP automation.
 - Never drive the pointer with raw `ydotool`/uinput: clicks, drags and scrolls go through the
   `desktop` tool. A hand-rolled `ydotool click 0x40` is button-down only and can leave the left
   button stuck; release it with `ydotool click 0x80` or
@@ -219,10 +212,9 @@ Builds and substitution
   fetch only works on the host network.
 - `just check-source` and `just flag` pass `--option substitute false`; `just check`, `check-fast`
   and the deploy/switch targets do not. `just check` keeps substitution on because its checks take
-  tool *outputs* from nixpkgs, not a toolchain: with substitution off the build graph of the 23
-  checks is 5.7k store paths / ~39 GiB (GHC and LLVM behind ShellCheck, the Rust toolchain behind
-  `sd`/`just`), all compiled here after a nixpkgs bump. Use `just check-source` for the deliberate
-  from-scratch proof and whenever the proxy is down (stalled lookups cost minutes).
+  tool *outputs* from nixpkgs, not a toolchain (the build-graph bill of the 23 checks is in the
+  `Justfile`). Use `just check-source` for the deliberate from-scratch proof and whenever the proxy
+  is down (stalled lookups cost minutes).
 - Sandboxed builds have no network: prefetch blocked sources with `just seed`
   (`tooling/scripts/nix-seed-fods.sh`).
 - In a sandboxed agent session bare `nix` works through `modules/user/nix-maid/cli/local-bin/bin/nix` →

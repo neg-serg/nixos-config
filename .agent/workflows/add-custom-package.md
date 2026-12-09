@@ -104,8 +104,8 @@ pkgs.writeShellApplication {
 
 ## Recipes that carry a manifest
 
-No project source lives in this tree any more. A recipe with its own `Cargo.toml` takes the version
-from that file instead of repeating a literal:
+No project source lives in this tree. A recipe with its own `Cargo.toml` takes the version from that
+file instead of repeating a literal:
 
 ```nix
 # rust-pkgs/my-crate/package.nix
@@ -118,8 +118,7 @@ rustPlatform.buildRustPackage {
 }
 ```
 
-`just bump <package> [<version>]` used to bump such a project's manifest and lockfile(s); it is gone
-with the Rust crates: they were extracted to `github:neg-serg/rust-pkgs` (live checkout
+There is no `just bump`: the Rust crates live in `github:neg-serg/rust-pkgs` (live checkout
 `~/src/nix/rust-pkgs`), which owns their manifests, lockfiles and packaging. The host consumes them
 through that repository's overlay (`pkgs.rustPkgs.<crate>`, mirrored under `pkgs.neg`), so a bump
 happens there — `~/src/nix/rust-pkgs/scripts/bump-version.sh <crate> [<version>]` — and the

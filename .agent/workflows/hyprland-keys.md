@@ -10,10 +10,9 @@ All keybindings live in one Lua file:
 
 `files/gui/hypr/hyprland.lua`
 
-Hyprland 0.55+ auto-detects `~/.config/hypr/hyprland.lua` and ignores the legacy `hyprland.conf`, so
-the old `bindings/apps.conf`, `bindings/special.conf` and `bindings/wm.conf` files are gone. The Lua
-file is read into the Nix store at build time by `modules/user/nix-maid/hyprland/main.nix` and
-linked to `~/.config/hypr/hyprland.lua`.
+Hyprland 0.55+ auto-detects `~/.config/hypr/hyprland.lua` and ignores `hyprland.conf`. The Lua file
+is read into the Nix store at build time by `modules/user/nix-maid/hyprland/main.nix` and linked to
+`~/.config/hypr/hyprland.lua`.
 
 ## Syntax
 

@@ -2931,8 +2931,8 @@ def main():
         help="устарело: коммит теперь по умолчанию",
     )
     # The example is on by default: without it the small tiers dropped the
-    # body or glued it to the subject, and it was worth ~3 points on the 8B
-    # (`.agent/notes/2026-11-09-commit-bench.md`). It costs ~120 prompt tokens.
+    # body or glued it to the subject, and it was worth ~3 points on the 8B.
+    # It costs ~120 prompt tokens.
     s.add_argument(
         "--example",
         action=argparse.BooleanOptionalAction,

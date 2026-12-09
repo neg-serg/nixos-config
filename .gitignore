@@ -82,8 +82,6 @@ gpucore.*
 .agent/*.py
 .agent/*.sh
 
-.agent/plans/bar-gaps.md
-
 # Stray unix sockets at the repo root (a probe harness from another session drops
 # `probe2.sock` here between runs). Nix copies untracked non-ignored files into the
 # flake source, and `git`-based flakes reject sockets outright ("unsupported type"),

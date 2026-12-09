@@ -21,10 +21,9 @@ in
     pkgs.kexec-tools # Directly boot into a new kernel
 
     # -- USB / Protocol Capture --
-    # Tools for the GLM/GNet protocol work (.agent/plans/2026-11-02-glm5-linux-port.md):
-    # usbmon dumps land in pcap, tshark decodes the HID reports, tcpdump covers the
-    # VM's network flows when a cloud step has to be traced.
-    pkgs.tcpdump # packet capture CLI (usbmon pcap writing, VM network flows)
+    # Tools for the GLM/GNet protocol work: usbmon dumps land in pcap, tshark
+    # decodes the HID reports.
+    pkgs.tcpdump # packet capture CLI (usbmon pcap writing)
     (onDemand {
       name = "tshark";
       attr = "tshark";

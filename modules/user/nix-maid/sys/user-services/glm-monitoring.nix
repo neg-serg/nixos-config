@@ -10,12 +10,10 @@ let
   systemdUser = config.lib.neg.systemdUser;
 in
 lib.mkIf (cfg.enable or false) {
-  # The host is the only Genelec path left: `genlc daemon` owns the GLM adapter,
+  # The host is the only Genelec path: `genlc daemon` owns the GLM adapter,
   # keeps GLM's own cycle alive (probe, lease, poll every ~0.57 s) so the
   # monitors never drop their sessions, and serves the Unix socket the CLI uses
-  # for status/volume/mute. The Windows VM, the OSC bridge, the MIDI relay and
-  # the adapter-placement helpers that used to live here are gone (2026-11,
-  # .agent/notes/2026-11-02-glm-vm-removal-backlog.md).
+  # for status/volume/mute.
   systemd.user.services.genlc = systemdUser.mkUserService {
     presets = [
       # Started with the user manager, not with the compositor: the daemon owns

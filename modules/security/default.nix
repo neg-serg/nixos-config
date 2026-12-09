@@ -181,8 +181,7 @@ in
               command = "/run/current-system/sw/bin/gpu-oc";
               options = [ "NOPASSWD" ];
             }
-            # USB traffic captures for the GLM/GNet protocol work
-            # (.agent/plans/2026-11-02-glm5-linux-port.md): usbmon lives in
+            # USB traffic captures for the GLM/GNet protocol work: usbmon lives in
             # debugfs, so the helper mounts it for one capture and unmounts it on
             # stop. Narrowness: the verbs are start/stop/status, no path or shell
             # argument is honoured, everything is written under /var/log/glm-usbmon.
