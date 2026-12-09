@@ -34,7 +34,5 @@ lib.mkMerge [
     ".config/fastfetch/config.jsonc".text = config.lib.neg.readFile "files/fastfetch/config.jsonc";
 
     ".config/fastfetch/skull".text = builtins.readFile (config.lib.neg.path "files/fastfetch/skull");
-
-    ".config/amfora".source = config.lib.neg.live "files/amfora";
   })
 ]

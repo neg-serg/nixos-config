@@ -32,7 +32,6 @@
     pkgs.gron # JSON to greppable flat format converter
     pkgs.lzbench # compression algorithm benchmark
     pkgs.vulkan-extension-layer # Vulkan extension validation layer
-    pkgs.amfora # terminal Gemini protocol browser
     pkgs.freeze # render source files to images
     pkgs.hexyl # hexdump viewer
     pkgs.license-generator # CLI license boilerplates

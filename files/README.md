@@ -8,8 +8,8 @@ for the package set. Larger or formerly vendored sources are pinned release asse
 
 One directory per consumer, named after what it configures:
 
-- **app** — one program owns every file in the directory (`mpv/`, `kitty/`, `amfora/`, `tig/`,
-  `vdirsyncer/`). The consumer is obvious from the name.
+- **app** — one program owns every file in the directory (`mpv/`, `kitty/`, `tig/`, `vdirsyncer/`).
+  The consumer is obvious from the name.
 - **subsystem** — files several apps reach through one subsystem (`gui/`, `shell/`, `media/`,
   `net/`, `hardware/`, `firmware/`, `patches/`).
 
@@ -21,7 +21,6 @@ directories — put a new file next to the module that consumes it.
 
 | Directory       | What it holds                                                 |
 | --------------- | ------------------------------------------------------------- |
-| `amfora/`       | Gemini browser config                                         |
 | `fastfetch/`    | fastfetch config, logos and fetch scripts                     |
 | `firmware/`     | panel EDID override, MediaTek BT firmware blob                |
 | `git/`          | global gitignore                                              |
@@ -52,7 +51,7 @@ directories — put a new file next to the module that consumes it.
 
 ```nix
 # home file (nix-maid)
-".config/amfora".source = config.lib.neg.live "files/amfora";
+".config/neru/config.toml".source = config.lib.neg.live "files/neru/config.toml";
 
 # system file
 settings = builtins.readFile (config.lib.neg.path "files/transmission/settings.json");
