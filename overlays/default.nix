@@ -21,7 +21,6 @@ let
   media = importOv ./media.nix;
   gui = importOv ./gui.nix;
   dev = importOv ./dev.nix;
-  fixTinycc = importOv ./fix-tinycc.nix;
   trim = importOv ./trim.nix;
   vendored = importOvP ./vendored-sources.nix;
 
@@ -45,8 +44,7 @@ let
     "pwroute"
     "wl"
   ];
-  chunks =
-    functions // tools // media // dev // gui // fixTinycc // trim // vendored // disableChecks;
+  chunks = functions // tools // media // dev // gui // trim // vendored // disableChecks;
   slimChunks =
     chunks
     // builtins.listToAttrs (

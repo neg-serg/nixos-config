@@ -6,12 +6,12 @@ and the source pins. The machine-local `~/.local/bin` launchers live next to the
 
 ## Structure
 
-| Path                                                                       | Purpose                                                                            |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `default.nix`                                                              | Entry: imports the domain files, builds `pkgs.neg`, applies `rustSlim` and `paths` |
-| `functions.nix`                                                            | Shared helpers under `pkgs.neg.functions` (`callPkg`, `paths`, `mkCraftApp`)       |
-| `tools.nix`, `media.nix`, `dev.nix`, `gui.nix`                             | Domain overlays: host-wide fixes and the input recipes they wire                   |
-| `trim.nix`, `disable-checks.nix`, `fix-tinycc.nix`, `vendored-sources.nix` | Size, check and source workarounds for this host                                   |
+| Path                                                     | Purpose                                                                            |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `default.nix`                                            | Entry: imports the domain files, builds `pkgs.neg`, applies `rustSlim` and `paths` |
+| `functions.nix`                                          | Shared helpers under `pkgs.neg.functions` (`callPkg`, `paths`, `mkCraftApp`)       |
+| `tools.nix`, `media.nix`, `dev.nix`, `gui.nix`           | Domain overlays: host-wide fixes and the input recipes they wire                   |
+| `trim.nix`, `disable-checks.nix`, `vendored-sources.nix` | Size, check and source workarounds for this host                                   |
 
 Flake outputs for the on-demand packages (`nix build .#<name>`) are composed in
 `flake/packages.nix`, next to the rest of the flake output layer.
