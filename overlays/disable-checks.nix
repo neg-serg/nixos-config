@@ -29,27 +29,6 @@ _: _: finalPrev: {
   libuv = finalPrev.libuv.overrideAttrs (_old: {
     doCheck = false;
   });
-  # sdl3 3.4.18's testrwlock starves its writer and hangs until the ctest
-  # timeout (300s here, the nixpkgs patch already raised it from 20): the six
-  # reader threads keep re-acquiring the lock while the writer waits. That is
-  # the pathological scheduling documented upstream in
-  # https://github.com/libsdl-org/SDL/issues/15346; the redesign that makes the
-  # readers back off is 6ad4404, after 3.4.18. Keep the other 24 tests and drop
-  # this one by replacing the generated `test` target with a direct ctest run.
-  # The binary itself is unaffected: only the check phase changes. Drop the
-  # override once the nixpkgs pin carries 6ad4404 or a newer redesign.
-  sdl3 = finalPrev.sdl3.overrideAttrs (_old: {
-    checkPhase = ''
-      runHook preCheck
-      ctest --output-on-failure -E '^testrwlock$'
-      runHook postCheck
-    '';
-  });
-
-  # Disable flaky lua-language-server tests
-  lua-language-server = finalPrev.lua-language-server.overrideAttrs (_old: {
-    doCheck = false;
-  });
   # Skip flaky PSA crypto tests in mbedtls (SEGFAULT on concurrent, failures on persistent/init)
   mbedtls = finalPrev.mbedtls.overrideAttrs (old: {
     cmakeFlags = (old.cmakeFlags or [ ]) ++ [ "-DSKIP_TEST_SUITES=psa_crypto;psa_crypto_init" ];
@@ -92,50 +71,6 @@ _: _: finalPrev: {
   webkitgtk_4_1 = finalPrev.webkitgtk_4_1.overrideAttrs (_old: {
     NIX_BUILD_CORES = 4;
   });
-  # qt3d: GCC OOM-killed during PCH compilation on 32-thread machine
-  qt3d = finalPrev.qt3d.overrideAttrs (_old: {
-    NIX_BUILD_CORES = 4;
-  });
-  # qtwebengine: V8 Chromium OOM on 32-thread (~24K compile units).
-  # Build invokes ninja -j32 via cmake -E env — NIX_BUILD_CORES is ignored.
-  # Use a preBuild wrapper that limits ninja parallelism.
-  qtwebengine = finalPrev.qtwebengine.overrideAttrs (old: {
-    preBuild = (old.preBuild or "") + ''
-      # Wrap ninja to enforce 4-core limit
-      real_ninja=$(type -P ninja)
-      cat > $TMPDIR/ninja-wrapper << WRAP
-      #!/bin/sh
-      exec $real_ninja -j4 "$@"
-      WRAP
-      chmod +x $TMPDIR/ninja-wrapper
-      export PATH=$TMPDIR/ninja-wrapper:$PATH
-    '';
-  });
-
-  # Flaky test suites in the python3.14 mail stack that nix-maid pulls in
-  # (extract-msg/mail-parser/rtfde -> python3.14-env). Their checks fail
-  # non-deterministically: rtfde compares random bytes against their RTF
-  # round-trip (CRLF gets normalised to LF), syrupy 6.0.0 mismatches its own
-  # snapshot expectations under pytest-xdist. Both are upstream test bugs, the
-  # packaging is fine. Note the env resolves through python314Packages, which is
-  # a separate attribute from the python3Packages alias — override both.
-  python314Packages = finalPrev.python314Packages // {
-    rtfde = finalPrev.python314Packages.rtfde.overrideAttrs (_old: {
-      doCheck = false;
-    });
-    syrupy = finalPrev.python314Packages.syrupy.overrideAttrs (_old: {
-      doCheck = false;
-    });
-  };
-  python3Packages = finalPrev.python3Packages // {
-    rtfde = finalPrev.python314Packages.rtfde.overrideAttrs (_old: {
-      doCheck = false;
-    });
-    syrupy = finalPrev.python314Packages.syrupy.overrideAttrs (_old: {
-      doCheck = false;
-    });
-  };
-
   # netwatch 0.39 (nixpkgs bumped it with the 2026-11-21 pin) has a
   # threat-model test that assumes Landlock leaves TCP fast-open `sendto(2)`
   # alone: it sends with MSG_FASTOPEN from inside its own Parser sandbox and
@@ -149,4 +84,9 @@ _: _: finalPrev: {
       "sandbox::linux::tests::parser_layer_leaves_fast_open_and_autobind_open"
     ];
   });
+
+  # (audit 2026-12-10: qt3d is gone from nixpkgs and qtwebengine is a throwing
+  # alias, so those overrides only produced "attribute missing"; the
+  # lua-language-server and rtfde/syrupy overrides were drvPath-identical
+  # no-ops; sdl3 3.4.20 already carries the testrwlock redesign 6ad4404)
 }
