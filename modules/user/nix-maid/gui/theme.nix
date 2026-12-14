@@ -162,7 +162,7 @@ in
               # keys", so the theming cannot drift: switch themes through
               # `features.gui.iconTheme` / `gtkTheme`, not `dconf write` or a settings
               # GUI. Only these declared keys are locked; the user db stays writable
-              # for application state (Euphonica, pwvucontrol, dockbarx, ...).
+              # for application state (pwvucontrol, dockbarx, ...).
               lockAll = true;
             }
           ];

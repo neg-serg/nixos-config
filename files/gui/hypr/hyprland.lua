@@ -483,9 +483,6 @@ hl.bind(M4 .. "+m", hl.dsp.exec_cmd("~/.local/bin/music-rename current"), { lock
 -- SHIFT+W is play/pause, SHIFT+Q is "talk to the player".
 hl.bind(M4 .. "+" .. SH .. "+q", hl.dsp.exec_cmd("mpd-voice once"), { locked = true })
 
--- Euphonica (GTK4/libadwaita MPD client) — run-or-raise, the GUI counterpart
--- to the M4+f player.
-hl.bind(M4 .. "+" .. SH .. "+e", hl.dsp.exec_cmd('raise --match "class:regex=^(euphonica|io\\.github\\.htkhiem\\.Euphonica)$" --launch "euphonica"'), { locked = true })
 -- MPD transport mode (submap below): ncmpcpp-style letters for the verbs MPRIS
 -- does not carry (repeat/random/single/consume, relative seek, software volume).
 hl.bind(M4 .. "+" .. SH .. "+p", hl.dsp.submap("music"))
@@ -707,8 +704,7 @@ end)
 -- mpc drives MPD directly: playerctl/mpd-mpris relays only play-pause and skips, while
 -- repeat/random/single/consume, relative seek and the software mixer exist only on the MPD
 -- protocol. Letters follow ncmpcpp: p/space toggle, s stop, n/N next/prev (also ,/.), b/f seek
--- ∓10s, h/l seek ∓5s, z repeat, r random, y single, R consume, u update, U rescan, -/= volume,
--- e Euphonica.
+-- ∓10s, h/l seek ∓5s, z repeat, r random, y single, R consume, u update, U rescan, -/= volume.
 hl.define_submap("music", "reset", function()
   submap_resets()
   hl.bind(M4 .. "+" .. SH .. "+p", hl.dsp.submap("reset"))
@@ -733,7 +729,6 @@ hl.define_submap("music", "reset", function()
   hl.bind(SH .. "+r", hl.dsp.exec_cmd("mpc consume"))
   hl.bind("u", hl.dsp.exec_cmd("mpc update"))
   hl.bind(SH .. "+u", hl.dsp.exec_cmd("mpc rescan"))
-  hl.bind("e", hl.dsp.exec_cmd('raise --match "class:regex=^(euphonica|io\\.github\\.htkhiem\\.Euphonica)$" --launch "euphonica"'))
   -- q: queue neighbours of the playing track from the MERT index
   -- (music-index/music-similar); also by voice ("similar tracks" in mpd-voice).
   hl.bind("q", hl.dsp.exec_cmd("music-similar --queue -k 5"))

@@ -193,7 +193,7 @@ flowchart LR
 <details>
 <summary><h3>🎵 Media Stack</h3></summary>
 
-- 🎵 **MPD** - Music Player Daemon + clients (euphonica, mpc)
+- 🎵 **MPD** - Music Player Daemon + client (mpc)
 - ⬇️ **Transmission** - Torrent client + rustmission TUI
 - 🎨 **AI Upscaling** - Real-time video enhancement (optional)
 - 🔊 **PipeWire** - Modern audio server

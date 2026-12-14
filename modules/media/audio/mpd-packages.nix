@@ -1,8 +1,8 @@
 ##
 # Module: media/audio/mpd-packages
 # Purpose: Open the MPD control port when the MPD feature is enabled. The
-# clients themselves (mpc, euphonica, playerctl) are installed by the user
-# media layer (modules/user/nix-maid/sys/media.nix); nothing here belongs in
+# clients themselves (mpc, playerctl) are installed by the user media layer
+# (modules/user/nix-maid/sys/media.nix); nothing here belongs in
 # the system closure.
 {
   lib,

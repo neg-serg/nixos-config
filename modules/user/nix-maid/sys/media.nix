@@ -110,7 +110,6 @@ lib.mkMerge [
       ++ [
         # Audio
         mpcWithPassword # MPD CLI wrapper that reads /run/secrets/mpd-password
-        pkgs.euphonica # GTK4/libadwaita MPD client (GUI MPD frontend)
         pkgs.playerctl # Command-line controller for MPC-capable players
 
         # Images
