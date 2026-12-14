@@ -115,12 +115,11 @@
   features.dev.java.enable = false; # no Java work here — keeps the ~630M Maven/JDK stack out of the closure
   features.dev.craftAnything.enable = true; # reverse-engineering workbench (GUI + CLI + MCP), built on first use
   services.speechd.enable = false; # no screen reader — drops speech-dispatcher + MBROLA voices (~650M)
-  # On for the Windows guest that runs the official Genelec GLM GUI: genlc owns
-  # the adapter and covers volume/mute, but the GLM UI/calibration path still
-  # needs Windows, the adapter passed through and genlc stopped. The `winapps`
-  # domain and its 31 GiB image predate the flag — the switch only pulls
-  # qemu_kvm and the libvirtd stack, nothing is redefined.
-  features.virt.libvirtd.enable = true;
+  # Off again: trying the Windows GLM guest took the adapter from genlc and the
+  # host lost volume/mute, while the host daemon already covers both. The
+  # `winapps`/`RDPWindows` domains and images under /var/lib/libvirt stay; to
+  # retry the GLM UI, flip this on and stop genlc before attaching the adapter.
+  features.virt.libvirtd.enable = false;
   # Auto-rollout: the watcher in modules/user/nix-maid/sys/user-services/
   # rollout-watch.nix deploys new commits every two minutes through
   # nixos-agent-rollout and reports to desktop + Telegram (and to ntfy when
