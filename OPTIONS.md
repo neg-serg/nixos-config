@@ -50,7 +50,8 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   temporarily cause a fixed-output hash mismatch. The module currently pins the AWS-signed
   1.0.828 archives locally until the wrapper updates its stale 1.0.583 source pin.
 - **Vivaldi** (`features.web.vivaldi.enable`): installed with Wayland flags
-  (`--ozone-platform-hint=wayland`); extensions force-installed via Chromium managed policies
+  (`--ozone-platform-hint=wayland`) and loopback CDP on `127.0.0.1:9222` for the rutracker
+  workflow (no `--remote-allow-origins=*`); extensions force-installed via Chromium managed policies
   (SurfingKeys); Chromium policies applied: disabled password manager, blocked notifications, no
   metrics, standard safe browsing, disabled search suggestions, no sync, home button shown.
 - **Default browser** (`features.web.default`): the selected record is exposed at
@@ -81,16 +82,19 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   service, because the household clients resolve `trantor.local` over mDNS and a path-prefix layout
   breaks apps that emit absolute URLs. Every site carries `basic_auth`: the bcrypt hash is
   `files/net/caddy-basic-auth` (world-readable on purpose, derived from a random 24-character
-  password), the password itself is `secrets/caddy-basic-auth.sops.yaml` (`sops -d`). The CA
-  certificate is published at `/etc/caddy/root.crt` for a one-time client import.
+  password), the password itself is `secrets/caddy-basic-auth.sops.yaml` (`sops -d`). The admin
+  API (`:2019`) and auto HTTP->HTTPS redirect (`:80`) are disabled; config changes restart the unit.
+  The CA certificate is published at `/etc/caddy/root.crt` for a one-time client import.
 - **Passwordless switch is off** (`features.security.agentSwitch.enable` and
   `features.system.rolloutWatch.enable`, both false on trantor): they move together — the watcher's
   only consumer is the root unit the switch installs. With them off nothing deploys a commit and
   `just switch-sudo` is the only activation path; `sudo` prompts, because
   `security.pam.sshAgentAuth` is off too.
-- **LAN audio** (`features.media.audio.lanAccess.enable`): MPD on all interfaces plus the PipeWire RTP
-  multicast sink. There is no Pulse-compatible TCP server any more: the protocol carries no
-  authentication, so any host on the LAN could capture the microphone, not just play audio.
+- **LAN audio** (`features.media.audio.lanAccess.enable`): MPD on all interfaces (requires the
+  SOPS `mpd-password` secret) plus the PipeWire RTP multicast sink. AirPlay (`shairport-sync`)
+  uses the SOPS `shairport-password` secret. There is no Pulse-compatible TCP server any more:
+  the protocol carries no authentication, so any host on the LAN could capture the microphone,
+  not just play audio.
 - **Pleamar shell** (`features.gui.pleamar.enable`, default off): per-scene systemd user units
   (`pleamar-<scene>.service`) run `pkgs.pleamar` on `~/.config/pleamar/shells/<scene>/<scene>.plm`
   with memory/CPU caps, a `pleamar-health` hang watchdog, and nix-maid links of
