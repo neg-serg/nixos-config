@@ -136,7 +136,11 @@
   waylandar = pkgs.waylandar;
   renoise = pkgs.renoise;
   sioyek = pkgs.sioyek;
-  vivaldi = pkgs.vivaldi-fixed;
+  # Keep the loopback CDP port for the rutracker workflow, but strip the
+  # neg-pkgs wildcard origin so a web page cannot attach to the browser.
+  vivaldi = pkgs.vivaldi-fixed.overrideAttrs (old: {
+    installPhase = builtins.replaceStrings [ " --remote-allow-origins=*" ] [ "" ] old.installPhase;
+  });
   linux-firmware-minimal = pkgs.linux-firmware-minimal;
   difftastic = pkgs.difftastic;
   npins = pkgs.npins;

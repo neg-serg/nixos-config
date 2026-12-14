@@ -222,6 +222,14 @@
     description = "Sergey Miroshnichenko"; # GECOS/real name: who/finger/lock screens
   };
 
+  # Operational keys that used to live only in the mutable
+  # ~/.ssh/authorized_keys; declarative now that homedir keys are disabled.
+  users.main.opensshAuthorizedKeys = [
+    "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAHRFaO8yklE9dLV3A1LelQv1NDRaI55NTjeE9fT8isESfa6gi4hjWBCNAgFE/H946S7dqUci97FpvPC0hm2+uHAiAACijKOqdlK22HW7AqGB1FtVgsqI8BMPFrj7YxM7yWxhpOksl1pbm3iLGiqljwyxiJa+P6MrK6RH/ykE8+/KcXS9w== serg.zorg@gmail.com"
+    ''from="127.0.0.1,::1" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHwzjLatmwBkehj2JDwsqIKI1pXOegGa3Rpa0GQn11AM dsh-web-agent@odin''
+    ''restrict,port-forwarding,permitopen="127.0.0.1:9292",from="192.168.0.144" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKiUGTVMSRM7InFxYNq4z6lsKgbKFPIk2d3Zi4cMzqwe debian-I->trantor llama-swap tunnel''
+  ];
+
   # Authorize the existing local key for sudo only, without also granting it
   # SSH login access. The /etc file points into the root-owned Nix store.
   security.pam.sshAgentAuth.authorizedKeysFiles = [ "/etc/ssh/sudo_authorized_keys.d/%u" ];
@@ -251,14 +259,18 @@
   # `just switch-sudo` (which prompts on purpose).
   features.security.agentSwitch.enable = false;
   # AppArmor confinement for the network-facing daemons: system ones (sshd,
-  # unbound, AdGuard Home, ntfy, avahi) and session ones parsing network data as
-  # neg (sing-box, transmission, aria2). sshd and unbound are "enforce"; the rest
-  # ship in "complain" and get flipped after `just apparmor-denials <daemon>`.
-  # sshd's enforce mode needs NoNewPrivileges off: its sessions must leave the
-  # profile (ux), and the kernel refuses confined->unconfined under no_new_privs.
+  # unbound, AdGuard Home, avahi) and session ones parsing network data as
+  # neg (sing-box, transmission, aria2). All are enforced; sshd's enforce mode
+  # needs NoNewPrivileges off: its sessions must leave the profile (ux), and
+  # the kernel refuses confined->unconfined under no_new_privs.
   features.security.apparmor.enable = true;
   features.security.apparmor.sshd = "enforce";
   features.security.apparmor.unbound = "enforce";
+  features.security.apparmor.adguardhome = "enforce";
+  features.security.apparmor.avahi = "enforce";
+  features.security.apparmor.singbox = "enforce";
+  features.security.apparmor.transmission = "enforce";
+  features.security.apparmor.aria2 = "enforce";
 
   # nixpkgs 26.05: service users need explicit isSystemUser + group.
   # Defined at host level because server modules gate behind mkIf cfg.enable,

@@ -62,8 +62,8 @@ lib.mkMerge [
         title = "trantor BBS";
       };
       # Local sshd, key-only auth (hardened profile). The dsh web agent has a
-      # dedicated key in ~/.ssh/agent/dsh-agent-key (authorized_keys entry
-      # restricted to localhost) so its SSH tools/terminal can reach the host.
+      # dedicated key in ~/.ssh/agent/dsh-agent-key; its authorized_keys entry
+      # (localhost-only) lives in hosts/trantor/default.nix, not the home file.
       # Allow TCP forwarding so the agent's ssh_tunnel can reach local
       # services (databases, UIs); destinations are restricted to loopback
       # only via PermitOpen below, so the hardened profile stays intact.
@@ -86,12 +86,9 @@ lib.mkMerge [
     };
 
     # AdGuardHome's rendered config cannot carry a user: a password hash must
-    # not live in the Nix store, and the AdGuardHome module force-copies the
-    # rendered YAML over the state one at every start. The hash comes from SOPS
-    # and is appended to that copy before the daemon reads it. A broken patch
-    # would take the whole DNS chain down, so the result is validated with
-    # AdGuardHome's own --check-config and the unpatched file is kept when
-    # validation fails (the UI then stays open, which beats losing DNS).
+    # not live in the Nix store, and the module force-copies the rendered YAML
+    # over the state one at every start. The SOPS hash is injected and checked
+    # with --check-config; refuse to start without a validated admin user.
     sops.secrets."adguard_admin_password_hash" = {
       sopsFile = r.path "secrets/adguard-admin.sops.yaml";
       owner = "adguardhome";
@@ -109,11 +106,13 @@ lib.mkMerge [
           ${pkgs.coreutils}/bin/mv "$tmp" "$cfg"
           ${pkgs.coreutils}/bin/chmod 600 "$cfg"
         else
-          echo "adguardhome: patched config failed check-config; keeping the rendered one" >&2
+          echo "adguardhome: patched config failed check-config; refusing to start without admin auth" >&2
           ${pkgs.coreutils}/bin/rm -f "$tmp"
+          exit 1
         fi
       else
-        echo "adguardhome: $hash_file missing or empty; admin UI stays unauthenticated" >&2
+        echo "adguardhome: $hash_file missing or empty; refusing to start without admin auth" >&2
+        exit 1
       fi
     '';
 

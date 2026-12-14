@@ -17,7 +17,8 @@ let
   # Aria2 Settings
   aria2Settings = {
     dir = "${home}/dw/aria";
-    enable-rpc = "true";
+    # The unauthenticated loopback RPC has no local client here.
+    enable-rpc = "false";
     # Store session in XDG data
     save-session = "${home}/.local/share/aria2/session";
     input-file = "${home}/.local/share/aria2/session";

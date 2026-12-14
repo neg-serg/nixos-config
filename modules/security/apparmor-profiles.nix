@@ -285,6 +285,9 @@ in
       # complain mode, so a polling RPC client turned this into an ALLOWED
       # line every ~10 s.
       /proc/*/mounts r,
+      # curl can dlopen an nghttp3 generation that lags the closure copy
+      # (1.15 was seen while the closure carries 1.19); allow the read-only lib.
+      /nix/store/*-nghttp3-*/lib/libnghttp3.so* mr,
       # -g ~/.config/transmission-daemon: settings.json (rewritten by the
       # daemon), torrents/, resume/, stats.json. `lk` covers the flock on
       # settings.json and the resume files.

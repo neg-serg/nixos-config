@@ -92,6 +92,13 @@ in
     services.caddy = {
       enable = true;
       package = pkgs.caddy; # HTTPS server with automatic local-CA certificates
+      # No admin API (:2019) is needed; config changes restart the unit.
+      enableReload = false;
+      # Also drop Caddy's auto HTTP->HTTPS redirect listener on :80.
+      globalConfig = ''
+        admin off
+        auto_https disable_redirects
+      '';
       virtualHosts = lib.mapAttrs' mkVirtualHost cfg.vhosts;
     };
 

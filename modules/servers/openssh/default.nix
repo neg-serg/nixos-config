@@ -49,6 +49,9 @@ in
     users.groups.sshd = lib.mkForce { };
     services.openssh = {
       enable = true;
+      # Only the declarative /etc/ssh/authorized_keys.d/%u is trusted; a
+      # compromised session cannot add keys to ~/.ssh/authorized_keys.
+      authorizedKeysInHomedir = false;
       # Exclude RSA host keys. Ed25519 preserves compatibility; the
       # ML-DSA/Ed25519 hybrid is available to clients that support it.
       hostKeys = lib.mkForce [
@@ -85,6 +88,8 @@ in
         PidFile = "/run/sshd/sshd.pid";
 
         # Hardening (ported from legacy Salt config: sshd-hardening.conf)
+        AllowAgentForwarding = false;
+        AllowStreamLocalForwarding = false;
         X11Forwarding = false;
         MaxAuthTries = 3;
         ClientAliveInterval = 300;

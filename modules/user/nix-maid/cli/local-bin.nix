@@ -192,7 +192,24 @@
         # Rust port of the former shell helper (rust-pkgs/shtoy).
         ".local/bin/shtoy".source = lib.getExe' pkgs.neg.shtoy "shtoy";
         # Rust port of the former shell helper (github:neg-serg/sing-box-proxy).
-        ".local/bin/proxy".source = lib.getExe' pkgs.neg.sing-box-proxy "proxy";
+        # `proxy gen` writes the VM inbounds as unauthenticated 0.0.0.0:10811/10812;
+        # rebind them to loopback so only the authenticated 10810 stays on the LAN.
+        ".local/bin/proxy".source = pkgs.writeShellScript "proxy" ''
+          set -e
+          umask 077
+          ${lib.getExe' pkgs.neg.sing-box-proxy "proxy"} "$@"
+          case "''${1:-}" in
+            gen | refresh)
+              cfg="''${XDG_CONFIG_HOME:-$HOME/.config}/sing-box-trojan/config.json"
+              [ -f "$cfg" ] || exit 0
+              tmp="$cfg.tmp.$$"
+              ${lib.getExe pkgs.jq} '
+                (.inbounds[] | select(.tag == "in-lan-vm" or .tag == "in-lan-vm-http") | .listen) = "127.0.0.1"
+              ' "$cfg" > "$tmp"
+              mv "$tmp" "$cfg"
+              ;;
+          esac
+        '';
         # Rust port of the former shell helper (rust-pkgs/swayimg-actions).
         # The .sh name is kept: files/gui/swayimg/init.lua execs that path.
         ".local/bin/swayimg-actions.sh".source = lib.getExe' pkgs.neg.swayimg-actions "swayimg-actions";
