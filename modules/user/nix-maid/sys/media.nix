@@ -14,6 +14,20 @@ let
   # sacad downloads album art on demand only, so it is built on first use.
   onDemand = config.lib.neg.onDemand pkgs;
 
+  # libmpdclient accepts password@host in MPD_HOST; read the secret at launch
+  # so it never enters argv or the Nix store.
+  hasMpdPassword =
+    config.lib.neg.pathExists "secrets/home/mpd-password.sops.yaml"
+    && config.sops.secrets ? "mpd-password";
+  mpdPasswordPath =
+    if hasMpdPassword then config.sops.secrets."mpd-password".path else "/nonexistent";
+  mpcWithPassword = pkgs.writeShellScriptBin "mpc" ''
+    if [ -r ${lib.escapeShellArg mpdPasswordPath} ]; then
+      export MPD_HOST="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})@127.0.0.1"
+    fi
+    exec ${lib.getExe pkgs.mpc} "$@"
+  '';
+
   # --- Beets distrobox wrapper ---
   beetWrapper = pkgs.writeShellScriptBin "beet" ''
     set -euo pipefail
@@ -95,7 +109,7 @@ lib.mkMerge [
       ]
       ++ [
         # Audio
-        pkgs.mpc # A minimalist command line interface to MPD
+        mpcWithPassword # MPD CLI wrapper that reads /run/secrets/mpd-password
         pkgs.euphonica # GTK4/libadwaita MPD client (GUI MPD frontend)
         pkgs.playerctl # Command-line controller for MPC-capable players
 
@@ -123,7 +137,7 @@ lib.mkMerge [
         "restartOnFailure"
       ];
       serviceConfig = {
-        ExecStart = lib.getExe pkgs.mpd-mpris; # Start MPD MPRIS2 bridge
+        ExecStart = "${lib.getExe pkgs.mpd-mpris}${lib.optionalString hasMpdPassword " -pwd-file ${config.sops.secrets."mpd-password".path}"}"; # Start MPD MPRIS2 bridge
       };
     };
 
@@ -181,6 +195,9 @@ lib.mkMerge [
 
             [mpd]
             address = "127.0.0.1:6600"
+            ${lib.optionalString hasMpdPassword ''password_file = "${
+              config.sops.secrets."mpd-password".path
+            }"''}
           '';
         })
       ]

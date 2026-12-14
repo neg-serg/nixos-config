@@ -4,8 +4,9 @@
 #
 
 # `features.media.audio.lanAccess.enable` makes `bind_to_address` `any`, so MPD
-# (port 6600) is reachable from LAN clients — unauthenticated: anyone on the LAN
-# can control playback. Firewall port 6600 was already open.
+# (port 6600) is reachable from LAN clients; it requires the SOPS
+# `mpd-password` secret (services.mpd.credentials). Without that secret MPD
+# stays on loopback. Firewall port 6600 was already open.
 
 # PipeWire has no network receiver: the Pulse-compatible TCP server (:4713)
 # carried no authentication, so any host on the LAN could capture the microphone
@@ -57,9 +58,9 @@
         enable = mkBool "enable upstream CamillaEQ (browser EQ for CamillaDSP) on loopback" true;
         port = mkOpt lib.types.port 8788 "Loopback port the CamillaEQ server listens on.";
       };
-      # LAN audio access: MPD binds to all interfaces and PipeWire exposes an
-      # RTP multicast sink. No Pulse TCP server: it was unauthenticated, so any
-      # host on the LAN could capture the microphone, not just play audio.
+      # LAN audio access: MPD binds to all interfaces with the SOPS password
+      # and PipeWire exposes an RTP multicast sink. No Pulse TCP server: it was
+      # unauthenticated, so any host on the LAN could capture the microphone.
       lanAccess = {
         enable = mkBool "LAN audio access (MPD on all interfaces, PipeWire RTP multicast sink)" false;
         rtp = {

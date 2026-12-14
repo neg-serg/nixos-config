@@ -8,6 +8,11 @@ let
   cfg = config.features.gui;
   # Module-shaped systemd user units (lib/systemd-user.nix)
   systemdUser = config.lib.neg.systemdUser;
+  hasMpdPassword =
+    config.lib.neg.pathExists "secrets/home/mpd-password.sops.yaml"
+    && config.sops.secrets ? "mpd-password";
+  mpdPasswordPath =
+    if hasMpdPassword then config.sops.secrets."mpd-password".path else "/nonexistent";
 in
 lib.mkIf (cfg.enable or false) {
   systemd.user.services = {
@@ -41,9 +46,16 @@ lib.mkIf (cfg.enable or false) {
             ];
             wants = [ "sing-box-proxy.service" ];
             serviceConfig = {
-              ExecStart = "${lib.getExe pkgs.mpdas} -c ${config.sops.secrets.mpdas_negrc.path}";
+              ExecStart = pkgs.writeShellScript "mpdas-start" ''
+                set -eu
+                if [ -r ${lib.escapeShellArg mpdPasswordPath} ]; then
+                  export MPD_HOST="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})@127.0.0.1"
+                else
+                  export MPD_HOST=127.0.0.1
+                fi
+                exec ${lib.getExe pkgs.mpdas} -c ${config.sops.secrets.mpdas_negrc.path}
+              '';
               Environment = [
-                "MPD_HOST=127.0.0.1"
                 "MPD_PORT=6600"
                 # Last.fm API is geo-blocked from RU IPs — route HTTPS via sing-box.
                 "HTTPS_PROXY=socks5h://127.0.0.1:10808"

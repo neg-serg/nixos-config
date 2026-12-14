@@ -24,6 +24,9 @@
 let
   # Module-shaped systemd user units (lib/systemd-user.nix)
   systemdUser = config.lib.neg.systemdUser;
+  hasPassword = config.lib.neg.pathExists "secrets/home/shairport-password.sops.yaml";
+  passwordPath =
+    if hasPassword then config.sops.secrets."shairport-password".path else "/nonexistent";
 
   # libconfig file (same syntax the nixpkgs module generates); the name is what
   # iPhone/Mac/iTunes show in the AirPlay picker.
@@ -39,6 +42,7 @@ let
     general = {
       name = "Trantor AirPlay";
       output_backend = "pipewire";
+      ${lib.optionalString hasPassword ''password = "@SHAIRPORT_PASSWORD@";''}
     };
     pipewire = {
       sink_target = "game-stereo";
@@ -47,8 +51,27 @@ let
       log_verbosity = 1;
     };
   '';
+  # Render the config under XDG_RUNTIME_DIR at launch and substitute the SOPS
+  # password, so the plaintext never reaches the store.
+  startScript = pkgs.writeShellScript "shairport-sync-start" ''
+    set -euo pipefail
+    cfg="''${XDG_RUNTIME_DIR:-/run/user/1000}/shairport-sync.conf"
+    ${pkgs.coreutils}/bin/install -m 600 ${configFile} "$cfg"
+    ${lib.optionalString hasPassword ''
+      ${pkgs.replace-secret}/bin/replace-secret '@SHAIRPORT_PASSWORD@' ${lib.escapeShellArg passwordPath} "$cfg"
+    ''}
+    exec ${lib.getExe pkgs.shairport-sync} -c "$cfg"
+  '';
 in
 {
+  sops.secrets."shairport-password" = lib.mkIf hasPassword {
+    sopsFile = config.lib.neg.path "secrets/home/shairport-password.sops.yaml";
+    format = "yaml";
+    key = "password";
+    owner = config.lib.neg.mainUser;
+    mode = "0400";
+  };
+
   systemd.user.services.shairport-sync = systemdUser.mkUserService {
     presets = [
       "defaultWanted"
@@ -63,7 +86,7 @@ in
       "wireplumber.service"
     ];
     serviceConfig = {
-      ExecStart = "${lib.getExe pkgs.shairport-sync} -c ${configFile}";
+      ExecStart = "${startScript}";
       RestartSec = "3s";
     };
   };

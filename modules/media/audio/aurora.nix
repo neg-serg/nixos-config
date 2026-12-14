@@ -36,6 +36,13 @@ let
   # pins the directory its own generation names — the next launch picks up a rebuilt plugin
   # package with no re-login and no compositor restart.
   pluginDir = "${pkgs.neg.aurora-plugins}/lib/aurora/plugins";
+  # MPD requires the SOPS password on every connection; the launcher hands it
+  # to aurora via MPD_PASSWORD so it never enters argv or the store.
+  hasMpdPassword =
+    config.lib.neg.pathExists "secrets/home/mpd-password.sops.yaml"
+    && config.sops.secrets ? "mpd-password";
+  mpdPasswordPath =
+    if hasMpdPassword then config.sops.secrets."mpd-password".path else "/nonexistent";
   # The live instrument's producer. The `spectroscope` plugin draws whatever
   # `$XDG_RUNTIME_DIR/aurora-scope` carries — a text pipe of decimal samples — and nothing else on
   # this machine writes it, which is why the plugin used to stand there dead. `pw-record` captures
@@ -58,6 +65,9 @@ let
     set -eu
     # See `pluginDir`: the session's copy of this variable is older than the last switch.
     export AURORA_PLUGIN_DIR=${lib.escapeShellArg pluginDir}
+    if [ -r ${lib.escapeShellArg mpdPasswordPath} ]; then
+      export MPD_PASSWORD="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})"
+    fi
     hyprctl=${pkgs.hyprland}/bin/hyprctl
     jq=${pkgs.jq}/bin/jq
     up() { $hyprctl clients -j 2>/dev/null | $jq -e --arg c ${lib.escapeShellArg playerClass} 'any(.[]; .class == $c)' > /dev/null; }
