@@ -48,12 +48,24 @@ lib.mkIf (cfg.enable or false) {
             serviceConfig = {
               ExecStart = pkgs.writeShellScript "mpdas-start" ''
                 set -eu
+                src=${config.sops.secrets.mpdas_negrc.path}
+                cfg="''${XDG_RUNTIME_DIR:-/run/user/1000}/mpdas-neg.rc"
+                ${pkgs.coreutils}/bin/install -m 600 "$src" "$cfg"
                 if [ -r ${lib.escapeShellArg mpdPasswordPath} ]; then
-                  export MPD_HOST="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})@127.0.0.1"
-                else
-                  export MPD_HOST=127.0.0.1
+                  MPD_PASSWORD="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})" \
+                    ${pkgs.gawk}/bin/awk '
+                      BEGIN { done = 0 }
+                      /^[[:space:]]*mpdpassword[[:space:]]*[:=]/ {
+                        if (!done) { print "mpdpassword = " ENVIRON["MPD_PASSWORD"]; done = 1 }
+                        next
+                      }
+                      { print }
+                      END { if (!done) print "mpdpassword = " ENVIRON["MPD_PASSWORD"] }
+                    ' "$cfg" > "$cfg.tmp"
+                  ${pkgs.coreutils}/bin/mv "$cfg.tmp" "$cfg"
+                  ${pkgs.coreutils}/bin/chmod 600 "$cfg"
                 fi
-                exec ${lib.getExe pkgs.mpdas} -c ${config.sops.secrets.mpdas_negrc.path}
+                exec ${lib.getExe pkgs.mpdas} -c "$cfg"
               '';
               Environment = [
                 "MPD_PORT=6600"
