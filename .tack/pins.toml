@@ -72,9 +72,10 @@ dir = "bootvine"
 url = "github:vic/import-tree"
 
 [inputs.neovim-nightly]
-# Held back at 937ca6d9: 45f0074e added libghostty-vt 1.x to Neovim while the
+# Pinned at 937ca6d9: 45f0074e added libghostty-vt 1.x to Neovim while the
 # pinned nixpkgs still ships 0.1.0, so the build fails on the renamed API.
-url = "github:nix-community/neovim-nightly-overlay"
+# Remove the rev query when nixpkgs ships libghostty-vt 1.x.
+url = "github:nix-community/neovim-nightly-overlay?rev=937ca6d9b6ab66f3cf4cbe6fb01cb4ee14dcbfa5"
 
 [inputs.neovim-nightly.follows]
 flake-parts = "flake-parts"
