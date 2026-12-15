@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Tier A: the evaluation input set. `collect_inputs` discovers every file a
-# `.nix` file names literally, `key_material_a` hashes exactly that set, and
-# `in_paths` / `in_dirs` / `NORM` are this file's state. The boundary is the
-# tier-A key: tier B keys the whole tree (tree.sh), so nothing here may leak
-# into it, and the discovery rules must stay next to the hash that depends on
-# them.
-
-# Call sites whose string arguments can pull a file or a directory into evaluation.
-INPUT_CALL_RE='readFile|fileContents|fromJSON|fromTOML|readDir|pathExists|neg\.path|neg\.rooted|readFileType'
+# Tier A: the evaluation input set. `collect_inputs` discovers every existing
+# repo path named by a Nix path literal or a double-quoted string anywhere in a
+# `.nix` file, `key_material_a` hashes exactly that set, and `in_paths` /
+# `in_dirs` / `NORM` are this file's state. Scanning the whole corpus rather
+# than only `readFile`-like call lines catches multiline calls, path literals
+# and helper indirection; over-approximation costs a cache miss, a missed input
+# serves a stale answer. The boundary is the tier-A key: tier B keys the whole
+# tree (tree.sh), so nothing here may leak into it, and the discovery rules
+# must stay next to the hash that depends on them.
 
 # ── tier A: the evaluation input set ────────────────────────────────────────
 in_paths=()
@@ -20,9 +20,12 @@ in_dirs=()
 NORM=""
 normpath() {
   local -a out=()
-  local IFS=/ part n
+  local IFS=/ part n joined="$1/$2"
   NORM=""
-  for part in $1/$2; do
+  # Split a variable, not `$1/$2`: literal characters in the word (the `/`
+  # between the expansions) are not IFS delimiters, so the old form kept the
+  # leading ./ or ../ prefix and never normalized anything.
+  for part in $joined; do
     case "$part" in
       '' | '.') continue ;;
       '..')
@@ -63,28 +66,48 @@ add_input() {
 # Fill in_paths/in_dirs from the `.nix` corpus. Non-zero when the set cannot be
 # trusted, and the caller then refuses to cache instead of guessing.
 collect_inputs() {
-  local file tok base
+  local file kind tok base
 
   declare -gA input_seen=()
 
-  # Every double-quoted literal on a call line, as `file<TAB>literal`: one
-  # `git grep` and one awk pass, so the per-literal work below stays fork-free.
-  while IFS=$'\t' read -r file tok; do
+  # Every double-quoted literal and Nix path literal in the `.nix` corpus, as
+  # `file<TAB>kind<TAB>literal`: one `git grep --untracked` and one awk pass.
+  # The search includes comments and embedded shell strings, deliberately: a
+  # false candidate that happens to name an existing file only costs a miss.
+  while IFS=$'\t' read -r file kind tok; do
     case "$tok" in
       '' | *'$'* | *' '*) continue ;; # computed or prose, not a literal path
+    esac
+    case "$tok" in
+      /* | :*) continue ;; # absolute, store or URL-like: not a repo-relative input
+    esac
+    case "$tok" in
+      . | ..) continue ;;
     esac
     case "$tok" in
       */* | *.*) : ;;
       *) continue ;;
     esac
-    add_input "$tok"
+
     base="${file%/*}"
-    if [ "$base" != "$file" ]; then
-      normpath "$base" "$tok"
+    if [ "$base" = "$file" ]; then base=""; fi
+
+    if [ "$kind" = q ]; then
+      # Quoted paths are usually repo-root relative (`neg.path "files/x"`),
+      # but some call sites name a file next to the module; try both.
+      normpath "." "$tok"
+      add_input "$NORM"
+      if [ -n "$base" ]; then
+        normpath "$base" "$tok"
+        add_input "$NORM"
+      fi
+    else
+      # A Nix path literal resolves against the directory of its file.
+      normpath "${base:-.}" "$tok"
       add_input "$NORM"
     fi
   done < <(
-    git -C "$REPO_ROOT" grep -n -E "$INPUT_CALL_RE" -- '*.nix' \
+    git -C "$REPO_ROOT" grep -n --untracked -E '["]|\.\.?/' -- '*.nix' \
       | awk '
           {
             line = $0
@@ -93,10 +116,21 @@ collect_inputs() {
               file = substr(line, 1, index(line, ":") - 1)
               line = substr(line, RLENGTH + 1)
             }
-            while (match(line, /"[^"]*"/)) {
-              lit = substr(line, RSTART + 1, RLENGTH - 2)
-              if (length(lit) >= 2 && length(lit) <= 200) printf "%s\t%s\n", file, lit
-              line = substr(line, RSTART + RLENGTH)
+            rest = line
+            while (match(rest, /"[^"]*"/)) {
+              lit = substr(rest, RSTART + 1, RLENGTH - 2)
+              if (length(lit) >= 2 && length(lit) <= 200 && lit !~ /[[:space:]]/ && lit !~ /:/ && lit !~ /\$/) {
+                printf "%s\tq\t%s\n", file, lit
+              }
+              rest = substr(rest, RSTART + RLENGTH)
+            }
+            rest = line
+            while (match(rest, /\.\.?\/[A-Za-z0-9_.+@\/-]+/)) {
+              lit = substr(rest, RSTART, RLENGTH)
+              if (length(lit) <= 200 && lit !~ /\$/) {
+                printf "%s\tp\t%s\n", file, lit
+              }
+              rest = substr(rest, RSTART + RLENGTH)
             }
           }'
   ) || return 1

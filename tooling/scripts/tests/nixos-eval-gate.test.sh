@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Hermetic regression for the tier-B canonical cache: all representations of
-# one standard answer set share one live evaluation and one proof record.
+# Hermetic regression for the eval-gate cache: tier-B representations share one
+# live evaluation and one proof record, tier-A keys invalidate on path-literal
+# inputs, and stale tier-B store paths force re-evaluation.
 set -uo pipefail
 
 TESTS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -35,6 +36,13 @@ if [ "${1:-}" = eval ] && [ "${2:-}" = --expr ]; then
   echo false
   exit 0
 fi
+if [ "${1:-}" = path-info ]; then
+  if [ -n "${FAKE_MISSING_STORE:-}" ] && [ -f "$FAKE_MISSING_STORE" ] \
+    && grep -Fxq -- "${2:-}" "$FAKE_MISSING_STORE"; then
+    exit 1
+  fi
+  exit 0
+fi
 count=$(cat "$FAKE_EVAL_COUNT" 2> /dev/null || echo 0)
 printf '%s\n' "$((count + 1))" > "$FAKE_EVAL_COUNT"
 case " $* " in
@@ -51,6 +59,7 @@ git -C "$REPO" commit -qm init
 
 export FAKE_EVAL_COUNT="$COUNT"
 export FAKE_ANSWER="$TEST_TMP/answer.json"
+export FAKE_MISSING_STORE="$TEST_TMP/missing-store"
 export EVAL_GATE_CACHE_DIR="$CACHE"
 export EVAL_GATE_PARALLEL=off
 export NIX="$TEST_TMP/nix"
@@ -158,5 +167,54 @@ check [ "$GATE_OUTPUT" = "$label_a" ]
 assert "$rc" 'a changed tack lock still answers the label'
 check [ "$(cat "$COUNT")" -eq 10 ]
 assert "$rc" 'a changed tack lock invalidates the tier-A entry'
+
+echo '6. tier-A key discovers path-literal inputs beyond call lines'
+mkdir -p "$REPO/modules"
+printf 'data-a\n' > "$REPO/modules/input-data.txt"
+cat > "$REPO/modules/probe.nix" << 'EOF'
+{
+  # path literal on the continuation line simulates a multiline readFile
+  text = builtins.readFile (
+    ./input-data.txt
+  );
+}
+EOF
+git -C "$REPO" add modules
+git -C "$REPO" commit -qm inputs
+run_gate --label
+label_b=$GATE_OUTPUT
+assert "$rc" 'a tree with a path-literal input evaluates'
+check [ "$(cat "$COUNT")" -eq 11 ]
+assert "$rc" 'the first path-literal state performs one live eval'
+printf 'data-b\n' > "$REPO/modules/input-data.txt"
+run_gate --label
+check [ "$GATE_OUTPUT" = "$label_b" ]
+assert "$rc" 'a changed path-literal input still answers the label'
+check [ "$(cat "$COUNT")" -eq 12 ]
+assert "$rc" 'a changed path-literal input invalidates the tier-A entry'
+
+echo '7. tier-B cache hits validate cached store paths'
+run_gate --drv --json
+check [ "$GATE_OUTPUT" = "$ANSWER" ]
+assert "$rc" 'the first tier-B state evaluates'
+check [ "$(cat "$COUNT")" -eq 13 ]
+assert "$rc" 'tier-B baseline performs one live eval'
+run_gate --drv --json
+check [ "$GATE_OUTPUT" = "$ANSWER" ]
+assert "$rc" 'a live drv allows a cache hit'
+check [ "$(cat "$COUNT")" -eq 13 ]
+assert "$rc" 'a valid tier-B hit performs no live eval'
+printf '/nix/store/test.drv\n' > "$FAKE_MISSING_STORE"
+run_gate --drv --json
+check [ "$GATE_OUTPUT" = "$ANSWER" ]
+assert "$rc" 'a GC-removed drv still returns the evaluated answer'
+check [ "$(cat "$COUNT")" -eq 14 ]
+assert "$rc" 'a GC-removed drv invalidates the tier-B entry'
+: > "$FAKE_MISSING_STORE"
+run_gate --drv --json
+check [ "$GATE_OUTPUT" = "$ANSWER" ]
+assert "$rc" 'restored drv path answers again'
+check [ "$(cat "$COUNT")" -eq 14 ]
+assert "$rc" 'a fresh tier-B entry is reused'
 
 summary 'nixos-eval-gate canonical cache'

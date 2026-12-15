@@ -69,6 +69,38 @@ compute_key() {
   key="${sum%% *}"
 }
 
+# Tier-B answers name store paths produced by evaluation. A `.drv` can be
+# garbage-collected while the tree key still matches; returning it would hand
+# build-toplevel.sh a path that no longer exists. `nix path-info` checks both
+# registration and presence. The toplevel output is not required: evaluation
+# does not realise it, so requiring it would turn every pre-build run into a
+# miss. Non-canonical answers are checked only when the cached value itself is
+# a `.drv` path, so arbitrary custom attrs keep their old semantics.
+store_path_live() {
+  local path="$1"
+  case "$path" in
+    /nix/store/*) : ;;
+    *) return 1 ;;
+  esac
+  "$NIX" path-info "$path" > /dev/null 2>&1
+}
+
+cache_entry_live() {
+  local value="$1" drv
+  if [ "$tier" != b ]; then
+    return 0
+  fi
+  if [ "$canonical" -eq 1 ]; then
+    drv="$(printf '%s\n' "$value" | jq -r '.drvPath // empty' 2> /dev/null)" || return 1
+  else
+    case "$value" in
+      /nix/store/*.drv) drv="$value" ;;
+      *) return 0 ;;
+    esac
+  fi
+  [ -n "$drv" ] && store_path_live "$drv"
+}
+
 # The proof record beside the answer: what the cache believed in. Cheap (one
 # `rev-parse`, one `ls-files -s`), written only on a miss. The file OIDs are
 # git's own content hashes rather than sha256: a sha256sum per file would fork

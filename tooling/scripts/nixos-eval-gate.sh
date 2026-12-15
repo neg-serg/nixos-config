@@ -7,19 +7,22 @@
 # moves on every call. Both answers are pure functions of the tree.
 #
 # Tier A (`just eval-gate`): the label, keyed on the evaluation input set —
-# every `*.nix`, `.tack/`, the non-Nix files a `.nix` names literally, plus
-# git status/diff restricted to exactly that set. Editing a doc, a QML scene or
-# a picture is a hit; editing any input is a miss.
+# every `*.nix`, `.tack/`, every existing repo path named by a Nix path literal
+# or double-quoted string anywhere in a `.nix` file (comments included, an
+# intentional over-approximation), plus git status/diff restricted to exactly
+# that set. Editing a doc, a QML scene or a picture is a hit; editing any input
+# is a miss.
 # Tier B (`--drv`, before a rollout): the toplevel drvPath, keyed on the WHOLE
 # tree. Deliberately conservative: static discovery cannot prove it sees every
-# read, and an under-keyed cache would serve a stale drvPath.
+# read, and an under-keyed cache would serve a stale drvPath. A hit is refused
+# when its cached `.drv` is no longer in the store (GC).
 #
 # Honesty rules, both tiers: a hit is the stored output of a live eval of
 # exactly that state; anything unhashable falls through to a real eval with a
 # note on stderr; ignored files are in neither key (the flake source drops
 # them). Tier A's known blind spot is a non-Nix content read whose path is
-# computed at eval time — nothing in this tree does that (every `readFile`
-# target is literal), and tier B covers it when it matters for a rollout.
+# computed at eval time — nothing in this tree does that, and tier B covers it
+# when it matters for a rollout.
 #
 # The key layout and the cost of each choice are documented where they are
 # built (`eval-gate/tree.sh`, `eval-gate/cache.sh`); the self-test asserts the
@@ -114,14 +117,15 @@ fi
 
 # The key format tag: in the key material (so entries from two formats can never
 # collide) and in the proof record (so a stored answer says which layout its key
-# was built from). Tier A's material is unchanged and stays v3. Tier B v5 stores
-# the standard five-field answer set once, independently of its representation.
+# was built from). Tier A v4 includes path-literal and whole-corpus literal
+# discovery. Tier B v5 stores the standard five-field answer set once,
+# independently of its representation.
 canonical=0
 if [ "$tier" = b ]; then
   KEY_FORMAT=v5
   if [ "$attr" = "$TIER_B_ATTR" ]; then canonical=1; fi
 else
-  KEY_FORMAT=v3
+  KEY_FORMAT=v4
 fi
 
 # What the caller wants: `attr` (the tier's own attribute), one named field of
@@ -224,6 +228,12 @@ if [ -n "$cache_dir" ]; then
             value=""
             ;;
         esac
+      fi
+      if [ -n "$value" ]; then
+        if ! cache_entry_live "$value"; then
+          note "ignoring stale tier-B cache entry $entry (store path is gone)"
+          value=""
+        fi
       fi
       if [ -n "$value" ]; then
         debug "hit $entry"
