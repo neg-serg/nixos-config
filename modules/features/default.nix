@@ -70,6 +70,10 @@ in
           (assertParent gui.enable gui.vicinae.enable
             "features.gui.vicinae.enable requires features.gui.enable = true"
           )
+          (assertParent (config.lib.neg.enabled "security.agentSwitch")
+            (config.lib.neg.enabled "system.rolloutWatch")
+            "features.system.rolloutWatch.enable requires features.security.agentSwitch.enable = true"
+          )
         ];
     }
   ];

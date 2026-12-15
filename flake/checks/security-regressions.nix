@@ -57,5 +57,21 @@ mkScriptCheck "security-regressions" [ pkgs.gnugrep ] ''
   fi
   grep -q '/run/nixos-agent-rollout.lock' "$agent" || fail "root-owned agent lock path is missing"
 
-  echo "check: firewall, notification and queue security regressions OK"
+  # TPM sudo must trust only its dedicated key file and never the ordinary SSH
+  # login keys; the feature must stay off by default.
+  tpm=${../../modules/security/tpm-sudo.nix}
+  feature_security=${../../modules/features/security.nix}
+  grep -q 'tpm_sudo_authorized_keys.d/%u' "$tpm" \
+    || fail "tpm-sudo no longer uses the dedicated authorized-keys path"
+  if grep -q '/etc/ssh/authorized_keys.d/%u' "$tpm"; then
+    fail "tpm-sudo trusts the ordinary SSH login keys"
+  fi
+  grep -q 'authorizedKeysFiles = lib.mkForce' "$tpm" \
+    || fail "tpm-sudo no longer forces its dedicated authorizedKeysFiles list"
+  grep -q 'builtins.any (key: builtins.elem key loginKeys)' "$tpm" \
+    || fail "tpm-sudo no longer rejects ordinary SSH login keys"
+  grep -Eq 'agentSwitch\.enable = mkBool .* false;' "$feature_security" \
+    || fail "agentSwitch must default to false"
+
+  echo "check: firewall, notification, queue and sudo security regressions OK"
 ''

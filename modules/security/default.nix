@@ -87,9 +87,10 @@ in
       # login into a socket every process of this uid can use — so sudo (and
       # `sudo -n`, no TTY needed) authenticated without a password, while
       # nixpkgs keeps SSH_AUTH_SOCK in sudo's environment. The password prompt
-      # is the point; hosts/trantor still installs the authorized-keys file,
-      # which is inert while this flag is false.
-      sshAgentAuth.enable = false;
+      # is the point; hosts/trantor still installs its authorized-keys file,
+      # which is inert while this flag is false. tpm-sudo owns a separate
+      # tpm_sudo_authorized_keys.d path and forces the list when it is enabled.
+      sshAgentAuth.enable = lib.mkDefault false;
       loginLimits = [
         (loginLimit "*" "nofile" "soft" "65536")
         (loginLimit "*" "nofile" "hard" "1048576")

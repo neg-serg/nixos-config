@@ -14,9 +14,12 @@
 #   tpm2_ptool addkey --label=ssh --userpin= --algorithm=ecc256
 #   ssh-keygen -D /run/current-system/sw/lib/libtpm2_pkcs11.so
 
-# Append the printed `ecdsa-sha2-nistp256 …` line to
-# /etc/ssh/authorized_keys.d/neg (root:root, 0644 — a file in the home directory
-# is a hole, nixpkgs#31611), then re-login.
+# Add the printed `ecdsa-sha2-nistp256 …` line to
+# features.security.tpmSudo.authorizedKeys in the host config (one string per
+# key). The module writes it to the dedicated
+# /etc/ssh/tpm_sudo_authorized_keys.d/<main user> and forces
+# pam_ssh_agent_auth to read only that path, so ordinary SSH login keys never
+# authorize sudo. Rebuild, then re-login.
 
 # Verify: `sudo -k && sudo true` asks no password and `ssh-add -l` lists the
 # key; `tpm2-ssh-add.service` loads it after login, so a manual `ssh-add -s` is
@@ -34,8 +37,32 @@
   pkgs,
   ...
 }:
+let
+  cfg = config.features.security.tpmSudo;
+  mainUser = config.lib.neg.mainUser;
+  authorizedKeysFile = "/etc/ssh/tpm_sudo_authorized_keys.d/%u";
+  loginKeys = (config.users.main or { }).opensshAuthorizedKeys or [ ];
+in
 {
   config = lib.mkIf (config.lib.neg.enabled "security.tpmSudo") {
+    assertions = [
+      {
+        assertion = cfg.authorizedKeys != [ ];
+        message = "features.security.tpmSudo.enable requires features.security.tpmSudo.authorizedKeys to list the public key printed by ssh-keygen -D";
+      }
+      {
+        assertion = !(builtins.any (key: builtins.elem key loginKeys) cfg.authorizedKeys);
+        message = "features.security.tpmSudo.authorizedKeys must contain TPM-backed keys only, not ordinary SSH login keys from users.main.opensshAuthorizedKeys";
+      }
+    ];
+
+    # Dedicated root-owned file for TPM keys only. Ordinary login keys stay in
+    # /etc/ssh/authorized_keys.d/* and cannot authorize sudo through this path.
+    environment.etc."ssh/tpm_sudo_authorized_keys.d/${mainUser}" = {
+      text = lib.concatStringsSep "\n" cfg.authorizedKeys + "\n";
+      mode = "0444";
+    };
+
     # TPM2 stack + tpm2-pkcs11 store. The default udev rule hands /dev/tpmrm0 to
     # root:tss; the main user is in `tss` (modules/system/users.nix).
     security.tpm2 = {
@@ -45,13 +72,11 @@
     };
 
     # sudo via the SSH agent. Enabling sshAgentAuth also injects
-    # `Defaults env_keep+=SSH_AUTH_SOCK` into sudoers (nixpkgs).
+    # `Defaults env_keep+=SSH_AUTH_SOCK` into sudoers (nixpkgs). mkForce keeps
+    # the host's sudo_authorized_keys.d list and login keys out of this path.
     security.pam.sshAgentAuth = {
       enable = true;
-      # Root-owned, keyed by the INVOKING user (%u → neg); never a user-writable
-      # path (nixpkgs#31611). The key's public part goes in
-      # /etc/ssh/authorized_keys.d/neg (see the header).
-      authorizedKeysFiles = [ "/etc/ssh/authorized_keys.d/%u" ];
+      authorizedKeysFiles = lib.mkForce [ authorizedKeysFile ];
     };
     security.pam.services.sudo.sshAgentAuth = true;
 

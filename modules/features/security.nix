@@ -1,6 +1,7 @@
 {
   lib,
   mkBool,
+  mkOpt,
   ...
 }:
 let
@@ -25,7 +26,15 @@ in
     # (tpm2-pkcs11, empty PIN) + pam_ssh_agent_auth for `sudo`. Enable only
     # after fTPM is on in UEFI, or boot stalls waiting for tpmrm.
     # See modules/security/tpm-sudo.nix.
-    tpmSudo.enable = mkBool "TPM-backed passwordless sudo (tpm2-pkcs11 + pam_ssh_agent_auth)" false;
+    tpmSudo = {
+      enable = mkBool "TPM-backed passwordless sudo (tpm2-pkcs11 + pam_ssh_agent_auth)" false;
+      authorizedKeys = mkOpt (lib.types.listOf lib.types.str) [ ] ''
+        Public keys allowed to authenticate `sudo` through the TPM-backed
+        ssh-agent path. They are written to the dedicated
+        /etc/ssh/tpm_sudo_authorized_keys.d/<main user> file; ordinary SSH login
+        keys are never read by that path and must not be reused here.
+      '';
+    };
     # Lock runtime module loading at boot (nixpkgs security.lockKernelModules →
     # kernel.modules_disabled=1 after systemd-modules-load). Everything needed
     # afterwards must be pre-loaded or built-in. Off since 2026-09-29 to test
@@ -39,8 +48,8 @@ in
     # the flip side of the removed `nixos-rebuild` NOPASSWD entry: whatever can
     # write the flake can request a switch, i.e. root for the main user —
     # deliberately, and with the verified-artifact gate in that module as the
-    # only guardrail.
-    agentSwitch.enable = mkBool "Agent-triggered root switch of the /etc/nixos flake (agent rollout without the maintainer)" true;
+    # only guardrail. Off by default; system.rolloutWatch requires it.
+    agentSwitch.enable = mkBool "Agent-triggered root switch of the /etc/nixos flake (agent rollout without the maintainer)" false;
     # AppArmor confinement for the network-facing daemons. Generated from each
     # daemon's package closure in modules/security/apparmor.nix; all of them
     # ship in "complain" so the first switch is log-only. The last four are
