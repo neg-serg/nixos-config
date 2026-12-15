@@ -1,32 +1,8 @@
 {
-  config,
-  lib,
   pkgs,
   ...
 }:
 let
-  mainUser = config.lib.neg.mainUser;
-  # Plain "/home/<name>": this module feeds the users/filesystems fixpoint, so
-  # config.lib.neg.homeDir (which dereferences users.users.<name>.home) recurses.
-  homeDir = "/home/${mainUser}";
-  isTrantor = config.networking.hostName == "trantor";
-
-  # The gamez data directories are bind-mounted into the home tree with one
-  # shared option set; only the dataset subdirectory differs.
-  gamezBind = dataset: {
-    device = "/gamez/main/${dataset}";
-    fsType = "none";
-    options = [
-      "bind"
-      "nofail"
-      "x-systemd.automount"
-      # Wait for the real gamez/main mount before binding; otherwise the
-      # bind pins the empty dir on tank/nixos and Steam loses its library.
-      "x-systemd.requires-mounts-for=/gamez/main"
-      "x-systemd.after=zfs-import-gamez.service"
-    ];
-  };
-
   # Boot-time ZFS property tuning: run once, stay "on" for the rest of the boot.
   mkPropsUnit = description: script: {
     inherit description script;
@@ -80,39 +56,6 @@ in
   # Raw NVMe device nodes (/dev/nvmeXn1, /dev/nvmeXn1p1) appear at kernel probe time,
   # while by-id symlinks need udev — which isn't ready yet when the import script runs.
   boot.zfs.devNodes = "/dev";
-
-  fileSystems = lib.mkIf isTrantor {
-    "/" = {
-      device = "tank/nixos";
-      fsType = "zfs";
-      options = [
-        "rw"
-        "noatime"
-      ];
-    };
-    "/nix/store" = {
-      device = "tank/store";
-      fsType = "zfs";
-      options = [
-        "noatime"
-      ];
-    };
-    "/boot" = {
-      device = "/dev/disk/by-uuid/3D2F-1F3A";
-      fsType = "vfat";
-      options = [
-        "x-systemd.automount"
-        "nofail"
-        "fmask=0177"
-        "dmask=0077"
-      ];
-    };
-
-    "${homeDir}/.local/share/Steam/userdata" = gamezBind "userdata_steam";
-    "${homeDir}/.local/share/wineprefixes" = gamezBind "wineprefixes";
-    "${homeDir}/.cache/winetricks" = gamezBind "winetricks_cache";
-    "${homeDir}/.local/share/Steam/steamapps" = gamezBind "steamapps";
-  };
 
   # A dataset of its own for the compiler caches. They grow on their own schedule
   # (ccache alone can reach tens of gigabytes), so keeping them on the root dataset
@@ -208,7 +151,6 @@ in
 
   services.zfs.autoScrub.enable = true;
   services.zfs.trim.enable = true;
-  services.fstrim = lib.mkIf isTrantor { enable = true; };
 
   systemd.tmpfiles.rules = [
     "d /boot 0700 root root -"

@@ -4,11 +4,12 @@
   config,
   lib,
   inputs,
+  hostConfig,
   ...
 }:
 {
-  # unbound-hosts.nix is generated data (a list), imported by services/policy.nix —
-  # not a module, so it stays out of the auto-import.
+  # unbound-hosts.nix is generated data and host.nix is the eval descriptor:
+  # neither is a module, so both stay out of the auto-import.
   imports = [
     # bootvine — live tree of the boot's systemd jobs on tty12 (enabled below)
     inputs.bootvine.nixosModules.default
@@ -16,7 +17,10 @@
   ++ neg.importDir {
     dir = ./.; # unbound-hosts.nix is generated data (a list), not a module
     includeDirs = true;
-    exclude = [ "unbound-hosts.nix" ];
+    exclude = [
+      "host.nix"
+      "unbound-hosts.nix"
+    ];
   };
   system.preserveFlake = false;
 
@@ -132,13 +136,8 @@
     enable = false;
     # Host glue and policy control rollout, firewall and SSH; VPN/networking can
     # cut the host off. A bad edit there must require a manual switch instead of
-    # deploying in 2 min.
-    riskyPaths = lib.mkAfter [
-      "hosts/trantor/default.nix"
-      "hosts/trantor/services/policy.nix"
-      "hosts/trantor/services/vpn.nix"
-      "hosts/trantor/networking.nix"
-    ];
+    # deploying in 2 min. The list lives in hosts/trantor/host.nix.
+    riskyPaths = lib.mkAfter hostConfig.riskyPaths;
     # Only reported while the local ntfy server (features.net.ntfy) exists.
     ntfyUrl = lib.mkIf config.features.net.ntfy.enable "http://127.0.0.1:2586/system";
     telegramSender = lib.mkIf config.trantor.telegram.enable config.trantor.telegram.sender;

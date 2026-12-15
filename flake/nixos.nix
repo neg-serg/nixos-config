@@ -10,8 +10,25 @@ let
   inherit (nixpkgs) lib;
   hostsDir = ../hosts;
 
-  locale = "en_US.UTF-8";
-  timeZone = "Europe/Moscow";
+  # A host is a directory under hosts/ carrying a host.nix descriptor. The
+  # descriptor supplies eval inputs (locale, timeZone, excludedDomains, riskyPaths)
+  # so the flake and modules/ hold no host names.
+  hostDirs = builtins.attrNames (
+    lib.filterAttrs (
+      name: type: type == "directory" && builtins.pathExists (hostsDir + "/${name}/default.nix")
+    ) (builtins.readDir hostsDir)
+  );
+  hostNames = builtins.filter (name: builtins.pathExists (hostsDir + "/${name}/host.nix")) hostDirs;
+  missingHost = builtins.filter (name: !(builtins.elem name hostNames)) hostDirs;
+
+  hostDefaults = {
+    locale = "en_US.UTF-8";
+    timeZone = "Europe/Moscow";
+    excludedDomains = [ ];
+    riskyPaths = [ ];
+  };
+
+  readHost = name: hostDefaults // import (hostsDir + "/${name}/host.nix");
 
   commonModules = [
     ../init.nix
@@ -41,12 +58,8 @@ let
     ) (builtins.readDir ../modules)
   );
 
-  # Trantor: full desktop minus domains with zero trantor references.
-  # Excluded: appimage (no trantor usage).
-  excludedDomains = [
-    "appimage"
-  ];
-  trantorDomains = builtins.filter (d: !(builtins.elem d excludedDomains)) allDomains;
+  # A host may drop domains by name; requiredDomains are always kept.
+  hostDomains = host: builtins.filter (d: !(builtins.elem d host.excludedDomains)) allDomains;
 
   # Domains no filter may drop. `features` declares the flags every domain reads
   # (`config.features.*`), and `core` defines `lib.neg` itself; without them the
@@ -59,47 +72,62 @@ let
 
   mkDomainFilter = domains: name: builtins.elem name requiredDomains || builtins.elem name domains;
 
-  # Shared specialArgs for all NixOS configurations.
-  mkSpecialArgs = {
-    inherit
-      locale
-      timeZone
-      self
-      inputs
-      filteredSource
-      ;
-    # Repo root as a real path literal (not a string): used by
-    # config.lib.neg.path to copy individual repo files into the store with
-    # proper closure dependencies.
-    repoRoot = ../.;
+  # SpecialArgs take the host descriptor; missing fields fall back to
+  # hostDefaults so checks can eval a module subset without a host directory.
+  mkSpecialArgs =
+    host:
+    let
+      hostConfig = hostDefaults // host;
+    in
+    {
+      inherit (hostConfig) locale timeZone;
+      inherit
+        self
+        inputs
+        filteredSource
+        ;
+      # Host descriptor for host glue (rollout riskyPaths and the like).
+      inherit hostConfig;
+      # Repo root as a real path literal (not a string): used by
+      # config.lib.neg.path to copy individual repo files into the store with
+      # proper closure dependencies.
+      repoRoot = ../.;
 
-    # Default: import all domains (full workstation).
-    domainFilter = mkDomainFilter allDomains;
-    opts = import (self + "/lib/opts.nix") { inherit lib; };
+      domainFilter = mkDomainFilter (hostDomains hostConfig);
+      opts = import (self + "/lib/opts.nix") { inherit lib; };
 
-    # Structural helpers — single source: lib/neg-helpers.nix
-    # (also imported by flake/checks/ instead of stubs).
-    neg = import (self + "/lib/neg-helpers.nix");
-  };
+      # Structural helpers — single source: lib/neg-helpers.nix
+      # (also imported by flake/checks/ instead of stubs).
+      neg = import (self + "/lib/neg-helpers.nix");
+    };
 
   mkHost =
     name:
+    let
+      host = readHost name;
+    in
     lib.nixosSystem {
       inherit pkgs;
-      specialArgs = mkSpecialArgs // {
-        domainFilter = mkDomainFilter (if name == "trantor" then trantorDomains else allDomains);
-      };
-      modules = commonModules ++ [ (import ((builtins.toString hostsDir) + "/" + name)) ];
+      specialArgs = mkSpecialArgs host;
+      modules = commonModules ++ [ (import (hostsDir + "/${name}")) ];
     };
 
 in
 {
   # Explicit contract: `configurations` is the pure machine set (flake-schemas
   # friendly); test-only configurations are not exported.
-  configurations = {
-    trantor = mkHost "trantor";
-  };
+  configurations =
+    if missingHost != [ ] then
+      throw "hosts without a host.nix descriptor: ${lib.concatStringsSep ", " missingHost}"
+    else
+      builtins.listToAttrs (
+        map (name: {
+          inherit name;
+          value = mkHost name;
+        }) hostNames
+      );
   # `mkSpecialArgs` is exported so flake/checks/ builds its evalModules stub
-  # from the same arguments the real hosts use (it used to keep a drifting copy).
+  # from the same arguments the real hosts use (it takes a host attrset, `{ }`
+  # falls back to hostDefaults).
   inherit mkSpecialArgs;
 }

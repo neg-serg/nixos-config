@@ -106,10 +106,11 @@ Project Structure
 
 - `flake.nix` — entry point (NixOS + the nix-maid user layer), no inputs of its own; `.tack/` —
   the pins (`pins.toml`), their lock (`pins.lock.json`) and the tack resolver; `flake/` — helpers
-  (`nixos.nix` with `trantorDomains`, `checks/`).
+  (`nixos.nix` with host discovery, `checks/`).
 - `modules/` — system modules by domain; feature flags in `modules/features/<domain>.nix`.
-- `hosts/trantor/` — host glue: `hardware.nix`/`hardware/`, `networking.nix`, `services/`, the
-  `notify-*`/`telegram.nix` units and `unbound-hosts.nix`.
+- `hosts/trantor/` — host glue: `host.nix` (eval descriptor), `hardware.nix`/`hardware/`,
+  `networking.nix`, `services/`, `filesystems.nix`, the `notify-*`/`telegram.nix` units and
+  `unbound-hosts.nix`.
 - `overlays/` — the host package set (domain overlays and `default.nix`); the remaining
   `~/.local/bin` launchers live under `modules/user/nix-maid/cli/local-bin/`, and the music-AI
   launchers are rendered from the pinned `music-stack` input's `libs/` (development checkout
@@ -135,8 +136,8 @@ Feature Flags
 
 - Declare flags in `modules/features/<domain>.nix`; read one with
   `just flag features.cli.yazi.enable`.
-- trantor uses `trantorDomains` (`flake/nixos.nix`). The only excluded domain is `appimage`;
-  `llm` is active. Warn the user before touching `appimage`.
+- Each host declares its excluded domains in `hosts/<host>/host.nix`; trantor excludes only
+  `appimage`, and `llm` is active. Warn the user before touching `appimage`.
 
 Nix style: `pkgs.*` lists
 
