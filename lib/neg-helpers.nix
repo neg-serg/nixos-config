@@ -203,10 +203,11 @@ rec {
   # while a module is collected (using config.lib.neg.systemdUser there is infinite recursion).
   systemdUser = lib: import ./systemd-user.nix { inherit lib; };
 
-  # jackApp { lib, pkgs, pipewire, mkUserService } — the PipeWire/JACK unit shapes (port
+  # mkJackApp { lib, pkgs, pipewire, mkUserService } — the PipeWire/JACK unit shapes (port
   # watcher, pw-jack launcher) from lib/jack-app.nix. Takes mkUserService as an argument
-  # instead of importing systemd-user.nix twice, so both share one unit policy.
-  jackApp = args: import ./jack-app.nix args;
+  # instead of importing systemd-user.nix twice, so both share one unit policy; the
+  # config-bound closure is assembled in modules/hardware/audio/pipewire.nix.
+  mkJackApp = args: import ./jack-app.nix args;
 
   # rooted ROOT — the root-anchored resolver for call sites without `config` (a top-level
   # `let`, a host module, a package): `neg.rooted repoRoot` answers with the config.lib.neg

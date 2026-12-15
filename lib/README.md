@@ -9,7 +9,7 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
 - `neg-helpers.nix` — structural helpers: the home-file helper (`mkHomeFiles`), `importDir`
   (directory auto-import for every module aggregator, with `nameFilter` for dropping entries by
   name) and the by-name resolver `tree` / `leaves` / `find`; `systemdUser` closes `systemd-user.nix`
-  over a given `lib`, `jackApp` closes `jack-app.nix` over it plus `pkgs`/`mkUserService`. Single
+  over a given `lib`, `mkJackApp` closes `jack-app.nix` over it plus `pkgs`/`mkUserService`. Single
   source for `specialArgs.neg` (flake/nixos.nix) and `flake/checks/`; also re-exports `ruKeys` from
   `ru-keys.nix`.
 - `systemd-user.nix` — systemd unit helpers: `mkUnitFromPresets` plus the module-shaped
@@ -27,8 +27,9 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
   `mkUserService`: `mkUnit` is the port *watcher* (poll `pw-link -o`, link the app's out ports into
   the `game-stereo` sink as soon as they appear — pipewire-jack never auto-connects and WirePlumber
   ignores JACK nodes, so without it the app is silently mute), `mkPwJackUnit` launches a standalone
-  synth under `pw-jack`. Exposed as `config.lib.neg.jackApp` (needs `pkgs` and the host's pipewire
-  package, so it is built in `modules/core/neg.nix`, not in `neg-helpers.nix`).
+  synth under `pw-jack`. Exposed as `config.lib.neg.jackApp`, assembled in
+  `modules/hardware/audio/pipewire.nix` from the host's PipeWire package and `mkUserService`; the
+  pure helper is `mkJackApp` in `neg-helpers.nix`.
 - `test-suite.nix` — `check cond msg` + `suite checks`: the assertion harness every
   `lib/*-tests.nix` file shares (the `checks`/`failures`/`report` trio `mkOkCheck` consumes). A new
   suite is then imports + assertions only.
@@ -70,8 +71,9 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
 Runtime helpers (`mkHomeFiles`, `path`, `pathExists`, `enabled`, …) live on `config.lib.neg`
 (defined in `flake/nixos.nix` specialArgs + exposed via `modules/core/neg.nix`), not under `lib/`.
 Domain modules extend `config.lib.neg` with their own predicates (`web` in
-`modules/user/nix-maid/web/defaults.nix`, `wifiEnabled` in `modules/system/net/wifi.nix`);
-`modules/core/neg.nix` carries only cross-domain helpers and the effective `enabled`.
+`modules/user/nix-maid/web/defaults.nix`, `wifiEnabled` in `modules/system/net/wifi.nix`, `jackApp`
+in `modules/hardware/audio/pipewire.nix`); `modules/core/neg.nix` carries only cross-domain helpers
+and the effective `enabled`.
 
 ## Repo-root file references
 

@@ -28,6 +28,7 @@
   lib,
   pkgs,
   config,
+  neg,
   ...
 }:
 let
@@ -45,6 +46,16 @@ in
     lib.mkEnableOption "Enable RNNoise-based virtual microphone (PipeWire filter-chain).";
 
   config = lib.mkMerge [
+    {
+      # Domain-owned extension of config.lib.neg (same pattern as lib.neg.web):
+      # PipeWire/JACK unit shapes built against the host's running PipeWire
+      # package and the shared mkUserService policy.
+      lib.neg.jackApp = neg.mkJackApp {
+        inherit lib pkgs;
+        pipewire = config.services.pipewire.package;
+        mkUserService = (neg.systemdUser lib).mkUserService;
+      };
+    }
     {
       # Default to enabled globally; hosts can override to false
       hardware.audio.rnnoise.enable = lib.mkDefault true;
