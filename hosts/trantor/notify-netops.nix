@@ -76,16 +76,13 @@ mkMerge [
 
   # ---- Part B: ntfy-system-stale (gated on the net-health feature flag plus
   # features.net.ntfy, which supplies the local ntfy server on :2586) ----
-  (mkIf
-    ((config.features.net.netHealth.enable or false) && (config.features.net.ntfy.enable or false))
-    (
-      systemdUser.mkTimer {
-        name = "ntfy-system-stale";
-        description = "Remind to run just update when the tack pins are stale";
-        timerDescription = "Weekly stale-pins reminder";
-        script = lib.getExe staleScript;
-        onCalendar = "Mon *-*-* 10:00:00";
-      }
-    )
-  )
+  (mkIf ((config.lib.neg.enabled "net.netHealth") && (config.lib.neg.enabled "net.ntfy")) (
+    systemdUser.mkTimer {
+      name = "ntfy-system-stale";
+      description = "Remind to run just update when the tack pins are stale";
+      timerDescription = "Weekly stale-pins reminder";
+      script = lib.getExe staleScript;
+      onCalendar = "Mon *-*-* 10:00:00";
+    }
+  ))
 ]

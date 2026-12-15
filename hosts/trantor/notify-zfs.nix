@@ -31,7 +31,7 @@ let
   # Snapshot checks follow the sanoid policy itself (single source of truth:
   # services.sanoid.datasets), so the watcher never audits a dataset that
   # modules/system/zfs-snapshots.nix does not snapshot.
-  snapshotDatasets = lib.optionals config.features.system.zfsSnapshots.enable (
+  snapshotDatasets = lib.optionals (config.lib.neg.enabled "system.zfsSnapshots") (
     lib.attrNames config.services.sanoid.datasets
   );
 

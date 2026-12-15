@@ -12,7 +12,7 @@ let
   cfg = config.features.dev.java;
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.lib.neg.enabled "dev.java") {
     environment.systemPackages = lib.optionals cfg.maven [ pkgs.maven ];
   };
 }

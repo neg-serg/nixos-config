@@ -11,7 +11,7 @@
   ...
 }:
 {
-  config = lib.mkIf (config.features.input.kanata.enable or false) (
+  config = lib.mkIf (config.lib.neg.enabled "input.kanata") (
     neg.mkHomeFiles {
       ".config/kanata/kanata.kbd".source = config.lib.neg.live "files/hardware/kanata/kanata.kbd";
     }

@@ -30,7 +30,7 @@ let
     }/bin/${cfg.scheduler}";
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.lib.neg.enabled "optimization.scx") {
     # scx schedulers need the sched_ext kernel feature;
     # ensure CONFIG_SCHED_CLASS_EXT=y is set.
     boot.kernelPatches = [

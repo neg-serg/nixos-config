@@ -20,7 +20,7 @@ let
   ]);
 in
 {
-  config = lib.mkIf cfg.core {
+  config = lib.mkIf (config.lib.neg.enabled "dev" && cfg.core) {
     environment.systemPackages = [
       nvimHostEnv
     ]

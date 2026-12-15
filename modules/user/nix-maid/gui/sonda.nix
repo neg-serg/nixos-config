@@ -25,7 +25,7 @@ let
   onDemand = config.lib.neg.onDemand pkgs;
 in
 {
-  config = lib.mkIf (config.lib.neg.enabled "gui" && config.features.gui.sonda.enable) {
+  config = lib.mkIf (config.lib.neg.enabled "gui.sonda") {
     environment.systemPackages = [
       (onDemand {
         name = "sonda";

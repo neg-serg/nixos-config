@@ -136,6 +136,9 @@ Feature Flags
 
 - Declare flags in `modules/features/<domain>.nix`; read one with
   `just flag features.cli.yazi.enable`.
+- Parent/child composition is read-time: `config.lib.neg.enabled "<path>"` requires every
+  enabling ancestor and the edges in `lib/feature-requires.nix`. Gate modules with it; do not
+  read `config.features.<flag>.enable` directly or add `mkForce` composition.
 - Each host declares its excluded domains in `hosts/<host>/host.nix`; trantor excludes only
   `appimage`, and `llm` is active. Warn the user before touching `appimage`.
 

@@ -95,7 +95,7 @@ in
 lib.mkMerge [
   {
     environment.systemPackages =
-      (lib.optionals (config.features.media.audio.beets.enable or true) (
+      (lib.optionals (config.lib.neg.enabled "media.audio.beets") (
         if config.features.media.audio.beets.mode == "distrobox" then
           [ beetWrapper ] # Music library manager and tagger (via distrobox/CachyOS)
         else

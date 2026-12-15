@@ -12,11 +12,10 @@
 }:
 let
   inherit (config.users.users.neg) home;
-  cfg = config.features.mail.vdirsyncer;
   systemdUser = neg.systemdUser lib;
 in
 {
-  config = lib.mkIf (cfg.enable or false) (
+  config = lib.mkIf (config.lib.neg.enabled "mail.vdirsyncer") (
     lib.mkMerge [
       {
         environment.systemPackages = [ pkgs.vdirsyncer ]; # synchronize calendars and contacts between diverse storage backends

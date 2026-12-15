@@ -6,8 +6,7 @@
 }:
 let
   cfg = config.features.gui.vicinae;
-  guiEnabled = config.lib.neg.enabled "gui";
-  enabled = guiEnabled && cfg.enable;
+  enabled = config.lib.neg.enabled "gui.vicinae";
 
   iconTheme = config.features.gui.iconTheme or "kora-pgrey";
   themeFileKitty = config.lib.neg.path "files/gui/vicinae-theme-kitty.toml";

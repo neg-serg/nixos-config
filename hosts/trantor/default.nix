@@ -139,7 +139,7 @@
     # deploying in 2 min. The list lives in hosts/trantor/host.nix.
     riskyPaths = lib.mkAfter hostConfig.riskyPaths;
     # Only reported while the local ntfy server (features.net.ntfy) exists.
-    ntfyUrl = lib.mkIf config.features.net.ntfy.enable "http://127.0.0.1:2586/system";
+    ntfyUrl = lib.mkIf (config.lib.neg.enabled "net.ntfy") "http://127.0.0.1:2586/system";
     telegramSender = lib.mkIf config.trantor.telegram.enable config.trantor.telegram.sender;
   };
   # Weekly bump of the pins that point at neg's own repositories: the user

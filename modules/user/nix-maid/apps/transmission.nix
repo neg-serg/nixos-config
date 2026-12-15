@@ -6,7 +6,6 @@
   ...
 }:
 let
-  cfg = config.features.torrent;
   filesRoot = config.lib.neg.path "files";
   # Module-shaped systemd user units (lib/systemd-user.nix)
   systemdUser = neg.systemdUser lib;
@@ -24,7 +23,7 @@ let
     )
   );
 in
-lib.mkIf cfg.enable (
+lib.mkIf (config.lib.neg.enabled "torrent") (
   lib.mkMerge [
     {
       environment.systemPackages = [

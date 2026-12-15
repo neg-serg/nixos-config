@@ -21,6 +21,7 @@ let
   # same thing, and every call site outside a module context can build the very
   # same object from its own repoRoot.
   repo = neg.rooted repoRoot;
+  featureRequires = import (repo.path "lib/feature-requires.nix") { inherit lib; };
 in
 {
   options.neg = {
@@ -58,43 +59,43 @@ in
         homeDir = mainUserEntry.home or "/home/${mainUser}";
         mainGroup = mainUserEntry.group or mainUser;
 
-        # enabled "gui" → features.gui.enable, or false when unset. Sites that
-        # previously wrote `or true` (default-on) keep the explicit form.
+        # enabled "gui.qt" → features.gui.qt.enable plus every effective
+        # enabling ancestor, requirements and blockers (lib/feature-requires.nix).
+        # Raw flags stay user intent: a child may be true while its parent is
+        # off, and effective checks still return false without mkForce.
 
         # Keep this a plain predicate used inside a value, e.g.
         # `config = lib.mkIf (config.lib.neg.enabled "x") { … }`. Do NOT add a
         # `gate = path: body: ...` applied at module top level: the module's shape
         # would then depend on `config`, evaluated before the config fixpoint
         # exists → infinite recursion (tried in the gate-adoption refactor).
-        enabled =
-          path:
-          (lib.attrByPath (lib.splitString "." path) { enable = false; } config.features).enable or false;
+        enabled = featureRequires.enabled config.features;
 
         # Wi-Fi stack: the host profile opt-in (profiles.network.wifi.enable) or
         # the net.wifi feature. Four modules used to repeat this predicate.
         wifiEnabled = (config.profiles.network.wifi.enable or false) || enabled "net.wifi";
 
-        # Qt-capable GUI session: full GUI + Qt, off in dev-speed mode. The
-        # Quickshell *panel* module and its `features.gui.quickshell` flag are
-        # gone; what still gates on this only needs Qt and a GUI session —
-        # waylandar (which brings its own Quickshell build) and the GUI extras
-        # in modules/user/gui-packages.nix.
-        quickshellEnabled = enabled "gui" && enabled "gui.qt" && !(enabled "devSpeed");
+        # Qt-capable GUI session: gui.qt is blocked by devSpeed in
+        # lib/feature-requires.nix. The Quickshell *panel* module and its
+        # `features.gui.quickshell` flag are gone; what still gates on this only
+        # needs Qt and a GUI session — waylandar (which brings its own Quickshell
+        # build) and the GUI extras in modules/user/gui-packages.nix.
+        quickshellEnabled = enabled "gui.qt";
 
-        # Pleamar shell: full GUI + the pleamar flag, off in dev-speed mode.
-        # No Qt gate on purpose — pleamar is a single Rust binary and shares no
-        # part of the Quickshell/Qt stack.
-        pleamarEnabled = enabled "gui" && enabled "gui.pleamar" && !(enabled "devSpeed");
+        # Pleamar shell: gui.pleamar is blocked by devSpeed in
+        # lib/feature-requires.nix. No Qt gate on purpose — pleamar is a single
+        # Rust binary and shares no part of the Quickshell/Qt stack.
+        pleamarEnabled = enabled "gui.pleamar";
 
         # Looped video wallpaper: full GUI plus its own flag, never implied by
         # another one — its pinned background window covers wl-daemon's output.
-        wallpaperVideoEnabled = enabled "gui" && enabled "gui.wallpaperVideo";
+        wallpaperVideoEnabled = enabled "gui.wallpaperVideo";
 
         # Wallpaper picker: full GUI plus its own flag, never implied by another
         # one. It is the pleamar scene `picker` and its unit is on demand, but the
         # scene still reads a folder and hands the chosen picture to wl-daemon
         # (pleamar-config: modules/shell.nix, shells/picker).
-        wallpaperPickerEnabled = enabled "gui" && enabled "gui.wallpaperPicker";
+        wallpaperPickerEnabled = enabled "gui.wallpaperPicker";
 
         # `repo.*` is spread in above from the top-level binding: repoRoot is a
         # real path, so `repo.path "files/x"` carries Nix path context and lands

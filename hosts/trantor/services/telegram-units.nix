@@ -69,7 +69,7 @@ let
   # Herdr; without it the bot reports the feature as off instead of calling a
   # missing binary.
   herdrEnv =
-    if config.features.dev.ai.herdr.enable then
+    if config.lib.neg.enabled "dev.ai.herdr" then
       ''
         export PILL_BOT_HERDR=1
         export PILL_BOT_HERDR_BIN=${lib.getExe pkgs.herdr}

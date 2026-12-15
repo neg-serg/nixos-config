@@ -552,7 +552,7 @@ let
     '';
   };
 in
-mkIf cfg.enable (
+mkIf (config.lib.neg.enabled "system.rolloutWatch") (
   lib.mkMerge [
     (systemdUser.mkUserTimer {
       name = "nixos-rollout-watch";
@@ -580,7 +580,7 @@ mkIf cfg.enable (
         }
         {
           assertion =
-            !config.features.system.flakeBump.enable || config.features.system.flakeBump.repo == cfg.repo;
+            !(config.lib.neg.enabled "system.flakeBump") || config.features.system.flakeBump.repo == cfg.repo;
           message = "features.system.flakeBump.repo must equal features.system.rolloutWatch.repo so the bump commit reaches the watcher.";
         }
       ];

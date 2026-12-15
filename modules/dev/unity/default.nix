@@ -30,8 +30,7 @@
   ...
 }:
 let
-  cfg = config.features.dev.unity or { };
-  enabled = (config.lib.neg.enabled "dev") && (cfg.enable or false);
+  enabled = config.lib.neg.enabled "dev.unity";
 
   proxyHost = "127.0.0.1";
   proxyPort = 10808;

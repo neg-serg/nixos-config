@@ -124,3 +124,8 @@ namespace (`text.nix` → `features.text`, `dev-speed.nix` → `features.devSpee
 owned by the domain that implements it — `features.emulators` gates `emulators/`, `features.net`
 gates `system/net/` — and the flags that belong to no domain have their own file (`gpg.nix`,
 `trash-cleanup.nix`). A module gates itself with `lib.mkIf (config.lib.neg.enabled "<flag>")`.
+
+`enabled` is effective: it ANDs the flag with every `.enable` ancestor and the cross-namespace
+`requires` / `blockedBy` edges in `lib/feature-requires.nix`. Raw flags stay user intent; do not add
+`mkForce` composition or read `config.features.<flag>.enable` directly outside `features/` and
+`profiles/`.

@@ -6,6 +6,18 @@ repo — profile cascades, unfree policy, exclusions, and notable behaviors.
 > **Exhaustive flag reference:** read the declarations — every `features.*` flag carries its type,
 > default and description in `modules/features/`, in the file named after the domain that owns it.
 
+## Effective Flags
+
+Raw `features.*.enable` values record user intent (profiles and hosts write them). The effective
+check is `config.lib.neg.enabled "<path>"`: it requires the flag itself, every enabling ancestor
+(`"gui.qt"` requires `"gui"`), and the cross-namespace `requires` / `blockedBy` edges in
+`lib/feature-requires.nix` (`system.rolloutWatch` requires `security.agentSwitch`; `devSpeed`
+blocks `web.tools`, `gui.qt`, `gui.pleamar`, `fun`, `dev.ai`, `torrent`). Disabling a parent never
+rewrites child flags, so `mkForce` is not used; a child may stay raw `true` while inactive.
+Modules must gate through `config.lib.neg.enabled` rather than reading
+`config.features.<flag>.enable` directly (the `feature-flags` check rejects raw reads outside
+`modules/features/` and `modules/profiles/`).
+
 ## Profiles
 
 - `features.profiles`: list of active bundle profiles (default: `["desktop"]`)

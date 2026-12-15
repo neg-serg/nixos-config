@@ -12,7 +12,7 @@
   ...
 }:
 {
-  config = lib.mkIf (config.features.input.neru.enable or false) (
+  config = lib.mkIf (config.lib.neg.enabled "input.neru") (
     neg.mkHomeFiles {
       ".config/neru/config.toml".source = config.lib.neg.live "files/neru/config.toml";
     }

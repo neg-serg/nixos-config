@@ -9,11 +9,8 @@
   config,
   ...
 }:
-let
-  cfg = config.features.dev.ai.rocm;
-in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.lib.neg.enabled "dev.ai.rocm") {
     environment.systemPackages = [
       pkgs.rocmPackages.rocm-smi # ROCm System Management Interface
     ];

@@ -9,10 +9,9 @@
   ...
 }:
 let
-  cfg = config.features.media.audio.mpd or { enable = false; };
   # LAN access: with features.media.audio.lanAccess enabled and the SOPS
   # password present, MPD listens on all interfaces and requires credentials.
-  lanAccess = config.features.media.audio.lanAccess.enable or false;
+  lanAccess = config.lib.neg.enabled "media.audio.lanAccess";
   hasPassword = config.lib.neg.pathExists "secrets/home/mpd-password.sops.yaml";
   myUser = config.lib.neg.mainUser;
   myUID = config.users.main.uid or 1000;
@@ -25,7 +24,7 @@ let
   myHome = "/home/${myUser}";
 in
 {
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.lib.neg.enabled "media.audio.mpd") {
     sops.secrets."mpd-password" = lib.mkIf hasPassword {
       sopsFile = config.lib.neg.path "secrets/home/mpd-password.sops.yaml";
       format = "yaml";

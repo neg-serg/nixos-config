@@ -15,7 +15,9 @@ Guidelines
   belong to a service) with the module that consumes them. Update `OPTIONS.md` when a flag's
   composition or behavior changes. `OPTIONS.md` is human-curated — there is no generator.
 - Reuse existing helpers (`lib.neg.*`, `mkDefault`/`mkForce` patterns) instead of ad-hoc wiring;
-  avoid drive-by refactors.
+  avoid drive-by refactors. Gate modules with `config.lib.neg.enabled "<flag>"`: it folds in parent
+  flags and `lib/feature-requires.nix` edges. Do not read `config.features.<flag>.enable` directly
+  outside `features/` and `profiles/`.
 - Per-user systemd units go through `lib/systemd-user.nix`: use `mkUserService` for module-shaped
   `systemd.user.services.<name>` entries (it emits only the fields you pass and routes scheduling
   through the `presets`/`mkUnitFromPresets` table), and `mkUserOneshot` for the login-oneshot shape.

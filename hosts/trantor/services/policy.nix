@@ -236,7 +236,7 @@ lib.mkMerge [
     # Install helper to toggle CPU boost quickly (cpu-boost {status|on|off|toggle})
     environment.systemPackages = lib.mkAfter (
       [ pkgs.openrgb ] # per-device RGB controller UI
-      ++ lib.optionals config.features.dev.rust.enable [
+      ++ lib.optionals (config.lib.neg.enabled "dev.rust") [
         pkgs.rustup # Rust toolchain manager (rustc, cargo; the LSP lives in the `rust` devshell)
       ]
       ++ [

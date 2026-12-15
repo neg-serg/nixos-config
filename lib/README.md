@@ -48,10 +48,16 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
   as `neg-tree-guard`.
 - `ru-keys-tests.nix` — eval-only assertions over `ru-keys.nix` (neovim langmap golden, table
   parity); wired into `flake/checks/ru-keys.nix` as the `ru-keys` check.
+- `feature-requires.nix` — feature dependency data and the effective-flag resolver used by
+  `config.lib.neg.enabled`: path ancestors with `.enable` are enforced automatically, plus the
+  cross-namespace `requires` and `blockedBy` edges (e.g. `system.rolloutWatch` →
+  `security.agentSwitch`, `devSpeed` blockers).
 - `feature-flags-tests.nix` — scans `modules/` + `hosts/` for `lib.neg.enabled "<path>"` and asserts
   every path resolves to a declared `features.<path>.enable` option (a typo or a missing `.enable`
-  silently reads false); wired into `flake/checks/feature-flags.nix` as the `feature-flags` check
-  against the feature option tree evaluated with `modules/core` + `modules/features`.
+  silently reads false), rejects raw `config.features.<flag>.enable` reads outside
+  `modules/features/` and `modules/profiles/`, and exercises the effective-flag resolver; wired into
+  `flake/checks/feature-flags.nix` as the `feature-flags` check against the feature option tree
+  evaluated with `modules/core` + `modules/features`.
 - `disabled-modules-tests.nix` — eval-only guard over `modules/system/disabled-modules.nix`: every
   active entry must resolve under the pinned `nixos/modules` (the module system silently ignores a
   path that matches no module key) and no entry may appear twice; wired into

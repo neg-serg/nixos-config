@@ -314,7 +314,7 @@ let
     hash = "sha256-isg1Pd7u3m+TjsPjEWRljTUvybaOJZuspaHUxJig6qw=";
   };
 in
-lib.mkIf (cfg.enable or false) (
+lib.mkIf (config.lib.neg.enabled "cli.yazi") (
   lib.mkMerge [
     {
       environment.systemPackages = [

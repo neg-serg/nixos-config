@@ -5,9 +5,6 @@
   neg,
   ...
 }:
-let
-  ai = config.features.dev.ai;
-in
 {
   # Herdr — terminal workspace manager / runtime for AI coding agents
   # (workspaces, tabs, panes, git-worktree checkouts, agent state in the
@@ -21,7 +18,7 @@ in
   # `herdr server reload-config`, no rebuild needed. The dsh action plugin in
   # files/herdr/plugins/dsh is linked by path (`herdr plugin link`), so it is
   # not deployed either.
-  config = lib.mkIf (ai.enable && ai.herdr.enable) (
+  config = lib.mkIf (config.lib.neg.enabled "dev.ai.herdr") (
     lib.mkMerge [
       {
         environment.systemPackages = [

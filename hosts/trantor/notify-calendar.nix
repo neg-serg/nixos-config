@@ -19,7 +19,7 @@
 #   - the whole stack is inert without secrets/telegram.sops.yaml
 #     (config.trantor.telegram.enable).
 let
-  mailOn = config.features.mail.enable or false;
+  mailOn = config.lib.neg.enabled "mail";
 in
 {
   config = lib.mkIf (mailOn && config.trantor.telegram.enable) (

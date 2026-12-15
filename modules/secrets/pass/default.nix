@@ -5,7 +5,7 @@
   ...
 }:
 let
-  enabled = config.features.secrets.enable or true;
+  enabled = config.lib.neg.enabled "secrets";
   packages = [
     pkgs.tomb # simple encrypted vaults (LUKS+dm-crypt) for secrets
     pkgs.pass-git-helper # Git credential helper backed by pass

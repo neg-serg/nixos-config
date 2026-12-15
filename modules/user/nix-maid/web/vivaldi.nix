@@ -6,7 +6,6 @@
 }:
 let
   cfg = config.features.web.vivaldi;
-  webEnabled = config.lib.neg.enabled "web";
   guiEnabled = config.lib.neg.enabled "gui";
   onDemand = config.lib.neg.onDemand pkgs;
 
@@ -30,7 +29,7 @@ let
 
 in
 {
-  config = lib.mkIf (webEnabled && guiEnabled && cfg.enable) {
+  config = lib.mkIf (guiEnabled && config.lib.neg.enabled "web.vivaldi") {
 
     environment.systemPackages = [
       (onDemand {
