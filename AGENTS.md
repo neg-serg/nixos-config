@@ -63,8 +63,9 @@ Automatic rollout (OFF)
   builds the toplevel and starts `nixos-agent-rollout.service` with the verified store path. It is
   a **user** timer: check it with `systemctl --user is-enabled nixos-rollout-watch.timer`; the
   system manager has no unit of that name.
-- Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the watcher itself and
-  `.tack/` are reported, never auto-deployed: those need `just switch-sudo`.
+- Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the rollout/eval-gate
+  modules and `.tack/` are among the risky paths (`features.system.rolloutWatch.riskyPaths`) that
+  are reported, never auto-deployed: those need `just switch-sudo`.
 - `flake-bump-own.timer` commits `.tack/` weekly (Sunday 04:00). With the watcher off that commit
   waits for the next manual switch.
 - Details, journal commands and the pause switch: `.agent/workflows/rebuild.md`.
@@ -97,7 +98,9 @@ Rollout
   that one unit. The tradeoff is known: whoever can write the flake can request a switch. Never ask
   for the password.
 - `features.security.tpmSudo` is off (the flag is commented in `hosts/trantor/default.nix`);
-  `/dev/tpmrm0` exists, so enabling it is a real option.
+  `/dev/tpmrm0` exists, so enabling it is a real option. Enabling it also requires
+  `features.security.tpmSudo.authorizedKeys` with the TPM public key; ordinary SSH login keys are
+  rejected.
 
 Project Structure
 
@@ -105,13 +108,14 @@ Project Structure
   the pins (`pins.toml`), their lock (`pins.lock.json`) and the tack resolver; `flake/` — helpers
   (`nixos.nix` with `trantorDomains`, `checks/`).
 - `modules/` — system modules by domain; feature flags in `modules/features/<domain>.nix`.
-- `hosts/trantor/` — host glue: `hardware.nix`, `networking.nix`, `services/`, the
-  notify/telegram units and `unbound-hosts.nix`.
+- `hosts/trantor/` — host glue: `hardware.nix`/`hardware/`, `networking.nix`, `services/`, the
+  `notify-*`/`telegram.nix` units and `unbound-hosts.nix`.
 - `overlays/` — the host package set (domain overlays and `default.nix`); the remaining
   `~/.local/bin` launchers live under `modules/user/nix-maid/cli/local-bin/`, and the music-AI
-  launchers come from `~/src/nix/music-stack/libs`.
-- `lib/` — shared helpers (`opts.nix`,
-  `neg-helpers.nix`, `systemd-user.nix`, ...); `secrets/` — SOPS; `files/` — config files.
+  launchers are rendered from the pinned `music-stack` input's `libs/` (development checkout
+  `~/src/nix/music-stack/libs`).
+- `lib/` — shared helpers (`opts.nix`, `neg-helpers.nix`, `systemd-user.nix`, ...); `secrets/` —
+  SOPS; `files/` — config files.
 - `tooling/` — linters/formatters (`config/`), the repo gates and their tests (`checks/`), and the
   build/eval/maintenance helpers (`scripts/`); `.agent/workflows/` — step-by-step procedures (no
   overviews or generated maps); `.githooks/` — hooks (`just hooks-enable`, currently enabled).
@@ -196,7 +200,7 @@ Desktop automation (hard rules)
   `desktop` tool. A hand-rolled `ydotool click 0x40` is button-down only and can leave the left
   button stuck; release it with `ydotool click 0x80` or
   `systemctl --user restart ydotoold.service`.
-- Screenshots stay local (qwen2.5vl). Downscale 4K captures before vision:
+- Screenshots stay local (local vision model). Downscale 4K captures before vision:
   `magick shot.png -resize 1280x small.png`.
 
 Builds and substitution
@@ -253,8 +257,8 @@ Commit style
 
 - Use a bracketed scope prefix consistent with history: `[media/audio] ...`, `[hosts/trantor] ...`,
   `[docs] ...`.
-- Common scopes: nixpkgs, flake/*, core/*, hosts/<hostname>, dev/*, cli/*, hardware/*, media/*,
-  servers/*, modules/*, overlays/*, docs, ci, refactor.
+- Common scopes: nixpkgs, flake, core/*, hosts/<hostname>, dev/*, cli/*, hardware/*, media/*,
+  servers/*, modules/*, overlays/*, security, tooling, docs, ci, refactor.
 - Imperative, short, specific, no trailing period.
 - Examples:
   - `[media/audio] Add SuperCollider live-coding stack`

@@ -10,24 +10,27 @@ Guidelines
 - Follow the layout in `modules/README.md`: put new modules in the appropriate domain folder — the
   domain's `default.nix` auto-imports sibling `.nix` files and module subdirectories via
   `neg.importDir` (no `modules.nix` registration exists).
-- Define new options in `modules/features/<domain>.nix`; update `OPTIONS.md` when a flag's
+- Define new feature flags in `modules/features/<domain>.nix`; keep other option families
+  (`profiles.*`, `servicesProfiles.*`, `hardware.*`, `users.main`, sub-options of `features.*` that
+  belong to a service) with the module that consumes them. Update `OPTIONS.md` when a flag's
   composition or behavior changes. `OPTIONS.md` is human-curated — there is no generator.
 - Reuse existing helpers (`lib.neg.*`, `mkDefault`/`mkForce` patterns) instead of ad-hoc wiring;
   avoid drive-by refactors.
 - Per-user systemd units go through `lib/systemd-user.nix`: use `mkUserService` for module-shaped
   `systemd.user.services.<name>` entries (it emits only the fields you pass and routes scheduling
   through the `presets`/`mkUnitFromPresets` table), and `mkUserOneshot` for the login-oneshot shape.
-  Do not hand-roll the attrset — the module shape keeps scheduling in one place. A timer pair goes
-  through `mkUserTimer` (user units) or `mkTimer` (system units); the `timer-constructor` rule of
-  the `guards` gate rejects a hand-rolled `systemd[.user].timers.<name>` definition.
+  System services use `mkSystemService`, and timers use `mkUserTimer` (user units) or `mkTimer`
+  (system units). Do not hand-roll the attrset — the module shape keeps scheduling in one place; the
+  `timer-constructor` rule of the `guards` gate rejects a hand-rolled `systemd[.user].timers.<name>`
+  definition.
 - Presets carry scheduling (`after`/`wants`/`partOf`/`wantedBy`) *and* service defaults
-  (`Restart`/`RestartSec`/`Type`): `defaultWanted`, `restartOnFailure` (`Restart=on-failure`, no
-  `RestartSec` — pass your own when the unit had one), `oneshot`, `graphicalSession`,
+  (`Restart`/`Type`; `RestartSec` is always caller-side): `defaultWanted`, `restartOnFailure`
+  (`Restart=on-failure`), `restartAlways` (`Restart=always`), `oneshot`, `graphicalSession`,
   `graphicalWanted`, `audioGraph` (client of the running PipeWire graph: after `pipewire` +
   `wireplumber`). Your own `serviceConfig` key wins over the preset, so
   `presets = [ "restartOnFailure" ]; serviceConfig = { RestartSec = 3; }` keeps the shared policy
-  and tunes only the delay. A raw `Restart = "on-failure"` inside `systemd.user.services` is
-  rejected by the `restart-preset` rule of the `guards` gate (`tooling/checks/devchecks/`;
-  system-level `systemd.services` are out of its scope).
+  and tunes only the delay. A raw `Restart = "on-failure"` inside `systemd.user.services` or
+  `systemd.services` is rejected by the `restart-preset` / `restart-preset-system` rules of the
+  `guards` gate (`tooling/checks/devchecks/`).
 - Prefer feature flags for host-specific tweaks; keep secrets out of modules (source from `secrets/`
   imports instead).

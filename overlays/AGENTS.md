@@ -7,26 +7,28 @@ Scope
 
 Guidelines
 
-- Package recipes live in their owning repositories; this tree only wires them through
-  `overlays/*.nix`, aggregated by `overlays/default.nix` (domains: functions/tools/media/dev/gui),
-  and passes machine-local inputs at the call site.
+- Third-party package recipes live in their owning repositories; this tree only wires them through
+  `overlays/*.nix`, aggregated by `overlays/default.nix` (files: `functions`, `tools`, `media`,
+  `dev`, `gui`, `trim`, `vendored-sources`, `disable-checks`), and passes machine-local inputs at
+  the call site. Small host-local wrappers and fixes (for example `tack` in `overlays/tools.nix`)
+  stay here.
 - Prefer overlays + `callPackage` over ad-hoc nixpkgs edits; pass `inputs` following existing
   overlay patterns when required.
 - Recipe `meta` and fetcher rules belong to the owning repository; overlays here only apply
   host-wide fixes and keep the attribute names stable.
 - Put small helper scripts intended for `$PATH` in `modules/user/nix-maid/cli/local-bin` with clear
   names and minimal dependencies.
-- Rust crates live in `github:neg-serg/rust-pkgs` (live checkout `~/src/nix/rust-pkgs`), which owns
-  their manifests, lockfiles and `package.nix` files. Its overlay is applied in `flake/lib.nix` and
-  calls every `package.nix` against this package set, so a crate is reachable as
+- Rust crates live in `github:neg-serg/rust-pkgs` (development checkout `~/src/nix/rust-pkgs`),
+  which owns their manifests, lockfiles and `package.nix` files. Its pinned overlay is applied in
+  `flake/lib.nix` and calls every `package.nix` against this package set, so a crate is reachable as
   `pkgs.rustPkgs.<crate>`; `overlays/default.nix` merges that set into `pkgs.neg` and applies
   `lib.slim` there. Do not copy a crate back in and do not repeat the crate list here.
 
 ## Where the extracted packages live
 
-`.tack/pins.toml` names the pins. The table maps a moved package set to its owner and to what stays
-here; no recipe lives in this tree, so a name that is missing here has no owner — look in
-`.tack/pins.toml` before creating anything.
+`.tack/pins.toml` names the pins. The table maps moved package sets to their owners and to what
+stays here; third-party recipes live in those owning repositories, so look in `.tack/pins.toml` or
+`flake/packages.nix` before creating anything.
 
 | Attribute(s)                                                                                         | Owner                                  | Host-side constraint                                                                                                                                                       |
 | ---------------------------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -62,14 +64,15 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
   `overlay.nix` with the original `final prev`, which keeps the compositor ABI and every plugin
   `drvPath`. Compositor/Aquamarine patches, setup units, Lua and host policy stay here; keep plugin
   patch bytes, basenames and order unchanged.
-- `switch-to-configuration-ng`: the patch lives in `nixos-pkgs/packages/switch-to-configuration-ng`,
-  applied by `overlays/migrated.nix`. Its source ships inside nixpkgs itself, so a nixpkgs bump can
-  move `main.rs` under the patch: rebase there, keep the bytes the guard asserts on, re-lock here.
-  The guard runs from `just check` and as a check in the owning repository.
-- `rom`, `camilladsp` and the `newt`/`sqliteodbc`/`bmake` source repoints live in `nixos-pkgs`
-  (`overlays/migrated.nix`, `overlays/fix-sources.nix`); the host keeps no patch files. The
-  `hyprscratch` keep-alive exit is committed in that fork, and the overlay only selects its default
-  output.
+- `switch-to-configuration-ng`: the patched binary, its recipe and `check-patch.sh` live in
+  `github:neg-serg/nixos-pkgs/packages/switch-to-configuration-ng`. Its source ships inside nixpkgs
+  itself, so a nixpkgs bump can move `main.rs` under the patch: rebase and re-lock in the owning
+  repository. This tree keeps only the guard (`flake/checks/switch-patch-guard.nix`), which runs
+  from `just check`; the owning repository runs the same script as its flake check.
+- `rom`, `camilladsp` and the `newt`/`sqliteodbc`/`bmake` source repoints live in `nixos-pkgs` and
+  enter through its overlay (`inputs.neg-pkgs.overlays.default` in `flake/lib.nix`); the host keeps
+  no patch files. The `hyprscratch` keep-alive exit is committed in that fork, and the overlay only
+  selects its default output.
 - The licensed Renoise/Redux installers cannot live here (GitHub's 100 MB limit): they sit in the
   local checkout `~/src/nixos-src/renoise`, which arrives as the `renoise-src` `git+file:` pin in
   `.tack/pins.toml`, so a machine without that repository cannot evaluate them.
@@ -81,10 +84,10 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
   `music_transcribe`, `speech_clone`) and the launchers (`audio-analysis`, `audio-beats`, `demucs`,
   `groovae`, `midi-transcribe-gpu`, `moss-music`, `music-describe`, `music-embed`, `music-mtg-tags`,
   `music-tags`, `pitch-f0`, `rave`, `rave-vc`, `seed-vc`, `stems`, `triposr`, `tts-clone`,
-  `whisperx`, and the shared `_music_ai_env.sh`) live in `music-stack/libs`. `libs/launchers.nix`
-  renders the scripts; the host passes `musicAiBase` (`/zero/ai/music-ai`), the interpreter, the
-  venv/model paths and `pkgs.neg.music-ai` from `local-bin.nix`, then links the package names into
-  `~/.local/bin`.
+  `whisperx`, and the shared `_music_ai_env.sh`) live in the pinned `music-stack` input's `libs/`
+  (development checkout `~/src/nix/music-stack/libs`). `libs/launchers.nix` renders the scripts; the
+  host passes `musicAiBase` (`/zero/ai/music-ai`), the interpreter, the venv/model paths and
+  `pkgs.neg.music-ai` from `local-bin.nix`, then links the package names into `~/.local/bin`.
 - `basic-pitch`, `song2midi`, `transcribe-high` and `rembg` were removed on 2026-12-03: their pip
   venvs held only the virtualenv shims (and `rembg` had lost `click`). `rave` and `rave-vc` came
   back on 2026-12-04 after `venv-rave311` was rebuilt, `groovae` gained a launcher then, and
@@ -95,9 +98,10 @@ here; no recipe lives in this tree, so a name that is missing here has no owner 
   `midi-transcribe-gpu` (`robust`/`hft`, 50 ms onset tolerance), and `stems-all` ran the same
   `htdemucs_ft`/`htdemucs_6s` models as `demucs` behind a second CLI. Do not re-add either without
   re-running that comparison.
-- `just music-selftest` builds the same package. The operations scripts (ROCm swap, model mirrors,
-  venv repair, refresh) live in `scripts/` of the same repository. Do not add `music_*.py` or
-  `speech_*.py` payloads back next to the launchers.
+- `just music-selftest` builds `music-index-tools` and `music-ai` from the flake and runs their
+  self-checks. The operations scripts (ROCm swap, model mirrors, venv repair, refresh) live in
+  `scripts/` of the same repository. Do not add `music_*.py` or `speech_*.py` payloads back next to
+  the launchers.
 - `midi-transcribe-gpu` runs `${pkgs.music.midi-transcribe}/lib/midi-transcribe` through
   `venv-denoise`, wired by `@MIDI_TRANSCRIBE_PAYLOAD@`. Despite the name it runs on the CPU here:
   that venv carries a `cu130` torch and this host has no CUDA device (~5 s per 30 s clip for
