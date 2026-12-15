@@ -102,79 +102,115 @@ bind generic : prompt # Open the prompt
 bind generic <C-L> screen-redraw # Redraw the screen
 
 #--[ Color settings ]----------------------
-color "diff --" blue default
-color "@@" magenta default
-color "+" green default
-color " +" green default
-color "-" red default
-color " -" red default
-color "index " blue default
-color "old file mode " blue default
-color "new file mode " blue default
-color "deleted file mode " blue default
-color "copy from " blue default
-color "copy to " blue default
-color "rename from " blue default
-color "rename to " blue default
-color "similarity " blue default
-color "dissimilarity " blue default
-color "diff-tree " blue default
-color "Author: " cyan default
-color "Commit: " magenta default
-color "Tagger: " magenta default
-color "Merge: " blue default
-color "Date: " blue default
-color "AuthorDate: " blue default
-color "CommitDate: " blue default
-color "TaggerDate: " blue default
-color "Refs: " red default
-color "Reflog: " red default
-color "Reflog message: " blue default
-color "stash@{" magenta default
-color "commit " green default
-color "parent " blue default
-color "tree " blue default
-color "author " white default
-color "committer " magenta default
-color "    Signed-off-by" blue default
-color "    Acked-by" blue default
-color "    Tested-by" blue default
-color "    Reviewed-by" blue default
+# neg v2 palette: the terminal maps ANSI 0-15 to the neg.nvim roles as truecolor
+# (files/shell/theme/v2/kitty.conf). tig 2.6.1 accepts only names or 0-255
+# indexes, so foregrounds use the bright CIELAB-derived slots 9-15; every
+# token keeps at least 4.5:1 on the cursor lines (235/236 of the kitty ladder).
+#   9 #E779A6  10 #4C9878  11 #E2C6FF  12 #689AC8
+#  13 #C1A0C9  14 #55A5A4  15 #D1E5FF   7 #6C7E96
+color "diff --" 12 default
+color "---" 12 default
+color "--- " 12 default
+color "+++ " 12 default
+color "\ No newline at end of file" 12 default
+color "@@" 13 default
+color "+" 10 default
+color " +" 10 default
+color "-" 9 default
+color " -" 9 default
+color "index " 12 default
+color "old mode " 12 default
+color "new mode " 12 default
+color "old file mode " 12 default
+color "new file mode " 12 default
+color "deleted file mode " 12 default
+color "copy from " 12 default
+color "copy to " 12 default
+color "rename from " 12 default
+color "rename to " 12 default
+color "similarity " 12 default
+color "dissimilarity " 12 default
+color "diff-tree " 12 default
+color "Author: " 14 default
+color "Commit: " 13 default
+color "Tagger: " 13 default
+color "Merge: " 12 default
+color "Date: " 12 default
+color "AuthorDate: " 12 default
+color "CommitDate: " 12 default
+color "TaggerDate: " 12 default
+color "Refs: " 9 default
+color "Reflog: " 9 default
+color "Reflog message: " 12 default
+color "stash@{" 13 default
+color "commit " 10 default
+color "parent " 12 default
+color "tree " 12 default
+color "author " 15 default
+color "committer " 13 default
+color "    Signed-off-by" 12 default
+color "    Acked-by" 12 default
+color "    Tested-by" 12 default
+color "    Reviewed-by" 12 default
+color "    Helped-by" 12 default
+color "    Reported-by" 12 default
+color "    Co-authored-by" 12 default
 color default default default
-color cursor white 57
-color title-blur black blue
-color title-focus black blue
-color status green default
-color delimiter magenta default
-color date blue default
-color mode cyan default
-color id magenta default
-color overflow red default
-color header blue default
-color section cyan default
-color directory blue default
+color cursor 15 236 bold
+color cursor-blur 7 235
+color status 10 default
+color delimiter 13 default
+color date 12 default
+color mode 14 default
+color id 13 default
+color overflow 9 default
+color header 12 default
+color section 14 default
+color directory 12 default
 color file default default
-color grep.file blue default
+color grep.file 12 default
 color file-size default default
-color line-number cyan default
-color title-blur white black
-color title-focus white black bold
+color line-number 14 default
+color title-blur 7 235
+color title-focus 15 237 bold
 color main-commit default default
-color main-tag magenta default bold
-color main-local-tag magenta default
-color main-remote blue default
-color main-replace cyan default
-color main-tracked blue default bold
-color main-ref cyan default
-color main-head cyan default bold
+color main-annotated 15 default bold
+color main-tag 13 default bold
+color main-local-tag 13 default
+color main-remote 12 default
+color main-stash 12 default
+color main-note 12 default
+color main-prefetch 12 default
+color main-other 12 default
+color main-replace 14 default
+color main-tracked 12 default bold
+color main-ref 14 default
+color main-head 14 default bold
 color stat-none default default
-color stat-staged magenta default
-color stat-unstaged magenta default
-color stat-untracked magenta default
-color help-group blue default
-color help-action blue default
-color diff-stat blue default
-color graph-commit 25 default
+color stat-staged 13 default
+color stat-unstaged 13 default
+color stat-untracked 13 default
+color help-group 12 default
+color help-action 12 default
+color diff-stat 12 default
+color diff-add-highlight 10 default standout
+color diff-del-highlight 9 default standout
+color palette-0 13 default
+color palette-1 11 default
+color palette-2 14 default
+color palette-3 10 default
+color palette-4 12 default
+color palette-5 15 default
+color palette-6 9 default
+color palette-7 13 default bold
+color palette-8 11 default bold
+color palette-9 14 default bold
+color palette-10 10 default bold
+color palette-11 12 default bold
+color palette-12 15 default bold
+color palette-13 9 default bold
+color graph-commit 12 default
+color search-result 0 11
 
 #--[ Mappings for colors read from git configuration. ]--
 #--[ Set to "no" to disable. ]---------------------------
