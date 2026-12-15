@@ -248,6 +248,9 @@ just fmt
 just lint
 just check
 
+# 📦 Build the custom/on-demand package outputs (heavy; after package/pin changes)
+just check-packages
+
 # 🏗️ Build without switching (builds as you; root cannot fetch the private aurora input)
 rom build .#nixosConfigurations.trantor.config.system.build.toplevel -- --out-link result
 
@@ -279,6 +282,10 @@ nix-apps clean renoise # drop the pin; the store path survives until GC
 
 > [!IMPORTANT]
 > Changes are validated by the pre-commit hook (`just lint`) and `nix flake check -L`
+>
+> `just check` evaluates the on-demand package outputs but does not build them;
+> `just check-packages` is the explicit build gate for those packages (heavy, so
+> it is not part of `just check`).
 
 ```mermaid
 graph LR

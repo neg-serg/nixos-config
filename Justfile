@@ -300,7 +300,7 @@ fmt:
 # takes from nixpkgs is tool outputs (grep, gawk, git, jq, sd, just, and
 # ShellCheck behind nixos-agent-switch), not a from-source toolchain.
 # `--option substitute false` bought no signal the checks test and charged the
-# whole build graph for it: 5.7k store paths / ~39 GiB across the 23 checks,
+# whole build graph for it: 5.7k store paths / ~39 GiB across the 24 checks,
 # with GHC, LLVM, clang and rustc among them, all compiled here once nixpkgs
 # moves. The checks themselves are never substitutable, so they still build
 # locally from the checkout; only their tools may be fetched. Substitution on is
@@ -335,6 +335,17 @@ check-fast:
 # the same set and is the verdict of record.
 check-eval:
     nix flake check --no-build
+
+# Build gate for the custom/on-demand package outputs (`packages.<system>.*`).
+# `just check` evaluates packages but never builds them (they normally build
+# on first launcher use), so a broken wrapper or pin surfaces at the user's
+# first run. This gate builds every non-default package attr, or the named
+# subset. It is intentionally not part of `just check`: building all on-demand
+# apps, including multi-GiB payloads, is heavy. Run it after touching
+# `overlays/`, `flake/packages.nix` or a package pin.
+# Usage: just check-packages [--list] [--dry-run] [package...]
+check-packages *ARGS:
+    bash "{{repo_root}}/tooling/scripts/check-packages.sh" {{ ARGS }}
 
 # Commit the pending tree with a message written by the local model
 # (`llmctl commit`): message and commit in one step, tracked changes only.

@@ -83,6 +83,7 @@ environment.systemPackages = [ pkgs.neg.my-package ];
 
 ```bash
 just fmt && just lint && just check
+just check-packages my-package
 ```
 
 ## Script Packages

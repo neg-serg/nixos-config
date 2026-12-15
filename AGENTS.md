@@ -27,6 +27,9 @@ Quick Commands
 - Format: `just fmt`. Lint: `just lint` (shell, Markdown and syntax gates). Flake checks:
   `just check` (`nix flake check -L`: every output evaluated, every check built locally, the
   checks' tools substitutable). From-scratch proof of the toolchain: `just check-source`.
+  Package build gate: `just check-packages [names...]` builds every non-default
+  `packages.<system>.*` attr (or the named ones); `just check` only evaluates them, so run
+  this after touching `overlays/`, `flake/packages.nix` or a package pin.
 - Build only:
   `rom build .#nixosConfigurations.trantor.config.system.build.toplevel -- --out-link result`
   (substitution on; use `--option substitute false` only for a one-off debug build or while
@@ -212,7 +215,7 @@ Builds and substitution
   fetch only works on the host network.
 - `just check-source` and `just flag` pass `--option substitute false`; `just check`, `check-fast`
   and the deploy/switch targets do not. `just check` keeps substitution on because its checks take
-  tool *outputs* from nixpkgs, not a toolchain (the build-graph bill of the 23 checks is in the
+  tool *outputs* from nixpkgs, not a toolchain (the build-graph bill of the 24 checks is in the
   `Justfile`). Use `just check-source` for the deliberate from-scratch proof and whenever the proxy
   is down (stalled lookups cost minutes).
 - Sandboxed builds have no network: prefetch blocked sources with `just seed`
