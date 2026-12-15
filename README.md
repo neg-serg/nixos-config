@@ -45,13 +45,13 @@
 
 🎯 **What makes this configuration special:**
 
-- 🚄 **Blazingly Fast Builds** - Optimized evaluation with module archiving
+- 🚄 **Blazingly Fast Builds** - Optimized evaluation with pinned inputs, eval-cache and the eval-gate
 - 🎮 **Gaming-First Design** - CPU isolation, low-latency optimizations, VRR support
 - 🔧 **Developer Paradise** - Multi-language support (Rust, C++, Python), AI tools
 - 🎨 **Beautiful Hyprland** - semantic workspaces on hy3, scratchpads, custom pleamar shell
 - 📦 **On-Demand Packages** - stock tools exposed as flake attrs, built by a launcher on first use instead of sitting in the system closure
 - 🧩 **Modular Architecture** - domain modules with feature flags
-- 🔄 **Local Gates** - pre-commit hook (`just lint`) plus `nix flake check -L`; no CI service runs this repo
+- 🔄 **Local Gates** - pre-commit hook (`just lint`), manual `just check` (`nix flake check -L`) and `just check-packages`; no CI service runs this repo
 
 ---
 
@@ -127,19 +127,14 @@ graph TB
 
 ```mermaid
 flowchart LR
-    A[📝 Edit Config] --> B{🔍 Pre-commit + flake check}
-    B -->|✅ Pass| C[🎨 Format]
-    B -->|❌ Fail| A
-    C --> D[🔎 Lint]
-    D --> E[🏗️ Build]
-    E --> F{🧪 Test}
-    F -->|✅| G[🚀 Deploy]
-    F -->|❌| A
-    
+    A[📝 Edit Config] --> B[🎨 just fmt]
+    B --> C[🔎 just lint / pre-commit]
+    C --> D[✅ just check]
+    D --> E[📦 just check-packages when packages change]
+    E --> F[🚀 just switch-sudo by human]
+
     style A fill:#5277C3,color:#fff
-    style G fill:#4CAF50,color:#fff
-    style B fill:#FF9800,color:#fff
-    style F fill:#FF9800,color:#fff
+    style F fill:#4CAF50,color:#fff
 ```
 
 ---
@@ -254,8 +249,8 @@ just check-packages
 # 🏗️ Build without switching (builds as you; root cannot fetch the private aurora input)
 rom build .#nixosConfigurations.trantor.config.system.build.toplevel -- --out-link result
 
-# 🚀 Rebuild and switch
-just deploy
+# 🚀 Rebuild and switch (password-gated; `just deploy` requires agentSwitch on)
+just switch-sudo
 
 # 🪝 Enable repo git hooks (lint + commit-msg scope check)
 just hooks-enable
@@ -281,34 +276,30 @@ nix-apps clean renoise # drop the pin; the store path survives until GC
 ### 🔄 Local Gates (no CI service)
 
 > [!IMPORTANT]
-> Changes are validated by the pre-commit hook (`just lint`) and `nix flake check -L`
+> The pre-commit hook runs `just lint --changed`; `just check` (`nix flake check -L`) is the manual
+> flake gate of record, and no CI service runs this repo.
 >
 > `just check` evaluates the on-demand package outputs but does not build them;
 > `just check-packages` is the explicit build gate for those packages (heavy, so
 > it is not part of `just check`).
 
 ```mermaid
-graph LR
-    A[📝 Commit] --> B[🎨 Format Check]
-    B --> C[🔎 Lint Check]
-    C --> D[🧪 Build Test]
-    D --> E[✅ NixOS Eval]
-    E --> F[🎯 Custom Checks]
-    F --> G{All Pass?}
-    G -->|Yes| H[✅ Success]
-    G -->|No| I[❌ Fail]
-    
+flowchart LR
+    A[📝 Edit] --> B[just lint / pre-commit]
+    B --> C[just check]
+    C --> D[just check-packages when packages change]
+    D --> E[just switch-sudo by human]
+
     style A fill:#5277C3,color:#fff
-    style H fill:#4CAF50,color:#fff
-    style I fill:#f44336,color:#fff
+    style E fill:#4CAF50,color:#fff
 ```
 
-**Automated Checks:**
-- ✅ Code formatting (nixfmt/treefmt)
-- ✅ Static analysis (statix)
-- ✅ CSS syntax validation
-- ✅ Shell script checks
-- ✅ Full config evaluation
+**Local checks:**
+
+- `just lint` — `statix`/`deadnix`/`guards`, `ruff`/`black --check`, `taplo`, `selene`, Hyprland vars, path/doc-link/domain-map/markdown-language guards, Lua/JS/JSON/TOML/CSS-brace/shell syntax (`osh -n`), package annotations, and the `devchecks` test suite when `pytest` is available.
+- `just check` — evaluates every flake output and builds all 24 flake checks (`nix flake check -L`); run it manually.
+- `just check-packages` — builds the custom/on-demand package outputs.
+- `just fmt` — formats with nixfmt, shfmt, black, mdformat and taplo; `just lint` checks Python formatting only.
 
 ---
 
@@ -460,6 +451,9 @@ Quick-access overlays for common applications:
 | ⬇️ **torrment** | Rustmission | `Super+T` | 98% × 40% (top-left) |
 | 📊 **teardown** | btop, plus the live dmesg log in a lazytail tab | `Super+D` | 98% × 50% (top-left) |
 | 🔁 **rebuild** | `just deploy` | `Super+Shift+N` | 98% × 50% (top-left) |
+
+The rebuild scratchpad runs `just deploy`, the polkit path; it fails while
+`features.security.agentSwitch` is off — use `just switch-sudo` from a terminal instead.
 
 `Super+Shift+H` hides all scratchpads. Every row mirrors the class match, bind and window rule in
 `files/gui/hypr/hyprland.lua`; there is no Discord/Vesktop scratchpad.

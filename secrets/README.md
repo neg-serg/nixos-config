@@ -4,11 +4,11 @@ Encrypted secrets for the configuration.
 
 ## Documentation
 
-- Vaultix migration guidance: `../docs/runbook-vaultix-migration.md`
+- SOPS conventions and safety rules: [`AGENTS.md`](AGENTS.md)
 
 ## Usage
 
 ```bash
-sops secrets/my-secrets.yaml     # Edit secrets
-sops -d secrets/my-secrets.yaml  # Decrypt
+sops -i secrets/my-secrets.sops.yaml          # Edit in place
+sops filestatus secrets/my-secrets.sops.yaml  # Inspect metadata without decrypting
 ```

@@ -13,9 +13,10 @@ discover checkers -> run them -> fix findings -> verify -> commit.
 
 1. **Discover checkers** — the repo's own gates:
 
-   - `just fmt` (format), `just lint` (statix, deadnix, package annotations, osh -n, shellcheck)
+   - `just fmt` (format), `just lint` (statix, deadnix, guards, ruff/black, taplo, selene, syntax,
+     package annotations, devchecks)
    - `just check` (nix flake check) — heavy; run before commit, not for every fix
-   - language-specific: cargo fmt/clippy, rustfmt, python compileall, hyprland vars, qml syntax
+   - language-specific: cargo fmt/clippy, rustfmt, python compileall, hyprland vars
 
 1. **Baseline**: run the fast ones first (`just fmt`, `just lint`) and record the failure list
    (file:line, message). Do not start fixing before the full list is known.

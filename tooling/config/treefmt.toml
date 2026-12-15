@@ -19,7 +19,7 @@ options = []
 includes = ["*.nix"]
 
 # Remove unused attributes from Nix files in-place
-## Nix linters (deadnix/statix) run in flake checks; keep only formatters here.
+## Nix linters (deadnix/statix) run in `just lint`; keep only formatters here.
 
 # Shell: format POSIX/Bash scripts (exclude zsh)
 [formatter.shfmt]
@@ -27,7 +27,7 @@ command = "shfmt"
 options = ["-w", "-i", "2", "-ci", "-bn", "-sr"]
 includes = ["**/*.sh", "**/*.bash"]
 
-## Shellcheck runs in 'just lint' (opt-in by shebang).
+## Shell syntax runs in `just lint` via `all_syntax` (`osh -n`); shellcheck is not part of lint.
 
 # Python: auto-fix with ruff, then format with black
 [formatter.black]

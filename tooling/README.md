@@ -60,6 +60,7 @@ machine-specific paths. A new repo gate is not written here — it goes to `chec
 | `lint.sh`            | the `just lint` driver: gates concurrently, output replayed in table order               |
 | `lib.sh`             | shared `repo_root` and the assertion harness the shell tests use                         |
 | `build-toplevel.sh`  | build trantor through the eval gate, assert the realised artifact                        |
+| `check-packages.sh`  | build gate for the flake's custom/on-demand package outputs                              |
 | `nixos-eval-gate.sh` | memoize the two `nix eval` answers an agent loop asks for (`eval-gate/` holds the seams) |
 | `flake-bump-own.sh`  | bump neg's own tack pins, keep the ones that still evaluate, commit .tack                |
 | `nix-seed-fods.sh`   | seed missing fixed-output sources through the SOCKS5 proxy                               |

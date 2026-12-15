@@ -48,14 +48,14 @@ generation comes from `just switch-sudo`, which prompts for the password.
 
 ## Options
 
-| Flag             | Description        |
-| ---------------- | ------------------ |
-| `--flake .#host` | Use flake for host |
-| `--show-trace`   | Show error trace   |
-| `--dry-run`      | Preview changes    |
+- `just switch-sudo [host]` and `just deploy [host]` take an optional host argument (default
+  `trantor`); `just deploy-debug [host]` is the verbose build variant.
+- `just agent-switch <toplevel>` takes the store path printed by the build.
+- `just check-eval` is the optional full flake evaluation after touching `checks/`, `overlays/` or a
+  devShell; `just check` remains the gate of record.
 
-`--upgrade` is deliberately absent: it moves flake inputs, and this flake declares none — pins move
-through `tack update` (see `just update` and `.tack/pins.toml`).
+`--upgrade` is deliberately absent from `nixos-rebuild`: it moves flake inputs, and this flake
+declares none — pins move through `tack update` (see `just update` and `.tack/pins.toml`).
 
 ## Troubleshooting
 
@@ -139,10 +139,10 @@ both flags back on restores it.
 
 `sudo` is password-gated: the `nixos-rebuild` and `env *` NOPASSWD entries do not exist
 (`modules/security/default.nix` — passwordless arbitrary root, since the activated flake is
-user-writable), `security.pam.sshAgentAuth` is off (the login key has no passphrase and is not
-loaded into the agent, so `sudo -n` cannot authenticate itself), and `features.security.tpmSudo` is
-off on this host. With the agent-switch mechanism off there is **no** passwordless root path left.
-Never add `-n` to a sudo command.
+user-writable), `security.pam.sshAgentAuth` is off (the passphrase-less login key is autoloaded into
+ssh-agent, so PAM must not consult it for sudo), and `features.security.tpmSudo` is off on this
+host. With the agent-switch mechanism off there is **no** passwordless switch path left. Never add
+`-n` to a sudo command.
 
 ## Automatic rollout (watcher)
 
@@ -154,10 +154,11 @@ path to `.agent/switch-request` — the same request an agent makes by hand abov
 `nixos-agent-rollout` itself and waits for the result. The report goes to ntfy, the desktop and
 Telegram.
 
-Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the watcher itself and
-`.tack/` are **not** deployed automatically: the report asks for `just switch-sudo` instead, because
-a wrong secret/VPN/security-module change can lock the host out, and the pin lock is the only gate
-on external sources that no signature check covers.
+Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the rollout/eval-gate
+modules and `.tack/` are among the risky paths (`features.system.rolloutWatch.riskyPaths`) that are
+**not** deployed automatically: the report asks for `just switch-sudo` instead, because a wrong
+secret/VPN/security-module change can lock the host out, and the pin lock is the only gate on
+external sources that no signature check covers.
 
 - state (`head`, `status`, `base`, the last `check.log`/`build.log`):
   `~/.local/state/nixos-rollout-watch/`

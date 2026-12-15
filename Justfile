@@ -297,8 +297,8 @@ fmt:
 # Evaluate every flake output and build every `checks.<system>.*` derivation.
 #
 # Substitution stays ON. A check asserts something about *this tree*; what it
-# takes from nixpkgs is tool outputs (grep, gawk, git, jq, sd, just, and
-# ShellCheck behind nixos-agent-switch), not a from-source toolchain.
+# takes from nixpkgs is tool outputs (grep, gawk, git, jq, sd, just, ...), not a
+# from-source toolchain.
 # `--option substitute false` bought no signal the checks test and charged the
 # whole build graph for it: 5.7k store paths / ~39 GiB across the 24 checks,
 # with GHC, LLVM, clang and rustc among them, all compiled here once nixpkgs
