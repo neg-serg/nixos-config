@@ -7,7 +7,7 @@
 }:
 let
   guiEnabled = config.lib.neg.enabled "gui";
-  quickshellEnabled = config.lib.neg.quickshellEnabled;
+  quickshellEnabled = config.lib.neg.enabled "gui.qt";
   hostSystem = pkgs.stdenv.hostPlatform.system;
   rsmetrxPkg =
     if inputs ? rsmetrx then

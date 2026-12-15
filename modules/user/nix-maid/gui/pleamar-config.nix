@@ -12,6 +12,6 @@
 # and worker sources are locked, not where the scenes are read from.
 { config, ... }:
 {
-  pleamar-config.enable = config.lib.neg.pleamarEnabled;
+  pleamar-config.enable = config.lib.neg.enabled "gui.pleamar";
   pleamar-config.liveRoot = "${config.lib.neg.homeDir}/src/nix/pleamar-config";
 }

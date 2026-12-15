@@ -23,7 +23,7 @@ let
   systemdUser = config.lib.neg.systemdUser;
 in
 {
-  config = lib.mkIf config.lib.neg.wallpaperVideoEnabled {
+  config = lib.mkIf (config.lib.neg.enabled "gui.wallpaperVideo") {
     systemd.user.services.wallpaper-video = systemdUser.mkUserService {
       presets = [
         "graphicalSession"

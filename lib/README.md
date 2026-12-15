@@ -69,6 +69,9 @@ Custom Nix library files, imported via `specialArgs.opts` / `lib/opts.nix` and d
 
 Runtime helpers (`mkHomeFiles`, `path`, `pathExists`, `enabled`, …) live on `config.lib.neg`
 (defined in `flake/nixos.nix` specialArgs + exposed via `modules/core/neg.nix`), not under `lib/`.
+Domain modules extend `config.lib.neg` with their own predicates (`web` in
+`modules/user/nix-maid/web/defaults.nix`, `wifiEnabled` in `modules/system/net/wifi.nix`);
+`modules/core/neg.nix` carries only cross-domain helpers and the effective `enabled`.
 
 ## Repo-root file references
 

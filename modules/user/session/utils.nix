@@ -6,7 +6,7 @@
 let
   devSpeed = config.lib.neg.enabled "devSpeed";
   guiEnabled = config.lib.neg.enabled "gui";
-  wifiEnabled = config.lib.neg.enabled "net.wifi";
+  wifiEnabled = config.lib.neg.wifiEnabled or false;
   menuPkgs = if guiEnabled && !devSpeed && wifiEnabled then [ pkgs.iwmenu ] else [ ]; # Launcher-driven Wi-Fi manager for Linux
   onDemand = config.lib.neg.onDemand pkgs;
 in

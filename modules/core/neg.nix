@@ -47,7 +47,8 @@ in
 
     # Expose helpers under config.lib.neg: the pure neg-helpers from
     # specialArgs (mkHomeFiles, importDir, ...) extended with helpers that
-    # close over config.
+    # close over config. Domain modules extend lib.neg with their own
+    # predicates (web in web/defaults.nix, wifiEnabled in system/net/wifi.nix).
     lib.neg =
       neg
       // repo
@@ -70,32 +71,6 @@ in
         # would then depend on `config`, evaluated before the config fixpoint
         # exists → infinite recursion (tried in the gate-adoption refactor).
         enabled = featureRequires.enabled config.features;
-
-        # Wi-Fi stack: the host profile opt-in (profiles.network.wifi.enable) or
-        # the net.wifi feature. Four modules used to repeat this predicate.
-        wifiEnabled = (config.profiles.network.wifi.enable or false) || enabled "net.wifi";
-
-        # Qt-capable GUI session: gui.qt is blocked by devSpeed in
-        # lib/feature-requires.nix. The Quickshell *panel* module and its
-        # `features.gui.quickshell` flag are gone; what still gates on this only
-        # needs Qt and a GUI session — waylandar (which brings its own Quickshell
-        # build) and the GUI extras in modules/user/gui-packages.nix.
-        quickshellEnabled = enabled "gui.qt";
-
-        # Pleamar shell: gui.pleamar is blocked by devSpeed in
-        # lib/feature-requires.nix. No Qt gate on purpose — pleamar is a single
-        # Rust binary and shares no part of the Quickshell/Qt stack.
-        pleamarEnabled = enabled "gui.pleamar";
-
-        # Looped video wallpaper: full GUI plus its own flag, never implied by
-        # another one — its pinned background window covers wl-daemon's output.
-        wallpaperVideoEnabled = enabled "gui.wallpaperVideo";
-
-        # Wallpaper picker: full GUI plus its own flag, never implied by another
-        # one. It is the pleamar scene `picker` and its unit is on demand, but the
-        # scene still reads a folder and hands the chosen picture to wl-daemon
-        # (pleamar-config: modules/shell.nix, shells/picker).
-        wallpaperPickerEnabled = enabled "gui.wallpaperPicker";
 
         # `repo.*` is spread in above from the top-level binding: repoRoot is a
         # real path, so `repo.path "files/x"` carries Nix path context and lands

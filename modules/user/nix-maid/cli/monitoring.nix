@@ -114,7 +114,7 @@ in
           attr = "sysdig";
         })
       ]
-      ++ (lib.optionals config.lib.neg.wifiEnabled [
+      ++ (lib.optionals (config.lib.neg.wifiEnabled or false) [
         pkgs.wavemon # Wireless device monitoring
       ]);
     }

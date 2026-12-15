@@ -8,7 +8,7 @@
   ...
 }:
 let
-  quickshellEnabled = config.lib.neg.quickshellEnabled;
+  quickshellEnabled = config.lib.neg.enabled "gui.qt";
   onDemand = config.lib.neg.onDemand pkgs;
 in
 {

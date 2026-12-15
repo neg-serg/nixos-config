@@ -5,7 +5,7 @@
   ...
 }:
 let
-  wifiEnabled = config.lib.neg.wifiEnabled;
+  wifiEnabled = config.lib.neg.wifiEnabled or false;
 in
 {
   environment.systemPackages = lib.unique (
