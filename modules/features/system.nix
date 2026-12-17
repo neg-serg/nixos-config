@@ -60,6 +60,8 @@
         Live git checkout the watcher deploys from. Not `repoRoot` from
         specialArgs: during a flake evaluation that is the store copy of the
         source, and the watcher must read the real checkout and its .git.
+        Fixed to /etc/nixos: the root agent-switch consumer and Justfile still
+        hardcode it, and an assertion enforces this value (ARCH-002).
       '';
 
       branch =
@@ -69,7 +71,7 @@
       interval = mkOpt lib.types.str "*-*-* *:0/2:00" "OnCalendar expression for the watcher timer.";
 
       riskyPaths = mkOpt (lib.types.listOf lib.types.str) [ ] ''
-        Repo paths (regex prefixes) whose change makes the watcher stop and ask for
+        Repo literal path prefixes whose change makes the watcher stop and ask for
         a manual switch instead of deploying: a wrong secret, VPN or security-module
         change can lock the host out, and the watcher is itself part of the
         deployment mechanism. `.tack/` belongs here too: the pin lock is the only
@@ -107,6 +109,7 @@
         Live git checkout the bump operates on. Not `repoRoot` from specialArgs:
         during a flake evaluation that is the store copy of the source, and the
         script commits into the checkout that has the .git directory.
+        Fixed to /etc/nixos alongside rolloutWatch.repo (ARCH-002).
       '';
 
       calendar =
@@ -153,5 +156,13 @@
     "tooling/scripts/flake-bump-own.sh"
     "Justfile"
     ".tack/"
+    # The gate definitions themselves: the watcher runs `just check-fast` from
+    # the commit it deploys, so weakening a check or hook would otherwise ride
+    # the same automatic switch.
+    "flake/checks/"
+    "flake/parts/30-checks.nix"
+    "tooling/checks/"
+    "tooling/scripts/lint.sh"
+    ".githooks/"
   ];
 }
