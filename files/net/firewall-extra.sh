@@ -1,5 +1,10 @@
-# The LAN proxy belongs to the trusted uplink only. RFC1918 source filtering
-# alone would also admit neighbours on net0 and other untrusted LANs.
+# Authenticated LAN SOCKS5 proxy (10810). The home router LAN can be on net1
+# (static uplink) or net0 (DHCP while the 10G uplink is unplugged), so accept
+# private sources on both wired LANs; wlan0, br0 and non-private sources stay
+# closed.
+iptables -A nixos-fw -i net0 -s 10.0.0.0/8 -p tcp --dport 10810 -j nixos-fw-accept
+iptables -A nixos-fw -i net0 -s 172.16.0.0/12 -p tcp --dport 10810 -j nixos-fw-accept
+iptables -A nixos-fw -i net0 -s 192.168.0.0/16 -p tcp --dport 10810 -j nixos-fw-accept
 iptables -A nixos-fw -i net1 -s 10.0.0.0/8 -p tcp --dport 10810 -j nixos-fw-accept
 iptables -A nixos-fw -i net1 -s 172.16.0.0/12 -p tcp --dport 10810 -j nixos-fw-accept
 iptables -A nixos-fw -i net1 -s 192.168.0.0/16 -p tcp --dport 10810 -j nixos-fw-accept

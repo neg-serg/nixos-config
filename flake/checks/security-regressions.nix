@@ -13,14 +13,21 @@
 # network/privileged edges stubbed. Missing state may check and build, but must
 # never reach systemctl; an exact match with the running toplevel is the one
 # safe way to bootstrap. The same gate pins the root-owned agent lock,
-# unprivileged Telegram queue reads and the net1-only RFC1918 exceptions.
+# unprivileged Telegram queue reads and the net0/net1-only RFC1918 proxy
+# exceptions.
 
 mkScriptCheck "security-regressions" [ pkgs.gnugrep ] ''
   fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
   firewall=${../../files/net/firewall-extra.sh}
-  unscoped=$(grep -E 'dport (10810|2222|5900)' "$firewall" | grep -v -- '-i net1' || true)
-  [ -z "$unscoped" ] || fail "proxy/VM firewall rule without net1: $unscoped"
+  unscoped_proxy=$(grep 'dport 10810' "$firewall" | grep -vE -- '-i (net0|net1)' || true)
+  [ -z "$unscoped_proxy" ] || fail "proxy firewall rule outside net0/net1: $unscoped_proxy"
+  for iface in net0 net1; do
+    grep -q -- "-i $iface .*--dport 10810" "$firewall" \
+      || fail "proxy firewall rule for $iface is missing"
+  done
+  unscoped_vm=$(grep -E 'dport (2222|5900)' "$firewall" | grep -v -- '-i net1' || true)
+  [ -z "$unscoped_vm" ] || fail "VM firewall rule without net1: $unscoped_vm"
   if grep 'dport 53317' "$firewall" | grep -q -- '-i net1'; then
     fail "LocalSend must remain available on any LAN"
   fi
