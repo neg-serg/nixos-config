@@ -3,9 +3,10 @@
 # (keep this header in sync with the code it describes)
 #
 
-# - Bundle profiles: `features.profiles` is a list of bundle names; each name
-#   imports `modules/profiles/<name>.nix`, which sets flag defaults with
-#   `mkDefault` (later entries win): `desktop`, `gaming`, `dev`.
+# - Bundle profiles: `features.profiles` lists bundle names; each name imports
+#   `modules/profiles/<name>.nix`, which sets flag defaults with `mkDefault`.
+#   The list is an unordered set: overlapping flags must agree or eval conflicts
+#   with a multiple-definition error. Profiles: `desktop`, `gaming`, `dev`.
 
 # - Option profiles: a separate mechanism. `profiles.<name>.enable` gates
 #   kernel/performance/security settings; the files live next to what they
