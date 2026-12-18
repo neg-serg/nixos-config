@@ -1,10 +1,7 @@
-/* neg-gtk — GTK4 / libadwaita palette override on top of Adwaita.
+/* neg-gtk — GTK4 / libadwaita override, @imported by ~/.config/gtk-4.0/gtk.css.
  * Palette: neg.nvim (lua/neg/palette.lua) — pure black ground, neutral
  * raised surfaces, readable steel-blue text ramp, #005faf accent.
- *
- * libadwaita 1.10 maps its rules to :root CSS variables. The user sheet is
- * loaded after libadwaita and adw-gtk3's GTK4 copy, so the :root block also
- * overrides the tweaks that pin --accent-bg-color to --accent-blue (#3584e4).
+ * The :root block overrides adw-gtk3's GTK4 tweaks that pin --accent-blue.
  */
 
 /* ── Palette ─────────────────────────────────────────────────────────── */

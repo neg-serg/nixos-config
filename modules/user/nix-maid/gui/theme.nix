@@ -15,6 +15,12 @@ let
 
   gtkThemeName = config.features.gui.gtkTheme or "neg-gtk";
 
+  # GTK4 sheet split: gtk.css is a stable @import wrapper, so a prefers-contrast
+  # toggle re-reads the palette file from disk in running apps.
+  gtk4PaletteCss =
+    if gtkThemeName == "neg-gtk" then negGtk4Css else "/* neg-gtk palette disabled */\n";
+  gtk4PaletteFile = pkgs.writeText "neg-gtk-palette.css" gtk4PaletteCss;
+
   # neg-gtk maps to adw-gtk3-dark for both toolkits: GTK3 loads adw-gtk3's
   # GTK3 port; libadwaita apps ignore gtk-theme-name and use their own Adwaita
   # sheet, while plain GTK4 apps load adw-gtk3's GTK4 copy (the libadwaita CSS
@@ -57,7 +63,7 @@ let
   # GTK3 and GTK4 get separate files: libadwaita exposes a different (much
   # larger) set of named colors than GTK3's Adwaita.
   gtk3Css = if gtkThemeName == "neg-gtk" then negGtk3Css else "/* @import 'colors.css'; */";
-  gtk4Css = if gtkThemeName == "neg-gtk" then negGtk4Css else "/* @import 'colors.css'; */";
+  gtk4Css = "@import url(\"neg-gtk-palette.css\");\n";
 
   # GSettings schemas for the whole session. This is not a GNOME session, so
   # nothing links the installed packages' `share/gsettings-schemas` into the
@@ -96,6 +102,56 @@ let
         pkgs.gtk3 # org.gtk.Settings.* for GTK3
         pkgs.gtk4 # org.gtk.gtk4.Settings.* for GTK4
       ];
+
+  themeFingerprint = builtins.hashString "sha256" (
+    lib.concatStrings [
+      negGtk3Css
+      "\n"
+      gtk4PaletteCss
+      "\n"
+      gtkThemeName
+    ]
+  );
+
+  gsettings = "${pkgs.glib.bin}/bin/gsettings";
+
+  # GTK4 loads ~/.config/gtk-4.0/gtk.css once, but a prefers-contrast change
+  # makes it reparse the sheet and re-read @import targets. Toggling the
+  # high-contrast GSettings key through the settings portal therefore refreshes
+  # the palette file in running libadwaita/GTK4 apps; restore the old value.
+  gtkRefresh = pkgs.writeShellScript "neg-gtk-refresh" ''
+    set -u
+    export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    export DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+    export GSETTINGS_SCHEMA_DIR="''${GSETTINGS_SCHEMA_DIR:-${gsettingsSchemaDir}}"
+    export GIO_EXTRA_MODULES="''${GIO_EXTRA_MODULES:-${lib.getLib pkgs.dconf}/lib/gio/modules}"
+    stamp=${lib.escapeShellArg "${config.lib.neg.homeDir}/.local/state/neg-gtk-theme.stamp"}
+    current=${lib.escapeShellArg themeFingerprint}
+    if [ "$(cat "$stamp" 2>/dev/null || true)" = "$current" ]; then
+      exit 0
+    fi
+    palette=${lib.escapeShellArg "${config.lib.neg.homeDir}/.config/gtk-4.0/neg-gtk-palette.css"}
+    expected=${lib.escapeShellArg "${gtk4PaletteFile}"}
+    i=0
+    while [ "$i" -lt 50 ] && [ "$(readlink -f "$palette" 2>/dev/null || true)" != "$expected" ]; do
+      sleep 0.2
+      i=$((i + 1))
+    done
+    if [ "$(readlink -f "$palette" 2>/dev/null || true)" != "$expected" ]; then
+      exit 0
+    fi
+    old=$(${gsettings} get org.gnome.desktop.a11y.interface high-contrast 2>/dev/null || true)
+    case "$old" in true|false) ;; *) old=false ;; esac
+    if [ "$old" = true ]; then flip=false; else flip=true; fi
+    if ! ${gsettings} set org.gnome.desktop.a11y.interface high-contrast "$flip" >/dev/null 2>&1; then
+      exit 0
+    fi
+    sleep 0.2
+    ${gsettings} set org.gnome.desktop.a11y.interface high-contrast "$old" >/dev/null 2>&1 || true
+    mkdir -p "$(dirname "$stamp")" 2>/dev/null || true
+    printf '%s\n' "$current" > "$stamp" 2>/dev/null || true
+    exit 0
+  '';
 in
 {
   config = lib.mkIf (config.lib.neg.enabled "gui") (
@@ -168,6 +224,7 @@ in
         ".config/gtk-3.0/gtk.css".text = gtk3Css;
         ".config/gtk-4.0/settings.ini".text = gtk4Ini;
         ".config/gtk-4.0/gtk.css".text = gtk4Css;
+        ".config/gtk-4.0/neg-gtk-palette.css".source = gtk4PaletteFile;
 
         ".config/gtk-2.0/gtkrc".text = ''
           gtk-theme-name="${realThemeName}"
@@ -191,6 +248,11 @@ in
           Theme=${iconTheme}
         '';
       })
+      {
+        # Runs after every nix-maid home activation (ExecStartPost), so the
+        # palette symlink is already updated before the refresh trigger fires.
+        systemd.user.services.maid-activation.serviceConfig.ExecStartPost = gtkRefresh;
+      }
     ]
   );
 }
