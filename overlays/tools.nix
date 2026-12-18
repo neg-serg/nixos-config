@@ -11,6 +11,15 @@ in
     shellcheck = prev.emptyDirectory;
   };
 
+  # cliphist ships helper scripts for every picker it knows, each pinning its
+  # picker into the runtime closure. Only `cliphist store` is used here, so drop
+  # the wofi helper and keep wofi out of the system closure.
+  cliphist = prev.cliphist.overrideAttrs (old: {
+    postInstall = (old.postInstall or "") + ''
+      rm "$out/bin/cliphist-wofi-img"
+    '';
+  });
+
   # lazytail: terminal log viewer (ratatui) with live filtering, follow mode and
   # an MCP server. The fork owns the recipe (github:neg-serg/lazytail); it is
   # built against this package set and still rustSlim-wrapped here.
