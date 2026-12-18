@@ -151,6 +151,7 @@
   # CLI (list/install/uninstall/run). Workflow: see the wine-apps DSH skill.
   features.wine.enable = true;
   features.wine.apps = { }; # Windows apps for the wineapps CLI; add only what you need
+  features.gui.hyprKdeconnect.enable = false; # no KDE Connect RemoteDesktop portal backend
   features.gui.vicinae.manageConfig = true; # Nix-managed vicinae theme/settings (neg.nvim-style)
   # Hyprwhspr (features.gui.hyprwhspr): hold ALT+` to dictate into the focused
   # window — the speech-stack whisper.cpp server (:8002) transcribes on the GPU
