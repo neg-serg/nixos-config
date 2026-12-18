@@ -15,21 +15,17 @@ let
 
   gtkThemeName = config.features.gui.gtkTheme or "neg-gtk";
 
-  # nixos-unstable removed the GTK2/murrine-based themes (flat-remix-gtk,
-  # flight-gtk-theme, andromeda-gtk-theme) — they were dropped upstream.
-  # neg-gtk maps to adw-gtk3-dark: its GTK3 half is a libadwaita port and uses
-  # the same window_bg_color/accent_bg_color names as GTK4, so a single palette
-  # (files/gui/neg-gtk{3,4}.css) recolors both toolkits.
+  # neg-gtk maps to adw-gtk3-dark for both toolkits: GTK3 loads adw-gtk3's
+  # GTK3 port; libadwaita apps ignore gtk-theme-name and use their own Adwaita
+  # sheet, while plain GTK4 apps load adw-gtk3's GTK4 copy (the libadwaita CSS
+  # plus tweaks). One palette (files/gui/neg-gtk{3,4}.css) recolors both, and
+  # the GTK4 :root variables override the tweaks' blue accent.
   realThemeName =
     {
       "neg-gtk" = "adw-gtk3-dark";
       "Flat-Remix-GTK-Blue-Darkest" = "adw-gtk3-dark";
     }
     .${gtkThemeName} or gtkThemeName;
-
-  # GTK4 keeps the built-in Adwaita: libadwaita apps ignore gtk-theme-name, and
-  # adw-gtk3's gtk-4.0 directory is only a frozen copy of Adwaita.
-  gtk4ThemeName = "Adwaita";
 
   gtkThemePkg =
     {
@@ -52,9 +48,7 @@ let
     "gtk-theme-name" = realThemeName;
   };
 
-  gtk4Settings = gtk3Settings // {
-    "gtk-theme-name" = gtk4ThemeName;
-  };
+  gtk4Settings = gtk3Settings;
 
   gtk3Ini = lib.generators.toINI { } { Settings = gtk3Settings; };
   gtk4Ini = lib.generators.toINI { } { Settings = gtk4Settings; };

@@ -1,87 +1,86 @@
-/* neg-gtk — GTK4 / libadwaita palette override, applied on top of Adwaita.
+/* neg-gtk — GTK4 / libadwaita palette override on top of Adwaita.
+ * Palette: neg.nvim (lua/neg/palette.lua) — pure black ground, neutral
+ * raised surfaces, readable steel-blue text ramp, #005faf accent.
  *
- * Palette source: neg.nvim, kept in sync with the other themed surfaces of this
- * repo (palettes 25/247/251, vicinae, btop midnight-ocean).
- *
- *   background  #000000 (view) -> #040f1c (window) -> #0c1c30 (card/headerbar)
- *   text        #a4b3c6, secondary #6d839e, bright #d1e5ff
- *   accent      #005faf (surfaces), #5c9fdf (text)
- *   states      success #007a66, error #6b0f2a, warning #c8a8ef
- *
- * Notes:
- *  - libadwaita ignores both GTK_THEME and gtk-application-prefer-dark-theme;
- *    dark mode has to come from org.gnome.desktop.interface color-scheme
- *    (prefer-dark), which modules/user/nix-maid/gui/theme.nix sets via dconf.
- *  - The full set of names below is the one libadwaita itself defines; every
- *    name it does not get from us stays at Adwaita's default (light!) value,
- *    which is what produced a half-light window before.
- *  - Colors are defined unconditionally (not inside a prefers-color-scheme
- *    query) so the palette also holds for apps that request the light variant.
- *  - The legacy theme_* aliases are kept for plain GTK4 apps (Adwaita theme)
- *    and for the shared GTK3 code paths of mixed applications.
+ * libadwaita 1.10 maps its rules to :root CSS variables. The user sheet is
+ * loaded after libadwaita and adw-gtk3's GTK4 copy, so the :root block also
+ * overrides the tweaks that pin --accent-bg-color to --accent-blue (#3584e4).
  */
 
 /* ── Palette ─────────────────────────────────────────────────────────── */
 
-@define-color neg_bg          #040f1c;
-@define-color neg_bg_dark     #000000;
-@define-color neg_bg_card     #0c1c30;
-@define-color neg_bg_widget   #10233a;
-@define-color neg_bg_hover    #1c334e;
-@define-color neg_border      #2b4462;
-@define-color neg_border_dim  #1c334e;
+/* Ground and neutral surfaces: bclr, bg_panel (lighten 6%), bg_float (8%),
+ * culc; borders mirror Pmenu's #272727. */
+@define-color neg_bg          #000000;
+@define-color neg_bg_panel    #0f0f0f;
+@define-color neg_bg_float    #141414;
+@define-color neg_bg_hover    #1c1c1c;
+@define-color neg_bg_active   #272727;
+@define-color neg_border      #272727;
+@define-color neg_border_dim  #1c1c1c;
+
+/* Text ramp: col20 primary, norm muted, whit bright, dbng dim. */
 @define-color neg_fg          #a4b3c6;
-@define-color neg_fg_dim      #6d839e;
+@define-color neg_fg_muted    #6c7e96;
 @define-color neg_fg_bright   #d1e5ff;
+@define-color neg_fg_dim      #506a7d;
+
+/* Accent and selection: keyword3/search, readable link blue, high, kitty bg. */
 @define-color neg_accent      #005faf;
 @define-color neg_accent_text #5c9fdf;
+@define-color neg_highlight   #a5c1e6;
 @define-color neg_select_bg   #0d1824;
+
+/* States: diff_add/diff_delete/warning with readable text stops. */
 @define-color neg_success     #007a66;
+@define-color neg_success_fg  #53a6a6;
 @define-color neg_error       #6b0f2a;
+@define-color neg_error_fg    #cf4f88;
 @define-color neg_warning     #c8a8ef;
+@define-color neg_warning_fg  #1b1030;
 
 /* ── Surfaces ────────────────────────────────────────────────────────── */
 
 @define-color window_bg_color     @neg_bg;
 @define-color window_fg_color     @neg_fg;
-@define-color view_bg_color       @neg_bg_dark;
+@define-color view_bg_color       @neg_bg;
 @define-color view_fg_color       @neg_fg;
 
-@define-color headerbar_bg_color        @neg_bg_card;
-@define-color headerbar_fg_color        @neg_fg;
-@define-color headerbar_border_color    @neg_border;
-@define-color headerbar_backdrop_color  @neg_bg;
-@define-color headerbar_shade_color     rgba(0, 0, 6, 0.36);
-@define-color headerbar_darker_shade_color rgba(0, 0, 12, 0.90);
+@define-color headerbar_bg_color           @neg_bg_panel;
+@define-color headerbar_fg_color           @neg_fg;
+@define-color headerbar_border_color       @neg_border;
+@define-color headerbar_backdrop_color     @neg_bg;
+@define-color headerbar_shade_color        rgba(0, 0, 0, 0.55);
+@define-color headerbar_darker_shade_color rgba(0, 0, 0, 0.85);
 
-@define-color sidebar_bg_color            @neg_bg_card;
-@define-color sidebar_fg_color            @neg_fg;
-@define-color sidebar_backdrop_color      #08152a;
-@define-color sidebar_border_color        rgba(0, 0, 6, 0.36);
-@define-color sidebar_shade_color         rgba(0, 0, 6, 0.25);
+@define-color sidebar_bg_color       @neg_bg_panel;
+@define-color sidebar_fg_color       @neg_fg;
+@define-color sidebar_backdrop_color @neg_bg;
+@define-color sidebar_border_color   @neg_border_dim;
+@define-color sidebar_shade_color    rgba(0, 0, 0, 0.45);
 
 @define-color secondary_sidebar_bg_color       @neg_bg;
 @define-color secondary_sidebar_fg_color       @neg_fg;
-@define-color secondary_sidebar_backdrop_color #02070f;
-@define-color secondary_sidebar_border_color   rgba(0, 0, 6, 0.36);
-@define-color secondary_sidebar_shade_color    rgba(0, 0, 6, 0.25);
+@define-color secondary_sidebar_backdrop_color @neg_bg;
+@define-color secondary_sidebar_border_color   @neg_border_dim;
+@define-color secondary_sidebar_shade_color    rgba(0, 0, 0, 0.45);
 
-@define-color card_bg_color    @neg_bg_widget;
+@define-color card_bg_color    @neg_bg_float;
 @define-color card_fg_color    @neg_fg;
-@define-color card_shade_color rgba(0, 0, 6, 0.36);
+@define-color card_shade_color rgba(0, 0, 0, 0.45);
 
-@define-color dialog_bg_color  @neg_bg_card;
+@define-color dialog_bg_color  @neg_bg_float;
 @define-color dialog_fg_color  @neg_fg;
 
-@define-color popover_bg_color    @neg_bg_card;
+@define-color popover_bg_color    @neg_bg_float;
 @define-color popover_fg_color    @neg_fg;
-@define-color popover_shade_color rgba(0, 0, 6, 0.25);
+@define-color popover_shade_color rgba(0, 0, 0, 0.45);
 
-@define-color thumbnail_bg_color @neg_bg_widget;
-@define-color thumbnail_fg_color @neg_fg_dim;
+@define-color thumbnail_bg_color @neg_bg_float;
+@define-color thumbnail_fg_color @neg_fg_muted;
 
-@define-color shade_color              rgba(0, 0, 6, 0.25);
-@define-color scrollbar_outline_color  rgba(0, 0, 12, 0.95);
+@define-color shade_color             rgba(0, 0, 0, 0.45);
+@define-color scrollbar_outline_color rgba(0, 0, 0, 0.9);
 
 /* ── Accent and status colors ────────────────────────────────────────── */
 
@@ -91,46 +90,153 @@
 
 @define-color destructive_bg_color @neg_error;
 @define-color destructive_fg_color #ffdfe6;
-@define-color destructive_color    #ff9fb0;
+@define-color destructive_color    @neg_error_fg;
 
 @define-color success_bg_color @neg_success;
 @define-color success_fg_color #d6fff5;
-@define-color success_color    #4fc2a6;
+@define-color success_color    @neg_success_fg;
 
 @define-color warning_bg_color @neg_warning;
-@define-color warning_fg_color #1b1030;
+@define-color warning_fg_color @neg_warning_fg;
 @define-color warning_color    @neg_warning;
 
 @define-color error_bg_color @neg_error;
 @define-color error_fg_color #ffdfe6;
-@define-color error_color    #ff9fb0;
+@define-color error_color    @neg_error_fg;
 
 /* ── Insensitive and borders ─────────────────────────────────────────── */
 
-@define-color insensitive_bg_color   #08152a;
-@define-color insensitive_base_color #050d17;
-@define-color insensitive_fg_color   #55677d;
+@define-color insensitive_bg_color   #0a0a0a;
+@define-color insensitive_base_color @neg_bg;
+@define-color insensitive_fg_color   @neg_fg_dim;
 
 @define-color borders           @neg_border;
 @define-color unfocused_borders @neg_border_dim;
 
 /* ── Legacy aliases (plain GTK4 widgets) ─────────────────────────────── */
 
-@define-color theme_bg_color      @neg_bg;
-@define-color theme_base_color    @neg_bg_dark;
-@define-color theme_fg_color      @neg_fg;
-@define-color theme_text_color    @neg_fg;
-@define-color theme_selected_bg_color @neg_accent;
+@define-color theme_bg_color   @neg_bg;
+@define-color theme_base_color @neg_bg;
+@define-color theme_fg_color   @neg_fg;
+@define-color theme_text_color @neg_fg;
+
+@define-color theme_selected_bg_color @neg_select_bg;
 @define-color theme_selected_fg_color @neg_fg_bright;
-@define-color theme_unfocused_bg_color   #08152a;
-@define-color theme_unfocused_base_color #02070f;
+
+@define-color theme_unfocused_bg_color   @neg_bg;
+@define-color theme_unfocused_base_color @neg_bg;
 @define-color theme_unfocused_fg_color   @neg_fg_dim;
 @define-color theme_unfocused_text_color @neg_fg_dim;
-@define-color theme_unfocused_selected_bg_color #0a4a8a;
-@define-color theme_unfocused_selected_fg_color #b9cde3;
+@define-color theme_unfocused_selected_bg_color @neg_select_bg;
+@define-color theme_unfocused_selected_fg_color @neg_fg_dim;
 
-@define-color bg_color          @neg_bg;
-@define-color text_color        @neg_fg;
-@define-color selected_bg_color @neg_accent;
-@define-color selected_fg_color @neg_fg_bright;
-@define-color content_view_bg   @neg_bg_dark;
+@define-color bg_color           @neg_bg;
+@define-color text_color         @neg_fg;
+@define-color selected_bg_color  @neg_select_bg;
+@define-color selected_fg_color  @neg_fg_bright;
+@define-color content_view_bg    @neg_bg;
+@define-color text_view_bg       @neg_bg;
+
+/* ── libadwaita 1.10 CSS variables ───────────────────────────────────── */
+
+/* Keep these in sync with the names above; adw-gtk3's GTK4 copy overrides
+ * --accent-bg-color back to Adwaita blue unless the user sheet sets it. */
+:root {
+  --window-bg-color: @neg_bg;
+  --window-fg-color: @neg_fg;
+  --view-bg-color: @neg_bg;
+  --view-fg-color: @neg_fg;
+
+  --headerbar-bg-color: @neg_bg_panel;
+  --headerbar-fg-color: @neg_fg;
+  --headerbar-border-color: @neg_border;
+  --headerbar-backdrop-color: @neg_bg;
+  --headerbar-shade-color: rgba(0, 0, 0, 0.55);
+  --headerbar-darker-shade-color: rgba(0, 0, 0, 0.85);
+
+  --sidebar-bg-color: @neg_bg_panel;
+  --sidebar-fg-color: @neg_fg;
+  --sidebar-backdrop-color: @neg_bg;
+  --sidebar-border-color: @neg_border_dim;
+  --sidebar-shade-color: rgba(0, 0, 0, 0.45);
+
+  --secondary-sidebar-bg-color: @neg_bg;
+  --secondary-sidebar-fg-color: @neg_fg;
+  --secondary-sidebar-backdrop-color: @neg_bg;
+  --secondary-sidebar-border-color: @neg_border_dim;
+  --secondary-sidebar-shade-color: rgba(0, 0, 0, 0.45);
+
+  --card-bg-color: @neg_bg_float;
+  --card-fg-color: @neg_fg;
+  --card-shade-color: rgba(0, 0, 0, 0.45);
+
+  --dialog-bg-color: @neg_bg_float;
+  --dialog-fg-color: @neg_fg;
+  --popover-bg-color: @neg_bg_float;
+  --popover-fg-color: @neg_fg;
+  --popover-shade-color: rgba(0, 0, 0, 0.45);
+
+  --thumbnail-bg-color: @neg_bg_float;
+  --thumbnail-fg-color: @neg_fg;
+
+  --accent-bg-color: @neg_accent;
+  --accent-fg-color: @neg_fg_bright;
+  --accent-color: @neg_accent_text;
+
+  --destructive-bg-color: @neg_error;
+  --destructive-fg-color: #ffdfe6;
+  --destructive-color: @neg_error_fg;
+
+  --success-bg-color: @neg_success;
+  --success-fg-color: #d6fff5;
+  --success-color: @neg_success_fg;
+
+  --warning-bg-color: @neg_warning;
+  --warning-fg-color: @neg_warning_fg;
+  --warning-color: @neg_warning;
+
+  --error-bg-color: @neg_error;
+  --error-fg-color: #ffdfe6;
+  --error-color: @neg_error_fg;
+
+  --shade-color: rgba(0, 0, 0, 0.45);
+  --scrollbar-outline-color: rgba(0, 0, 0, 0.9);
+
+  --overview-bg-color: @neg_bg_panel;
+  --overview-fg-color: @neg_fg;
+  --active-toggle-bg-color: @neg_fg_bright;
+  --active-toggle-fg-color: @neg_select_bg;
+}
+
+/* ── Selection and links ─────────────────────────────────────────────── */
+
+/* Selected rows follow neg's monochrome PmenuSel; text selection keeps
+ * neg's kitty background (#0d1824) with bright readable text. */
+row:selected,
+row:selected:focus,
+.navigation-sidebar row:selected,
+list > row:selected,
+listview > row:selected,
+gridview > child:selected,
+flowbox > flowboxchild:selected,
+columnview row:selected,
+treeview.view:selected {
+  background-color: @neg_bg_active;
+  color: @neg_fg_bright;
+}
+
+selection,
+selection:focus-within {
+  background-color: @neg_select_bg;
+  color: @neg_fg_bright;
+}
+
+link,
+button.link {
+  color: @neg_accent_text;
+}
+
+link:hover,
+button.link:hover {
+  color: @neg_highlight;
+}

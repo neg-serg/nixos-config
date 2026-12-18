@@ -1,80 +1,82 @@
-/* neg-gtk — GTK3 palette override, applied on top of adw-gtk3-dark.
- *
- * Palette source: neg.nvim, kept in sync with the other themed surfaces of this
- * repo (palettes 25/247/251, vicinae, btop midnight-ocean).
- *
- *   background  #000000 (view) -> #040f1c (window) -> #0c1c30 (card/headerbar)
- *   text        #a4b3c6, secondary #6d839e, bright #d1e5ff
- *   accent      #005faf (surfaces), #5c9fdf (text/links)
- *   states      success #007a66, error #6b0f2a, warning #c8a8ef
- *
- * adw-gtk3 is a GTK3 port of libadwaita: its rules reference the libadwaita
- * names (window_bg_color, accent_bg_color, ...), so the modern block below is
- * what actually repaints GTK3 widgets. The legacy Adwaita 3.24 names and the
- * wm_* titlebar colors are kept for widgets that still ask for them.
+/* neg-gtk — GTK3 palette override on top of adw-gtk3-dark.
+ * Palette: neg.nvim (lua/neg/palette.lua) — pure black ground, neutral
+ * raised surfaces, readable steel-blue text ramp, #005faf accent.
  */
 
 /* ── Palette ─────────────────────────────────────────────────────────── */
 
-@define-color neg_bg          #040f1c;
-@define-color neg_bg_dark     #000000;
-@define-color neg_bg_card     #0c1c30;
-@define-color neg_bg_widget   #10233a;
-@define-color neg_bg_hover    #1c334e;
-@define-color neg_border      #2b4462;
-@define-color neg_border_dim  #1c334e;
+/* Ground and neutral surfaces: bclr, bg_panel (lighten 6%), bg_float (8%),
+ * culc; borders mirror Pmenu's #272727. */
+@define-color neg_bg          #000000;
+@define-color neg_bg_panel    #0f0f0f;
+@define-color neg_bg_float    #141414;
+@define-color neg_bg_hover    #1c1c1c;
+@define-color neg_bg_active   #272727;
+@define-color neg_border      #272727;
+@define-color neg_border_dim  #1c1c1c;
+
+/* Text ramp: col20 primary, norm muted, whit bright, dbng dim. */
 @define-color neg_fg          #a4b3c6;
-@define-color neg_fg_dim      #6d839e;
+@define-color neg_fg_muted    #6c7e96;
 @define-color neg_fg_bright   #d1e5ff;
+@define-color neg_fg_dim      #506a7d;
+
+/* Accent and selection: keyword3/search, readable link blue, high, kitty bg. */
 @define-color neg_accent      #005faf;
 @define-color neg_accent_text #5c9fdf;
+@define-color neg_highlight   #a5c1e6;
 @define-color neg_select_bg   #0d1824;
+
+/* States: diff_add/diff_delete/warning with readable text stops. */
 @define-color neg_success     #007a66;
+@define-color neg_success_fg  #53a6a6;
 @define-color neg_error       #6b0f2a;
+@define-color neg_error_fg    #cf4f88;
 @define-color neg_warning     #c8a8ef;
+@define-color neg_warning_fg  #1b1030;
 
 /* ── Surfaces (libadwaita names, used by adw-gtk3) ───────────────────── */
 
 @define-color window_bg_color     @neg_bg;
 @define-color window_fg_color     @neg_fg;
-@define-color view_bg_color       @neg_bg_dark;
+@define-color view_bg_color       @neg_bg;
 @define-color view_fg_color       @neg_fg;
 
-@define-color headerbar_bg_color           @neg_bg_card;
+@define-color headerbar_bg_color           @neg_bg_panel;
 @define-color headerbar_fg_color           @neg_fg;
 @define-color headerbar_border_color       @neg_border;
 @define-color headerbar_backdrop_color     @neg_bg;
-@define-color headerbar_shade_color        rgba(0, 0, 6, 0.36);
-@define-color headerbar_darker_shade_color rgba(0, 0, 12, 0.90);
+@define-color headerbar_shade_color        rgba(0, 0, 0, 0.55);
+@define-color headerbar_darker_shade_color rgba(0, 0, 0, 0.85);
 
-@define-color sidebar_bg_color       @neg_bg_card;
+@define-color sidebar_bg_color       @neg_bg_panel;
 @define-color sidebar_fg_color       @neg_fg;
-@define-color sidebar_backdrop_color #08152a;
-@define-color sidebar_border_color   rgba(0, 0, 6, 0.36);
-@define-color sidebar_shade_color    rgba(0, 0, 6, 0.25);
+@define-color sidebar_backdrop_color @neg_bg;
+@define-color sidebar_border_color   @neg_border_dim;
+@define-color sidebar_shade_color    rgba(0, 0, 0, 0.45);
 
 @define-color secondary_sidebar_bg_color       @neg_bg;
 @define-color secondary_sidebar_fg_color       @neg_fg;
-@define-color secondary_sidebar_backdrop_color #02070f;
-@define-color secondary_sidebar_border_color   rgba(0, 0, 6, 0.36);
-@define-color secondary_sidebar_shade_color    rgba(0, 0, 6, 0.25);
+@define-color secondary_sidebar_backdrop_color @neg_bg;
+@define-color secondary_sidebar_border_color   @neg_border_dim;
+@define-color secondary_sidebar_shade_color    rgba(0, 0, 0, 0.45);
 
-@define-color card_bg_color    @neg_bg_widget;
+@define-color card_bg_color    @neg_bg_float;
 @define-color card_fg_color    @neg_fg;
-@define-color card_shade_color rgba(0, 0, 6, 0.36);
+@define-color card_shade_color rgba(0, 0, 0, 0.45);
 
-@define-color dialog_bg_color  @neg_bg_card;
+@define-color dialog_bg_color  @neg_bg_float;
 @define-color dialog_fg_color  @neg_fg;
 
-@define-color popover_bg_color    @neg_bg_card;
+@define-color popover_bg_color    @neg_bg_float;
 @define-color popover_fg_color    @neg_fg;
-@define-color popover_shade_color rgba(0, 0, 6, 0.25);
+@define-color popover_shade_color rgba(0, 0, 0, 0.45);
 
-@define-color thumbnail_bg_color @neg_bg_widget;
-@define-color thumbnail_fg_color @neg_fg_dim;
+@define-color thumbnail_bg_color @neg_bg_float;
+@define-color thumbnail_fg_color @neg_fg_muted;
 
-@define-color shade_color             rgba(0, 0, 6, 0.25);
-@define-color scrollbar_outline_color rgba(0, 0, 12, 0.95);
+@define-color shade_color             rgba(0, 0, 0, 0.45);
+@define-color scrollbar_outline_color rgba(0, 0, 0, 0.9);
 
 /* ── Accent and status colors ────────────────────────────────────────── */
 
@@ -84,69 +86,98 @@
 
 @define-color destructive_bg_color @neg_error;
 @define-color destructive_fg_color #ffdfe6;
-@define-color destructive_color    #ff9fb0;
+@define-color destructive_color    @neg_error_fg;
 
 @define-color success_bg_color @neg_success;
 @define-color success_fg_color #d6fff5;
-@define-color success_color    #4fc2a6;
+@define-color success_color    @neg_success_fg;
 
 @define-color warning_bg_color @neg_warning;
-@define-color warning_fg_color #1b1030;
+@define-color warning_fg_color @neg_warning_fg;
 @define-color warning_color    @neg_warning;
 
 @define-color error_bg_color @neg_error;
 @define-color error_fg_color #ffdfe6;
-@define-color error_color    #ff9fb0;
+@define-color error_color    @neg_error_fg;
 
 /* ── Insensitive and borders ─────────────────────────────────────────── */
 
-@define-color insensitive_bg_color   #08152a;
-@define-color insensitive_base_color #050d17;
-@define-color insensitive_fg_color   #55677d;
+@define-color insensitive_bg_color   #0a0a0a;
+@define-color insensitive_base_color @neg_bg;
+@define-color insensitive_fg_color   @neg_fg_dim;
 
 @define-color borders           @neg_border;
 @define-color unfocused_borders @neg_border_dim;
 
 /* ── Legacy Adwaita 3.24 names ───────────────────────────────────────── */
 
-@define-color theme_bg_color      @neg_bg;
-@define-color theme_base_color    @neg_bg_dark;
-@define-color theme_fg_color      @neg_fg;
-@define-color theme_text_color    @neg_fg;
+@define-color theme_bg_color   @neg_bg;
+@define-color theme_base_color @neg_bg;
+@define-color theme_fg_color   @neg_fg;
+@define-color theme_text_color @neg_fg;
 
-@define-color theme_selected_bg_color @neg_accent;
+@define-color theme_selected_bg_color @neg_select_bg;
 @define-color theme_selected_fg_color @neg_fg_bright;
 
-@define-color theme_unfocused_bg_color   #08152a;
-@define-color theme_unfocused_base_color #02070f;
+@define-color theme_unfocused_bg_color   @neg_bg;
+@define-color theme_unfocused_base_color @neg_bg;
 @define-color theme_unfocused_fg_color   @neg_fg_dim;
 @define-color theme_unfocused_text_color @neg_fg_dim;
-@define-color theme_unfocused_selected_bg_color #0a4a8a;
-@define-color theme_unfocused_selected_fg_color #b9cde3;
+@define-color theme_unfocused_selected_bg_color @neg_select_bg;
+@define-color theme_unfocused_selected_fg_color @neg_fg_dim;
 
 @define-color bg_color           @neg_bg;
 @define-color text_color         @neg_fg;
-@define-color selected_bg_color  @neg_accent;
+@define-color selected_bg_color  @neg_select_bg;
 @define-color selected_fg_color  @neg_fg_bright;
-@define-color content_view_bg    @neg_bg_dark;
-@define-color text_view_bg       @neg_bg_dark;
+@define-color content_view_bg    @neg_bg;
+@define-color text_view_bg       @neg_bg;
 
-@define-color unfocused_insensitive_color #45566b;
+@define-color unfocused_insensitive_color @neg_fg_dim;
 
 /* ── Client-side titlebar (GtkHeaderBar / wm_* names) ────────────────── */
 
 @define-color wm_title           @neg_fg_bright;
 @define-color wm_unfocused_title @neg_fg_dim;
-@define-color wm_bg_a            @neg_bg_card;
-@define-color wm_bg_b            @neg_bg_card;
+@define-color wm_bg_a            @neg_bg_panel;
+@define-color wm_bg_b            @neg_bg_panel;
 @define-color wm_border          @neg_border;
 @define-color wm_borders_edge    @neg_border_dim;
 @define-color wm_highlight       rgba(255, 255, 255, 0.06);
 @define-color wm_shadow          rgba(0, 0, 0, 0.6);
 
-/* ── Links ───────────────────────────────────────────────────────────── */
+/* ── Selection and links ─────────────────────────────────────────────── */
 
-/* Adwaita compiles these to a literal #3584e4, hence the explicit rules. */
+/* Selected rows follow neg's monochrome PmenuSel; text selection keeps
+ * neg's kitty background (#0d1824) with bright readable text. */
+row:selected,
+row:selected:focus,
+treeview.view:selected,
+treeview.view:selected:focus,
+flowbox flowboxchild:selected,
+.view:selected,
+iconview:selected {
+  background-color: @neg_bg_active;
+  color: @neg_fg_bright;
+}
+
+selection,
+label selection,
+entry selection,
+spinbutton:not(.vertical) selection,
+textview text selection,
+textview text selection:focus,
+.view text selection,
+.view text selection:focus,
+iconview text selection,
+iconview text selection:focus,
+headerbar entry selection,
+.titlebar entry selection {
+  background-color: @neg_select_bg;
+  color: @neg_fg_bright;
+}
+
+/* adw-gtk3 hardcodes Adwaita blue in link rules; point them at neg's stops. */
 button:link,
 button:visited,
 *:link {
@@ -156,5 +187,5 @@ button:visited,
 button:link:hover,
 button:visited:hover,
 *:link:hover {
-  color: #7fb6e6;
+  color: @neg_highlight;
 }
