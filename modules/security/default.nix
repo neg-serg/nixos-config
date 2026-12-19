@@ -38,14 +38,11 @@ in
   boot.kernelModules.none = lib.mkForce false;
 
   security = {
-    # Linux audit, here for one reason: attributing SIGKILL. An unexplained kill
-    # of a long-running job (music-index, 2026-12-06 04:50:25) leaves no trace
-    # anywhere else — the kernel ring buffer held no OOM record, systemd-oomd
-    # logged nothing and the journal only says "Killed". These rules name the
-    # sender (pid, comm, uid) of every SIGKILL, so `ausearch -k sigkill` answers
-    # who killed what. auditd writes /var/log/audit/audit.log, so the journal
-    # does not grow; `security.audit.enable` comes with the daemon.
-    auditd.enable = true;
+    # Linux audit, here for one reason: attributing SIGKILL (`ausearch -k
+    # sigkill` names the sender; the journal only says "Killed"). The
+    # performance profile's disableAudit passes audit=0, so gate the daemon
+    # with it instead of letting auditd re-enable the kernel subsystem.
+    auditd.enable = !(config.profiles.performance.disableAudit or false);
     audit.rules = [
       "-a always,exit -F arch=b64 -S kill -F a1=9 -k sigkill"
       "-a always,exit -F arch=b64 -S tgkill -F a2=9 -k sigkill"
@@ -56,6 +53,9 @@ in
 
     apparmor = {
       enable = true;
+      # Cache parsed profiles in /var/cache/apparmor: unchanged profiles hit the
+      # cache instead of re-parsing at boot (~0.3 s).
+      enableCache = true;
       killUnconfinedConfinables = false;
       packages = [
         pkgs.apparmor-utils # user-space tools for apparmor
