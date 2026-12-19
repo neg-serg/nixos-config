@@ -67,29 +67,17 @@
     serviceConfig.RemainAfterExit = true;
   };
 
-  # greetd pre-start: host variant of pleamar's login block (in the pleamar flake
-  # input, modules/login.nix). It polls SubState, not ActiveState: RemainAfterExit
-  # above keeps bootvine active(exited), so the upstream loop would spin its full
-  # 3 s cap — a visibly late prompt. The wait is still needed: bootvine re-activates
-  # tty12 every frame until greetd's start job, and a VT switch before that keeps
-  # the logind session inactive (CBackend::create()); the cap protects against both.
+  # greetd pre-start: host variant of pleamar's login block (modules/login.nix).
+  # bootvine stops re-activating tty12 as soon as it sees greetd's start job
+  # (~1 ms), but its service stays `running` until kmscon exits after greetd
+  # takes the console, so polling SubState always burned the 3 s cap. A 0.4 s
+  # sleep covers the handover; a VT switch before it leaves the logind session
+  # inactive (2026-11-12, CBackend::create() failed!).
   systemd.services.greetd.preStart = lib.mkForce ''
     while ! ls /dev/input/event* >/dev/null 2>&1; do
       sleep 0.2
     done
-    i=0
-    while [ "$i" -lt 60 ]; do
-      # RemainAfterExit keeps ActiveState at `active` for the rest of the boot,
-      # so the poll has to read the phase: `running` while kmscon still owns
-      # tty12, `exited` once it handed the console over (~0.4 s in).
-      case "$(systemctl show -p SubState --value bootvine.service 2>/dev/null)" in
-        running | start-pre | start | start-post | reload | auto-restart)
-          sleep 0.05
-          i=$((i + 1))
-          ;;
-        *) break ;;
-      esac
-    done
+    sleep 0.4
   '';
 
   # Host-specific overrides (above profile defaults)

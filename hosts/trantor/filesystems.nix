@@ -43,6 +43,9 @@ in
     "/boot" = {
       device = "/dev/disk/by-uuid/3D2F-1F3A";
       fsType = "vfat";
+      # vfat needs no journal recovery; skipping fsck also drops the blockdev
+      # wait before the first ProtectSystem mount of /boot (~0.6 s of boot).
+      noCheck = true;
       options = [
         "x-systemd.automount"
         "nofail"
