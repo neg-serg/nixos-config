@@ -98,7 +98,7 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   API (`:2019`) and auto HTTP->HTTPS redirect (`:80`) are disabled; config changes restart the unit.
   The CA certificate is published at `/etc/caddy/root.crt` for a one-time client import.
 - **Nix binary cache** (`servicesProfiles.harmonia`, enabled on trantor behind Caddy): harmonia
-  serves trantor's `/nix/store` on `127.0.0.1:5000` and Caddy publishes it as
+  serves trantor's `/nix/store` on `127.0.0.1:5010` and Caddy publishes it as
   `https://192.168.0.10:8446` (same basic auth as every vhost). narinfo are signed with
   `sops.secrets."harmonia-sign-key"` (`secrets/harmonia-sign-key.sops.yaml`); clients add
   `substituters = https://neg:<password>@192.168.0.10:8446` (or a netrc entry),
