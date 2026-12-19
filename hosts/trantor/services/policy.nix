@@ -53,6 +53,10 @@ lib.mkMerge [
         # https://192.168.0.10:8444 (features.net.caddy below).
         bindAddress = "127.0.0.1";
       };
+      # Harmonia Nix binary cache — serves trantor's /nix/store on loopback;
+      # LAN clients substitute via https://192.168.0.10:8446 (Caddy below).
+      # narinfo are signed; the public key is trantor-cache-1:pxj5cO4ABguIvcwEebd/aF5g9J+9QM0OEsu8ar0Tm/g=
+      harmonia.enable = true;
       # minibbs — BBS-style board the host's own bots post to
       # (http://127.0.0.1:8091 by default; the profile keeps it on loopback);
       # the bearer token lives in /var/lib/minibbs/token and the web UI is
@@ -175,6 +179,10 @@ lib.mkMerge [
         pocket = {
           listen = 8445;
           upstream = "127.0.0.1:3081";
+        };
+        cache = {
+          listen = 8446;
+          upstream = "127.0.0.1:5000";
         };
       };
     };

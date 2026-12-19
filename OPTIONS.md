@@ -97,6 +97,13 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   password), the password itself is `secrets/caddy-basic-auth.sops.yaml` (`sops -d`). The admin
   API (`:2019`) and auto HTTP->HTTPS redirect (`:80`) are disabled; config changes restart the unit.
   The CA certificate is published at `/etc/caddy/root.crt` for a one-time client import.
+- **Nix binary cache** (`servicesProfiles.harmonia`, enabled on trantor behind Caddy): harmonia
+  serves trantor's `/nix/store` on `127.0.0.1:5000` and Caddy publishes it as
+  `https://192.168.0.10:8446` (same basic auth as every vhost). narinfo are signed with
+  `sops.secrets."harmonia-sign-key"` (`secrets/harmonia-sign-key.sops.yaml`); clients add
+  `substituters = https://neg:<password>@192.168.0.10:8446` (or a netrc entry),
+  `trusted-public-keys = trantor-cache-1:pxj5cO4ABguIvcwEebd/aF5g9J+9QM0OEsu8ar0Tm/g=`, and
+  point `NIX_SSL_CERT_FILE` at `/etc/caddy/root.crt` or append its CA to the bundle.
 - **Passwordless switch is off** (`features.security.agentSwitch.enable` and
   `features.system.rolloutWatch.enable`, both false on trantor): they move together — the watcher's
   only consumer is the root unit the switch installs. With them off nothing deploys a commit and

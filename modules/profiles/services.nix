@@ -207,6 +207,23 @@ in
     mpd.enable = opts.mkEnableOption "MPD (Music Player Daemon) profile.";
     avahi.enable = opts.mkEnableOption "Avahi (mDNS) profile.";
     searx.enable = opts.mkEnableOption "SearXNG self-hosted metasearch (localhost, default search).";
+    # Harmonia — Nix binary cache serving this host's /nix/store over HTTP.
+    # Bound to loopback; LAN clients reach it through a Caddy vhost that adds
+    # TLS and basic auth. Signed with sops.secrets."harmonia-sign-key".
+    harmonia = {
+      enable = opts.mkEnableOption "Harmonia Nix binary cache (serves /nix/store, loopback behind Caddy).";
+      port = opts.mkOpt types.port 5000 {
+        description = "HTTP port harmonia listens on (the Caddy upstream port).";
+      };
+      bindAddress = opts.mkStrOpt {
+        default = "127.0.0.1";
+        description = "Address harmonia binds to; keep loopback because Caddy publishes it.";
+      };
+      priority = opts.mkIntOpt {
+        default = 30;
+        description = "Cache priority advertised in /nix-cache-info (lower is preferred; cache.nixos.org is 40).";
+      };
+    };
     # Koito — self-hosted, ListenBrainz-compatible scrobbler on loopback. Local
     # scrobble hub: features.media.audio.listenbrainzMpd can submit here
     # (apiUrl = http://127.0.0.1:<port>) and Koito relays onwards. No secret is
