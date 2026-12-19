@@ -64,7 +64,7 @@ in
       thpMode = "always";
       # Dial back aggressive defaults for desktop security/stability
       disableMitigations = false;
-      disableAudit = true;
+      disableAudit = false;
       skipCryptoSelftests = false;
       lowLatencyScheduling = true; # threadirqs + preempt=full — reduces IRQ jitter for audio/gaming
       noreplaceSmp = false; # Allow SMP alternatives patching on Zen 5 dual-CCD (9950X3D)
