@@ -1,0 +1,317 @@
+#!/usr/bin/env bash
+# tg-adb-dump — pull Telegram Android data through ADB.
+#
+# The app sandbox (/data/data/<pkg>) is readable over ADB only with root:
+# adb root on userdebug builds or Magisk su. Without root the script falls
+# back to shared-storage media, the only logical path ADB exposes. A root
+# dump also pulls the APK and extracts cache4.db files for direct sqlite3 use.
+#
+# The dump contains live credentials (files/tgnet.dat, shared_prefs, secret
+# chat keys in enc_chats): files are created 0600 under umask 077 and must
+# stay offline.
+#
+# Usage: tg-adb-dump [-s SERIAL] [-p PACKAGE]... [-o DIR] [--no-media]
+#                    [--no-apk] [--require-root] [-h]
+set -euo pipefail
+umask 077
+
+die() {
+  printf 'tg-adb-dump: %s\n' "$*" >&2
+  exit 1
+}
+note() { printf 'tg-adb-dump: %s\n' "$*" >&2; }
+
+usage() {
+  cat << 'EOF'
+tg-adb-dump — pull Telegram Android data through ADB.
+
+Options:
+  -s SERIAL        adb serial; required when several devices are attached
+  -p PACKAGE       package to dump; repeatable; default auto-detects
+                   Telegram clients (org.telegram.*, org.thunderdog.challegram)
+  -o DIR           output directory (default ./tg-dump-<serial>-<UTC>)
+  --no-media       skip /sdcard media
+  --no-apk         skip pulling the installed APK
+  --require-root   fail instead of falling back to media-only
+  -h, --help       show this help
+
+Without root only shared-storage media is copied. A root dump streams
+/data/data/<pkg> to private/<pkg>.tar, extracts cache4.db files to db/<pkg>/,
+pulls the APK and /sdcard media. Run with the phone unlocked; a Magisk su
+prompt may have to be approved on the phone.
+EOF
+}
+
+serial=
+out=
+want_media=1
+want_apk=1
+require_root=0
+packages=()
+
+while [ $# -gt 0 ]; do
+  case $1 in
+    -s)
+      [ $# -ge 2 ] || die "-s needs an argument"
+      serial=$2
+      shift 2
+      ;;
+    -p)
+      [ $# -ge 2 ] || die "-p needs an argument"
+      packages+=("$2")
+      shift 2
+      ;;
+    -o)
+      [ $# -ge 2 ] || die "-o needs an argument"
+      out=$2
+      shift 2
+      ;;
+    --no-media)
+      want_media=0
+      shift
+      ;;
+    --no-apk)
+      want_apk=0
+      shift
+      ;;
+    --require-root)
+      require_root=1
+      shift
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*) die "unknown option: $1 (try --help)" ;;
+    *) die "unexpected argument: $1 (try --help)" ;;
+  esac
+done
+[ $# -eq 0 ] || die "unexpected argument: $1 (try --help)"
+
+command -v adb > /dev/null 2>&1 || die "adb not in PATH (nix shell nixpkgs#android-tools)"
+
+if [ -z "$serial" ]; then
+  list=$(adb devices | awk 'NR > 1 && NF >= 2 { print $1 "\t" $2 }')
+  [ -n "$list" ] || die "no adb device (enable USB debugging and accept the RSA prompt)"
+  count=$(printf '%s\n' "$list" | wc -l)
+  [ "$count" -eq 1 ] || die "several adb devices; select one with -s SERIAL (see adb devices)"
+  serial=$(printf '%s\n' "$list" | awk -F '\t' 'NR == 1 { print $1 }')
+  state=$(printf '%s\n' "$list" | awk -F '\t' 'NR == 1 { print $2 }')
+else
+  state=$(adb -s "$serial" get-state 2> /dev/null | tr -d '\r' || true)
+fi
+[ "$state" = device ] || die "device $serial is not ready (state: ${state:-unknown}); authorize USB debugging on the phone"
+
+ADB=(adb -s "$serial")
+
+getprop() { "${ADB[@]}" shell getprop "$1" | tr -d '\r'; }
+android_release=$(getprop ro.build.version.release)
+android_sdk=$(getprop ro.build.version.sdk)
+model=$(getprop ro.product.model)
+fingerprint=$(getprop ro.build.fingerprint)
+
+uid=$("${ADB[@]}" shell id -u 2> /dev/null | tr -d '\r' || true)
+root_mode=none
+if [ "$uid" = 0 ]; then
+  root_mode=adb
+else
+  if "${ADB[@]}" root > /dev/null 2>&1; then
+    timeout 15 "${ADB[@]}" wait-for-device > /dev/null 2>&1 || true
+    uid=$("${ADB[@]}" shell id -u 2> /dev/null | tr -d '\r' || true)
+    [ "$uid" = 0 ] && root_mode=adb
+  fi
+  if [ "$root_mode" = none ]; then
+    note "no adbd root; trying su (approve the prompt on the phone if it appears)"
+    su_uid=$("${ADB[@]}" shell "su -c 'id -u'" 2> /dev/null | tr -d '\r' | tail -n 1 || true)
+    [ "$su_uid" = 0 ] && root_mode=su
+  fi
+fi
+
+if [ "$require_root" = 1 ] && [ "$root_mode" = none ]; then
+  die "root is not available (adb root/Magisk su); --require-root stops before touching the phone"
+fi
+
+if [ "${#packages[@]}" -eq 0 ]; then
+  mapfile -t packages < <("${ADB[@]}" shell pm list packages 2> /dev/null | tr -d '\r' | sed 's/^package://' | grep -Ei 'telegram|thunderdog' | sort -u || true)
+fi
+[ "${#packages[@]}" -gt 0 ] || die "no Telegram package found; pass -p PACKAGE (pm list packages | grep -i telegram)"
+
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+safe_serial=$(printf '%s' "$serial" | tr -c 'A-Za-z0-9._-' '_')
+if [ -z "$out" ]; then
+  out="tg-dump-${safe_serial}-${stamp}"
+fi
+if [ -e "$out" ] && [ ! -d "$out" ]; then
+  die "output path exists and is not a directory: $out"
+fi
+if [ -d "$out" ]; then
+  [ -z "$(ls -A "$out")" ] || die "output directory is not empty: $out"
+else
+  mkdir -p "$out"
+fi
+mkdir -p "$out/device" "$out/private" "$out/media" "$out/apk"
+
+report="$out/report.txt"
+: > "$report"
+record() { printf '%s\n' "$*" >> "$report"; }
+
+remote_root_execout() {
+  if [ "$root_mode" = su ]; then
+    "${ADB[@]}" exec-out "su -c '$*'"
+  else
+    "${ADB[@]}" exec-out "$*"
+  fi
+}
+
+adb_version=$(adb version 2> /dev/null | head -n 1 | tr -d '\r' || true)
+record "tg-adb-dump report"
+record "generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+record "host: $(hostname 2> /dev/null || echo unknown)"
+record "adb: ${adb_version:-unknown}"
+record "serial: $serial"
+record "model: $model"
+record "android: $android_release (sdk $android_sdk)"
+record "fingerprint: $fingerprint"
+record "root: $root_mode"
+record ""
+
+errors=0
+media_found=0
+shared_media_done=0
+
+if [ "$want_media" = 1 ] && "${ADB[@]}" shell "test -d /sdcard/Telegram" > /dev/null 2>&1; then
+  note "pulling /sdcard/Telegram"
+  if "${ADB[@]}" pull /sdcard/Telegram "$out/media/shared" >> "$out/device/adb-pull.log" 2>&1; then
+    record "media: /sdcard/Telegram -> media/shared/"
+    media_found=1
+    shared_media_done=1
+  else
+    note "WARN: adb pull failed for /sdcard/Telegram (see device/adb-pull.log)"
+    record "WARN: adb pull failed for /sdcard/Telegram"
+    errors=$((errors + 1))
+  fi
+fi
+
+for pkg in "${packages[@]}"; do
+  case $pkg in
+    "" | *[!A-Za-z0-9._]*) die "invalid package name: $pkg" ;;
+  esac
+  note "package $pkg"
+  record "== package $pkg =="
+
+  version_lines=$("${ADB[@]}" shell dumpsys package "$pkg" 2> /dev/null | tr -d '\r' | grep -E 'versionCode=|versionName=' | head -n 2 || true)
+  if [ -n "$version_lines" ]; then
+    printf '%s\n' "$version_lines" | while IFS= read -r line; do record "version: $line"; done
+  else
+    record "WARN: package $pkg not found or dumpsys returned no version"
+    errors=$((errors + 1))
+  fi
+
+  if [ "$want_apk" = 1 ]; then
+    apk_paths=$("${ADB[@]}" shell pm path "$pkg" 2> /dev/null | tr -d '\r' | sed -n 's/^package://p' || true)
+    if [ -n "$apk_paths" ]; then
+      while IFS= read -r apk_path; do
+        [ -n "$apk_path" ] || continue
+        apk_file="$out/apk/$pkg.$(basename "$apk_path")"
+        if "${ADB[@]}" pull "$apk_path" "$apk_file" > /dev/null 2>&1; then
+          record "apk: apk/$pkg.$(basename "$apk_path")"
+        else
+          note "WARN: could not pull $apk_path"
+          record "WARN: could not pull $apk_path"
+          errors=$((errors + 1))
+        fi
+      done <<< "$apk_paths"
+    else
+      record "WARN: no APK path for $pkg"
+    fi
+  fi
+
+  if [ "$root_mode" != none ]; then
+    "${ADB[@]}" shell am force-stop "$pkg" > /dev/null 2>&1 || true
+    note "streaming /data/data/$pkg as root ($root_mode); Telegram is stopped"
+    tar_file="$out/private/$pkg.tar"
+    tar_err="$out/private/$pkg.tar.stderr"
+    tar_list="$out/private/$pkg.tar.list"
+    if remote_root_execout "tar -cf - -C /data/data $pkg" > "$tar_file" 2> "$tar_err"; then
+      if [ -s "$tar_file" ] && tar -tf "$tar_file" > "$tar_list" 2> /dev/null; then
+        rm -f "$tar_err"
+        record "private: private/$pkg.tar ($(wc -c < "$tar_file") bytes)"
+        if grep -q 'cache4\.db' "$tar_list"; then
+          record "cache4.db: present"
+        else
+          record "WARN: cache4.db not found in private/$pkg.tar"
+        fi
+        mkdir -p "$out/db/$pkg"
+        tar -xf "$tar_file" -C "$out/db/$pkg" --wildcards --strip-components=1 '*/files/cache4.db*' '*/files/account*/cache4.db*' 2> /dev/null || true
+        db_count=$(find "$out/db/$pkg" -type f -name 'cache4.db' 2> /dev/null | wc -l)
+        [ "$db_count" -gt 0 ] && record "db: $db_count cache4.db file(s) under db/$pkg/"
+      else
+        note "WARN: tar stream for $pkg is not a valid archive (see $tar_err)"
+        record "WARN: private tar for $pkg invalid"
+        rm -f "$tar_file" "$tar_list"
+        errors=$((errors + 1))
+      fi
+    else
+      note "WARN: tar failed for $pkg (see $tar_err)"
+      record "WARN: private tar failed for $pkg"
+      rm -f "$tar_file"
+      errors=$((errors + 1))
+    fi
+  fi
+
+  if [ "$want_media" = 1 ]; then
+    for path in "/sdcard/Android/data/$pkg/files/Telegram" "/sdcard/Android/media/$pkg/Telegram"; do
+      if "${ADB[@]}" shell "test -d $path" > /dev/null 2>&1; then
+        mkdir -p "$out/media/$pkg"
+        note "pulling $path"
+        if "${ADB[@]}" pull "$path" "$out/media/$pkg" >> "$out/device/adb-pull.log" 2>&1; then
+          record "media: $path -> media/$pkg/"
+          media_found=1
+        else
+          note "WARN: adb pull failed for $path (see device/adb-pull.log)"
+          record "WARN: adb pull failed for $path"
+          errors=$((errors + 1))
+        fi
+      fi
+    done
+  fi
+  record ""
+done
+
+if [ "$root_mode" = none ]; then
+  note "WARNING: no root — chats are NOT included; only shared-storage media was checked."
+  note "For chats enable Magisk su (or adb root on a userdebug build) and rerun with --require-root."
+  record "WARNING: media-only dump, no root"
+else
+  note "root dump done (mode: $root_mode); Telegram was force-stopped and will restart on open"
+fi
+if [ "$want_media" = 1 ] && [ "$media_found" = 0 ] && [ "$root_mode" = none ]; then
+  note "WARNING: no shared-storage media found either"
+fi
+
+record "== summary =="
+record "root: $root_mode"
+record "errors: $errors"
+record "media_found: $media_found"
+record "shared_media_done: $shared_media_done"
+
+if command -v sha256sum > /dev/null 2>&1; then
+  (cd "$out" && find . -type f ! -name sha256sums.txt -print0 | sort -z | xargs -0 sha256sum > sha256sums.txt)
+fi
+
+note "done: $out"
+note "report: $out/report.txt"
+note "dump contains live credentials (files/tgnet.dat, shared_prefs, secret-chat keys); keep it offline"
+if [ "$root_mode" = none ]; then
+  note "result: MEDIA-ONLY (no root)"
+else
+  note "result: FULL private dump (root via $root_mode)"
+fi
+if [ "$errors" -gt 0 ]; then
+  note "completed with $errors error(s); see report.txt"
+  exit 1
+fi
