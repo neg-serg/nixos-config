@@ -87,6 +87,10 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   background layer and the pinned window would cover its still image — exactly one of the two may
   be active. The clip comes from the HunyuanVideo recipe in the header of
   `modules/user/session/wallpaper-video.nix`.
+- **Evangelion GTK theme** (`features.gui.gtkTheme = "Evangelion"`, optional): installs
+  `evangelion-gtk-theme` from `github:daedalus/Evangelion-GTK` and uses its GTK 3/4 sheets;
+  `features.gui.iconTheme = "Evangelion"` selects the matching icon theme. The optional OFL
+  fonts are not packaged, so the stylesheets fall back to the installed system fonts.
 - **LAN HTTPS entry point** (`features.net.caddy.enable`, default off): one Caddy instance serves
   the web services that were moved off the LAN, with a certificate from its own local CA (no ACME,
   no public name). Sites are declared in `hosts/trantor/services/policy.nix` as

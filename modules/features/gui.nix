@@ -53,6 +53,7 @@
       "Flight-Dark-GTK"
       "Andromeda"
       "Flat-Remix-GTK-Blue-Darkest"
+      "Evangelion"
     ]) "neg-gtk" "GTK theme to apply system-wide.";
   };
 }

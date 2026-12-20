@@ -15,11 +15,24 @@ let
 
   gtkThemeName = config.features.gui.gtkTheme or "neg-gtk";
 
+  # The optional Evangelion theme ships both a GTK theme and a matching icon theme.
+  evangelionTheme = pkgs.neg.evangelion-gtk-theme;
+
   # GTK4 sheet split: gtk.css is a stable @import wrapper, so a prefers-contrast
-  # toggle re-reads the palette file from disk in running apps.
-  gtk4PaletteCss =
-    if gtkThemeName == "neg-gtk" then negGtk4Css else "/* neg-gtk palette disabled */\n";
-  gtk4PaletteFile = pkgs.writeText "neg-gtk-palette.css" gtk4PaletteCss;
+  # toggle re-reads the imported sheet from disk in running apps.
+  gtk4SheetCss =
+    if gtkThemeName == "neg-gtk" then
+      negGtk4Css
+    else if gtkThemeName == "Evangelion" then
+      null
+    else
+      "/* neg-gtk palette disabled */\n";
+  gtk4SheetFile =
+    if gtk4SheetCss == null then
+      "${evangelionTheme}/share/themes/Evangelion/gtk-4.0/gtk.css"
+    else
+      pkgs.writeText "gtk4-theme.css" gtk4SheetCss;
+  gtk4SheetFingerprint = if gtk4SheetCss == null then "${evangelionTheme}" else gtk4SheetCss;
 
   # neg-gtk maps to adw-gtk3-dark for both toolkits: GTK3 loads adw-gtk3's
   # GTK3 port; libadwaita apps ignore gtk-theme-name and use their own Adwaita
@@ -37,6 +50,7 @@ let
     {
       "neg-gtk" = pkgs.adw-gtk3;
       "Flat-Remix-GTK-Blue-Darkest" = pkgs.adw-gtk3;
+      "Evangelion" = evangelionTheme;
       "Adwaita-dark" = pkgs.adw-gtk3;
     }
     .${gtkThemeName} or pkgs.adw-gtk3;
@@ -63,7 +77,7 @@ let
   # GTK3 and GTK4 get separate files: libadwaita exposes a different (much
   # larger) set of named colors than GTK3's Adwaita.
   gtk3Css = if gtkThemeName == "neg-gtk" then negGtk3Css else "/* @import 'colors.css'; */";
-  gtk4Css = "@import url(\"neg-gtk-palette.css\");\n";
+  gtk4Css = "@import url(\"gtk4-theme.css\");\n";
 
   # GSettings schemas for the whole session. This is not a GNOME session, so
   # nothing links the installed packages' `share/gsettings-schemas` into the
@@ -107,7 +121,7 @@ let
     lib.concatStrings [
       negGtk3Css
       "\n"
-      gtk4PaletteCss
+      gtk4SheetFingerprint
       "\n"
       gtkThemeName
     ]
@@ -130,14 +144,14 @@ let
     if [ "$(cat "$stamp" 2>/dev/null || true)" = "$current" ]; then
       exit 0
     fi
-    palette=${lib.escapeShellArg "${config.lib.neg.homeDir}/.config/gtk-4.0/neg-gtk-palette.css"}
-    expected=${lib.escapeShellArg "${gtk4PaletteFile}"}
+    sheet=${lib.escapeShellArg "${config.lib.neg.homeDir}/.config/gtk-4.0/gtk4-theme.css"}
+    expected=${lib.escapeShellArg "${gtk4SheetFile}"}
     i=0
-    while [ "$i" -lt 50 ] && [ "$(readlink -f "$palette" 2>/dev/null || true)" != "$expected" ]; do
+    while [ "$i" -lt 50 ] && [ "$(readlink -f "$sheet" 2>/dev/null || true)" != "$expected" ]; do
       sleep 0.2
       i=$((i + 1))
     done
-    if [ "$(readlink -f "$palette" 2>/dev/null || true)" != "$expected" ]; then
+    if [ "$(readlink -f "$sheet" 2>/dev/null || true)" != "$expected" ]; then
       exit 0
     fi
     old=$(${gsettings} get org.gnome.desktop.a11y.interface high-contrast 2>/dev/null || true)
@@ -165,7 +179,8 @@ in
           pkgs.gsettings-desktop-schemas # org.gnome.desktop.interface schemas (dconf + libadwaita dark mode)
           pkgs.kora-icon-theme # flat icon theme
           pkgs.neg.iosevka-neg.nerd-font # custom Iosevka Nerd Font for UI monospace
-        ];
+        ]
+        ++ lib.optional (iconTheme == "Evangelion" && gtkThemeName != "Evangelion") evangelionTheme;
 
         # `gsettingsProfileSchemas` puts its compiled database at this prefix,
         # which the profile's XDG_DATA_DIRS entry already exposes.
@@ -224,7 +239,7 @@ in
         ".config/gtk-3.0/gtk.css".text = gtk3Css;
         ".config/gtk-4.0/settings.ini".text = gtk4Ini;
         ".config/gtk-4.0/gtk.css".text = gtk4Css;
-        ".config/gtk-4.0/neg-gtk-palette.css".source = gtk4PaletteFile;
+        ".config/gtk-4.0/gtk4-theme.css".source = gtk4SheetFile;
 
         ".config/gtk-2.0/gtkrc".text = ''
           gtk-theme-name="${realThemeName}"
