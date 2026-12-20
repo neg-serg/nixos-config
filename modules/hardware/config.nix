@@ -22,6 +22,8 @@ in
     {
       services = {
         udisks2.enable = true;
+        # GVFS mounts/trash/network backends for GTK file managers alongside udisks2.
+        gvfs.enable = true;
         upower.enable = true;
         # Default to enabled, but allow per-host override via hardware.storage.autoMount.enable
         devmon.enable = if (cfg.enable or null) == null then lib.mkDefault true else cfg.enable;
