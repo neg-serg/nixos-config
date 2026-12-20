@@ -287,5 +287,70 @@ in
         description = "The minibbs-post helper (set by modules/servers/minibbs) for other modules and notifiers; null when the board is off.";
       };
     };
+    # Glance — self-hosted dashboard on loopback; Caddy publishes it with TLS
+    # and basic auth. The default page links the LAN services through Caddy.
+    glance = {
+      enable = opts.mkEnableOption "Glance dashboard (loopback behind Caddy).";
+      port = opts.mkOpt types.port 5678 {
+        description = "Loopback port Glance listens on (the Caddy upstream port).";
+      };
+      bindAddress = opts.mkStrOpt {
+        default = "127.0.0.1";
+        description = "Address Glance binds to; keep loopback because Caddy publishes it.";
+      };
+    };
+    # Sunshine — optional game-streaming host for Moonlight. The NixOS module
+    # runs it as a user service in the graphical session.
+    sunshine = {
+      enable = opts.mkEnableOption "Sunshine game streaming host for Moonlight (optional, user service).";
+      capSysAdmin = opts.mkBoolOpt {
+        default = false;
+        description = "Grant Sunshine CAP_SYS_ADMIN for DRM/KMS screen capture; enable if Wayland capture is unavailable.";
+      };
+    };
+    # TorrServer — torrent streaming server with a web UI/DLNA front-end;
+    # loopback only, published through Caddy.
+    torrserver = {
+      enable = opts.mkEnableOption "TorrServer torrent streamer (loopback behind Caddy).";
+      port = opts.mkOpt types.port 8095 {
+        description = "Web UI listen port (8090 is Flohmarkt's upstream on this host).";
+      };
+      bindAddress = opts.mkStrOpt {
+        default = "127.0.0.1";
+        description = "Address TorrServer binds to; keep loopback because Caddy publishes it.";
+      };
+      dataDir = opts.mkStrOpt {
+        default = "/var/lib/torrserver";
+        description = "Directory holding TorrServer's database and cache.";
+      };
+      torrentsDir = opts.mkOpt (types.nullOr types.str) null {
+        description = "Optional directory of .torrent files to autoload; null disables autoload.";
+      };
+      proxyUrl = opts.mkOpt (types.nullOr types.str) null {
+        description = "Optional proxy URL for BitTorrent traffic (http, socks4, socks5, socks5h).";
+      };
+    };
+    # rqbit — lightweight Rust BitTorrent daemon with an HTTP API/Web UI.
+    rqbit = {
+      enable = opts.mkEnableOption "rqbit BitTorrent daemon with HTTP API/Web UI (loopback).";
+      port = opts.mkOpt types.port 3030 {
+        description = "HTTP API / Web UI listen port.";
+      };
+      bindAddress = opts.mkStrOpt {
+        default = "127.0.0.1";
+        description = "Address the HTTP API binds to.";
+      };
+      peerPort = opts.mkOpt types.port 4240 {
+        description = "BitTorrent peer port (TCP and uTP).";
+      };
+      downloadDir = opts.mkStrOpt {
+        default = "/var/lib/rqbit/downloads";
+        description = "Directory where rqbit stores downloaded torrents.";
+      };
+      openFirewall = opts.mkBoolOpt {
+        default = false;
+        description = "Open the HTTP API and peer ports in the firewall.";
+      };
+    };
   };
 }

@@ -69,6 +69,15 @@ lib.mkMerge [
         enable = true;
         title = "trantor BBS";
       };
+      # Glance dashboard, published over Caddy as https://192.168.0.10:8447
+      # (the service itself listens on 127.0.0.1:5678).
+      glance.enable = true;
+      # TorrServer torrent streaming, published over Caddy as
+      # https://192.168.0.10:8448 (the service itself listens on 127.0.0.1:8095).
+      torrserver.enable = true;
+      # Optional Sunshine game-streaming host for Moonlight (user service).
+      # Ports stay on the trusted net1 uplink; disable when not needed.
+      sunshine.enable = true;
       # Local sshd, key-only auth (hardened profile). The dsh web agent has a
       # dedicated key in ~/.ssh/agent/dsh-agent-key; its authorized_keys entry
       # (localhost-only) lives in hosts/trantor/default.nix, not the home file.
@@ -187,6 +196,14 @@ lib.mkMerge [
         cache = {
           listen = 8446;
           upstream = "127.0.0.1:5010";
+        };
+        glance = {
+          listen = 8447;
+          upstream = "127.0.0.1:5678";
+        };
+        torrserver = {
+          listen = 8448;
+          upstream = "127.0.0.1:8095";
         };
       };
     };
