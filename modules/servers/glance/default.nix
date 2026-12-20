@@ -7,6 +7,8 @@
 {
   lib,
   config,
+  pkgs,
+  utils,
   ...
 }:
 let
@@ -124,5 +126,19 @@ in
         ];
       };
     };
+
+    # Upstream's start-pre chowns the generated config with `chown $USER`, but
+    # the unit is DynamicUser + PrivateUsers: the transient `glance` name does
+    # not resolve inside the service namespace ("chown: invalid user: 'glance'").
+    # `/run/glance` is systemd's RuntimeDirectory and already carries the
+    # dynamic user's numeric UID/GID, so copy the owner from it by reference —
+    # no passwd lookup and no weakening of PrivateUsers.
+    systemd.services.glance.serviceConfig.ExecStartPre = lib.mkForce (
+      "+"
+      + pkgs.writeShellScript "glance-start-pre" ''
+        ${utils.genJqSecretsReplacementSnippet config.services.glance.settings "/run/glance/glance.yaml"}
+        chown --reference=/run/glance /run/glance/glance.yaml
+      ''
+    );
   };
 }
