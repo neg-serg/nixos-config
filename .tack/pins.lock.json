@@ -147,9 +147,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/nixos-pkgs",
     "ref": "HEAD",
-    "rev": "b5678fca876e79051d0cda8d69c3d26f9166088c",
-    "narHash": "sha256-kaYdbbHrOkHz002Ta685IbFa6vZdHRGVoNVWJcMGldE=",
-    "lastModified": 1797777379
+    "rev": "dd156977b7291a15354ad079c7e1ef8130ff7858",
+    "narHash": "sha256-3w+gzcO3ATPXSLz+S29TJmdY4yydjmcqgV27TmFYVNM=",
+    "lastModified": 1797795211
   },
   "neovim-nightly": {
     "type": "github",
