@@ -15,56 +15,98 @@ let
   # PATH wrapper, so the launcher derivation is identical and deduplicated.
   onDemand = config.lib.neg.onDemand pkgs;
 
-  # GE-Proton is a 1.5 GiB unpacked tree (the tarball itself, re-exported as a
-  # compatibility tool) and Steam only reads it when a game asks for that
-  # tool. Instead of `programs.steam.extraCompatPackages` — which links it
-  # into the Steam runtime and therefore into the system closure — a login
-  # oneshot builds it into a GC root and links that root into the user's
+  # Patched Proton builds (GE and Cachy) are ~1.5 GiB unpacked trees each
+  # (the tarball re-exported as a compatibility tool) and Steam only reads
+  # them when a game asks for that tool. Instead of
+  # `programs.steam.extraCompatPackages` — which links them into the Steam
+  # runtime and therefore into the system closure — a login oneshot builds
+  # each into a GC root and links that root into the user's
   # compatibilitytools.d. The tool's own compatibilitytool.vdf expects exactly
   # that layout: a subdirectory whose install_path is ".".
-  protonGeEnsure = pkgs.writeShellScriptBin "steam-proton-ge-ensure" ''
-    set -eu
-    nix=${config.nix.package}/bin/nix
-    nixStore=${config.nix.package}/bin/nix-store
-    root="$HOME/.local/state/nix-apps/proton-ge-bin"
+  protonEnsure =
+    {
+      attr,
+      root,
+      script,
+      staleGlob,
+      stripPrefixes,
+      linkPrefix ? "",
+    }:
+    let
+      ensure = pkgs.writeShellScriptBin script ''
+        set -eu
+        nix=${config.nix.package}/bin/nix
+        nixStore=${config.nix.package}/bin/nix-store
+        root="$HOME/.local/state/nix-apps/${root}"
 
-    if [ ! -e "$root" ]; then
-      mkdir -p "$(dirname "$root")"
-      rm -f "$root"
-      # `^*` is required: the manifest-bearing `steamcompattool` output is not
-      # the default one, and a plain `--print-out-paths` would only return the
-      # unpacked `out`. Both lines are printed, so the candidate is filtered.
-      out=$("$nix" build --no-link --print-out-paths "git+file:///etc/nixos#proton-ge-bin^*" |
-        # Two outputs: `out` is the unpacked build, `steamcompattool` is the
-        # manifest-bearing wrapper Steam expects. `--print-out-paths` prints
-        # both, and `--add-root` rejects the newline-joined pair.
-        while IFS= read -r candidate; do
-          case "$candidate" in
-            *-steamcompattool) printf '%s\n' "$candidate"; break ;;
+        if [ ! -e "$root" ]; then
+          mkdir -p "$(dirname "$root")"
+          rm -f "$root"
+          # `^*` is required: the manifest-bearing `steamcompattool` output is not
+          # the default one, and a plain `--print-out-paths` would only return the
+          # unpacked `out`. Both lines are printed, so the candidate is filtered.
+          out=$("$nix" build --no-link --print-out-paths "git+file:///etc/nixos#${attr}^*" |
+            # Two outputs: `out` is the unpacked build, `steamcompattool` is the
+            # manifest-bearing wrapper Steam expects. `--print-out-paths` prints
+            # both, and `--add-root` rejects the newline-joined pair.
+            while IFS= read -r candidate; do
+              case "$candidate" in
+                *-steamcompattool) printf '%s\n' "$candidate"; break ;;
+              esac
+            done)
+          "$nixStore" --add-root "$root" --indirect --realise "$out" >/dev/null
+        fi
+
+        target=$(readlink -f "$root")
+        # Store basenames carry a 32-char hash prefix and the derivation pname;
+        # keep the version label for the link name.
+        name=$(
+          basename "$target" |
+            sed -e 's/^[a-z0-9]\{32\}-//' -e 's/-steamcompattool$//' \
+              ${lib.concatMapStrings (p: "-e 's/^${p}-//' ") stripPrefixes}
+        )
+        name="${linkPrefix}$name"
+        compat="$HOME/.local/share/Steam/compatibilitytools.d"
+        mkdir -p "$compat"
+
+        # Drop links to older store paths of ours. protonup-ng installs real
+        # directories in the same place, so only symlinks into the store are
+        # touched and only when they are not the current target.
+        for stale in "$compat"/${staleGlob}; do
+          [ -L "$stale" ] || continue
+          resolved=$(readlink -f "$stale")
+          case "$resolved" in
+            /nix/store/*) [ "$resolved" = "$target" ] || rm -f "$stale" ;;
           esac
-        done)
-      "$nixStore" --add-root "$root" --indirect --realise "$out" >/dev/null
-    fi
+        done
 
-    target=$(readlink -f "$root")
-    # Store basenames carry a 32-char hash prefix: <hash>-proton-ge-bin-GE-Proton11-11-steamcompattool
-    name=$(basename "$target" | sed -e 's/^[a-z0-9]\{32\}-//' -e 's/^proton-ge-bin-//' -e 's/-steamcompattool$//')
-    compat="$HOME/.local/share/Steam/compatibilitytools.d"
-    mkdir -p "$compat"
+        ln -sfn "$target" "$compat/$name"
+      '';
+    in
+    ensure;
 
-    # Drop links to older store paths of ours. protonup-ng installs real
-    # directories in the same place, so only symlinks into the store are
-    # touched and only when they are not the current target.
-    for stale in "$compat"/GE-Proton*; do
-      [ -L "$stale" ] || continue
-      resolved=$(readlink -f "$stale")
-      case "$resolved" in
-        /nix/store/*) [ "$resolved" = "$target" ] || rm -f "$stale" ;;
-      esac
-    done
+  protonGeEnsure = protonEnsure {
+    attr = "proton-ge-bin";
+    root = "proton-ge-bin";
+    script = "steam-proton-ge-ensure";
+    staleGlob = "GE-Proton*";
+    stripPrefixes = [
+      "proton-ge-bin-patched"
+      "proton-ge-bin"
+    ];
+  };
 
-    ln -sfn "$target" "$compat/$name"
-  '';
+  protonCachyEnsure = protonEnsure {
+    attr = "proton-cachy-bin";
+    root = "proton-cachy-bin";
+    script = "steam-proton-cachy-ensure";
+    staleGlob = "Proton-Cachy*";
+    stripPrefixes = [
+      "proton-cachy-bin-patched"
+      "proton-cachy-bin"
+    ];
+    linkPrefix = "Proton-Cachy-";
+  };
 in
 {
   imports = [
@@ -269,11 +311,18 @@ in
         aliases = [ "protontricks-launch" ];
       }) # winetricks-like helper tailored for Steam Proton, built on first use
       protonGeEnsure # re-link GE-Proton into Steam's compatibilitytools.d
+      protonCachyEnsure # re-link Proton-Cachy into Steam's compatibilitytools.d
     ];
 
     systemd.user.services.steam-proton-ge = config.lib.neg.systemdUser.mkUserOneshot {
       description = "Steam — link GE-Proton into compatibilitytools.d";
       script = "${protonGeEnsure}/bin/steam-proton-ge-ensure";
+      after = [ "network.target" ];
+    };
+
+    systemd.user.services.steam-proton-cachy = config.lib.neg.systemdUser.mkUserOneshot {
+      description = "Steam — link Proton-Cachy into compatibilitytools.d";
+      script = "${protonCachyEnsure}/bin/steam-proton-cachy-ensure";
       after = [ "network.target" ];
     };
 

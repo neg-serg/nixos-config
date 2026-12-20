@@ -96,7 +96,10 @@
   scc = pkgs.scc; # parallel code counter (modules/dev/pkgs/default.nix)
   himalaya = pkgs.himalaya; # async email CLI (modules/user/mail.nix)
   sacad = pkgs.sacad; # album art downloader (modules/user/nix-maid/sys/media.nix)
-  proton-ge-bin = pkgs.proton-ge-bin; # GE-Proton, materialised into Steam's compat dir by a login unit
+  # Patched Proton builds (WOW64/COPYPREFIX/SteamDeck + prefix-size patch);
+  # the Steam login oneshot materialises them into compatibilitytools.d.
+  proton-ge-bin = pkgs.proton-ge-bin-patched; # GE-Proton patched
+  proton-cachy-bin = pkgs.proton-cachy-bin-patched; # Proton-Cachy patched
   searxng = pkgs.searxng; # SearXNG metasearch, run from /var/lib/nix-apps/searx
   protontricks = pkgs.protontricks; # winetricks wrapper for Proton
   sonic-visualiser = pkgs.sonic-visualiser; # spectra/sonogram analyser

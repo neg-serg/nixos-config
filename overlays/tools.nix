@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, paths, ... }:
 final: prev:
 let
   callPkg = final.neg.functions.callPkg; # shared helper (functions.nix)
@@ -51,6 +51,46 @@ in
       exec ${prev.lib.getExe prev.tack} "$@"
     '';
   };
+
+  # Proton builds with the shared WOW64/COPYPREFIX/SteamDeck defaults and the
+  # prefix-size patch from files/patches (symlink DLLs/EXEs instead of copying
+  # them into every prefix). The Steam launcher materialises them on demand
+  # into compatibilitytools.d, so neither tree enters the system closure.
+  proton-ge-bin-patched = prev.proton-ge-bin.overrideAttrs (
+    _final: _prev: {
+      userSettings = {
+        PROTON_USE_WOW64 = "1";
+        COPYPREFIX = "1";
+        SteamDeck = "1";
+      };
+      steamDisplayName = "Proton-GE";
+      pname = "proton-ge-bin-patched";
+      postFixup = ''
+        patch -d "$steamcompattool" -p1 < ${paths.path "files/patches/proton-decrease-prefix-size.patch"}
+      '';
+      passthru.skipUpdate = true;
+      allowSubstitutes = false;
+      preferLocalBuild = true;
+    }
+  );
+
+  proton-cachy-bin-patched = prev.proton-cachyos-bin.overrideAttrs (
+    _final: _prev: {
+      userSettings = {
+        PROTON_USE_WOW64 = "1";
+        COPYPREFIX = "1";
+        SteamDeck = "1";
+      };
+      steamDisplayName = "Proton-Cachy";
+      pname = "proton-cachy-bin-patched";
+      postFixup = ''
+        patch -d "$steamcompattool" -p1 < ${paths.path "files/patches/proton-decrease-prefix-size.patch"}
+      '';
+      passthru.skipUpdate = true;
+      allowSubstitutes = false;
+      preferLocalBuild = true;
+    }
+  );
 
   # neg sub-attributes are merged once in overlays/default.nix — no
   # `(prev.neg or {})` accumulation here (prev is the unmodified base).
