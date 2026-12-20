@@ -139,9 +139,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/music-stack",
     "ref": "HEAD",
-    "rev": "20dfbc661439ae35745ab032afe1e20ceceb50ca",
-    "narHash": "sha256-oUVq/E35NYdqOw3U5Svh6GLpqCshnTQqTxsmiIRG8JA=",
-    "lastModified": 1796591952
+    "rev": "f5844bf87d35e43b68fee4cd0c771cca0f7aa8af",
+    "narHash": "sha256-TKnU1/N232XTUclGrvz9HsKUKYy3C4MKxlDS2Tf6ulk=",
+    "lastModified": 1797796810
   },
   "neg-pkgs": {
     "type": "git",
@@ -251,9 +251,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/rust-pkgs",
     "ref": "HEAD",
-    "rev": "f2b2548bd513845f585e47a4b491dd496e38d25e",
-    "narHash": "sha256-eDbwTT7TuuaD0D8Fqzd9pYp4QBvXp8ijOGoSPkW2qM0=",
-    "lastModified": 1796575439
+    "rev": "8f23b97b18b50c52c4126e3f30c00ea5b15d0081",
+    "narHash": "sha256-0f1T+wJq4hx71My3jOcGd2SZglYcacZo49aMdwyLwco=",
+    "lastModified": 1797796810
   },
   "sing-box-proxy": {
     "type": "git",
