@@ -44,6 +44,13 @@ let
     attr = "rustgis";
     aliases = [ "rustgis-cli" ];
   };
+
+  # Prebuilt Compose Desktop jar (github:neg-serg/nixos-pkgs); the wrapped JDK
+  # and libvlc make the closure ~2 GiB, so it stays out of system-path.
+  murglar = onDemand {
+    name = "murglar";
+    attr = "murglar";
+  };
 in
 {
   config = lib.mkMerge [
@@ -150,6 +157,25 @@ in
             "application/geo+json"
           ];
           startupWMClass = "org.rustgis.RustGIS";
+        })
+
+        # Music streaming and downloader (github:neg-serg/nixos-pkgs).
+        # The package's own desktop entry and icon live inside the on-demand
+        # root, so the host registers the entry and points at the rooted icon.
+        murglar
+        (pkgs.makeDesktopItem {
+          name = "murglar";
+          desktopName = "Murglar";
+          genericName = "Music downloader";
+          comment = "Music streaming and downloader";
+          exec = "murglar %u";
+          icon = "${appRoot}/murglar/share/icons/hicolor/512x512/apps/murglar.png";
+          categories = [
+            "AudioVideo"
+            "Audio"
+          ];
+          mimeTypes = [ "x-scheme-handler/murglar" ];
+          startupWMClass = "com-badmanners-murglar-client-desktop-MainKt";
         })
       ];
 

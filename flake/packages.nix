@@ -22,6 +22,7 @@
   tuigram = pkgs.neg.tuigram; # Terminal UI Telegram client (on-demand root, modules/user/session/chat.nix)
   geekbench-ai = pkgs.neg.geekbench-ai; # Geekbench AI — on-device inference benchmark (unfree binary)
   rustgis = pkgs.rustgis; # RustGIS — desktop GIS + `rustgis-cli` (binaries from upstream releases)
+  murglar = pkgs.neg.murglar; # Murglar — music streaming/downloader (on-demand GUI app, ~2 GiB closure)
   neru = pkgs.neg.neru; # Desktop keyboard navigation: hints, grids, vim-style modes (upstream main)
 
   tint = pkgs.neg.tint; # colouriser for CLI output (scanners + per-tool rulesets)
