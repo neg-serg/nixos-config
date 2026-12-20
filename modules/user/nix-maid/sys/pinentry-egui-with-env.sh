@@ -7,9 +7,6 @@ if [ -z "$WAYLAND_DISPLAY" ] && [ -n "$XDG_RUNTIME_DIR" ]; then
     export WAYLAND_DISPLAY="$wayland_base"
   fi
 fi
-if [ -z "$DISPLAY" ] && [ -n "$WAYLAND_DISPLAY" ]; then
-  export DISPLAY=:0
-fi
 if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && [ -n "$XDG_RUNTIME_DIR" ] && [ -S "$XDG_RUNTIME_DIR/bus" ]; then
   export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
 fi
@@ -17,4 +14,4 @@ fi
 # Ensure coreutils are in path
 PATH="$PATH:@COREUTILS@/bin" # GNU Core Utilities
 
-"@PINENTRY@" "$@" # Qt-native pinentry (Wayland-compatible)
+"@PINENTRY@" "$@" # Native Wayland pinentry (needs WAYLAND_DISPLAY/DBus from the session)

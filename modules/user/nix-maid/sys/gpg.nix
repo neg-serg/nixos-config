@@ -10,20 +10,20 @@ let
 
   # Custom Pinentry Wrapper
   # Injects Wayland/DBus env vars for reliable GUI prompting
-  pinentryQt = pkgs.writeShellApplication {
-    name = "pinentry-qt-with-env";
+  pinentryEgui = pkgs.writeShellApplication {
+    name = "pinentry-egui-with-env";
     checkPhase = "true";
     text =
       builtins.replaceStrings
         [ "@COREUTILS@" "@PINENTRY@" ]
-        [ "${pkgs.coreutils}" (lib.getExe pkgs.pinentry-qt) ]
-        (builtins.readFile ./pinentry-qt-with-env.sh);
+        [ "${pkgs.coreutils}" (lib.getExe pkgs.neg.pinentry-egui) ]
+        (builtins.readFile ./pinentry-egui-with-env.sh);
   };
 
   # GPG Agent Config
   # Note: pinentry-program path must be absolute
   agentConf = ''
-    pinentry-program ${lib.getExe pinentryQt}
+    pinentry-program ${lib.getExe pinentryEgui}
     allow-loopback-pinentry
     default-cache-ttl 60480000
     max-cache-ttl 60480000
@@ -82,8 +82,8 @@ in
         # Include packages
         environment.systemPackages = [
           pkgs.gnupg # GNU Privacy Guard - encryption and signing tool
-          pkgs.pinentry-qt # Qt-native pinentry for GPG
-          pinentryQt # custom wrapper script for pinentry-qt with env injection
+          pkgs.neg.pinentry-egui # Native Wayland pinentry for GPG (egui)
+          pinentryEgui # custom wrapper script for pinentry-egui with env injection
         ];
       }
 
