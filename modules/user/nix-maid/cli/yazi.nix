@@ -27,6 +27,10 @@ let
         url = "*.{djvu,djv}";
         run = "djvu-view";
       }
+      {
+        url = "*.cb[7rz]";
+        run = "comicthumb";
+      }
     ];
     mgr = {
       show_hidden = true;
@@ -313,6 +317,41 @@ let
     rev = "f218aa6870dba2eb8f26cf7675be125a502aac50";
     hash = "sha256-isg1Pd7u3m+TjsPjEWRljTUvybaOJZuspaHUxJig6qw=";
   };
+
+  comicthumb-plugin = pkgs.fetchFromGitHub {
+    owner = "navysky12";
+    repo = "comicthumb.yazi";
+    rev = "fa398e831cab751223084a8dbaac21901b7c165f";
+    hash = "sha256-FFPWdQxpyMyvIBJ8nR4v8EP56LDlatzxySCUwVwvGx8=";
+  };
+
+  convert-plugin = pkgs.fetchFromGitHub {
+    owner = "xuannhat999";
+    repo = "convert.yazi";
+    rev = "1d37103650dce0886c89a15ffe38043e84419b4e";
+    hash = "sha256-n8Bk1zEE2S3kNDl0RkmzceCynISrIcPB9qHTC3k9BPs=";
+  };
+
+  faster-piper-plugin = pkgs.fetchFromGitHub {
+    owner = "alberti42";
+    repo = "faster-piper.yazi";
+    rev = "64adcc28fb17643f9c6ad36c366780a11da43105";
+    hash = "sha256-oTISgTkX2RjAN5CYiK/YRaXKd5+/9fGobxtMsOR1Vqg=";
+  };
+
+  yatline-plugin = pkgs.fetchFromGitHub {
+    owner = "imsi32";
+    repo = "yatline.yazi";
+    rev = "dc44b737791c07a8e2de54d8838cfe304853d780";
+    hash = "sha256-U7MAZSc0iPiRvLZM8tKbNd749pblarB1Y48lH13uLuU=";
+  };
+
+  wl-clipboard-plugin = pkgs.fetchFromGitHub {
+    owner = "joels-claude-bot";
+    repo = "wl-clipboard.yazi";
+    rev = "5b2f3dd261b585c4c1fbf18bcf141b989b9a099e";
+    hash = "sha256-q+lFRkXIzlVsy5c03fscifcfKKko4DuLE1bTpKDL0Qo=";
+  };
 in
 lib.mkIf (config.lib.neg.enabled "cli.yazi") (
   lib.mkMerge [
@@ -333,6 +372,11 @@ lib.mkIf (config.lib.neg.enabled "cli.yazi") (
       ".config/yazi/keymap.toml".source = tomlFormat.generate "keymap.toml" keymap;
       ".config/yazi/plugins/torrent-preview.yazi".source = torrent-preview-plugin;
       ".config/yazi/plugins/djvu-view.yazi".source = djvu-view-plugin;
+      ".config/yazi/plugins/comicthumb.yazi".source = comicthumb-plugin;
+      ".config/yazi/plugins/convert.yazi".source = convert-plugin;
+      ".config/yazi/plugins/faster-piper.yazi".source = faster-piper-plugin;
+      ".config/yazi/plugins/yatline.yazi".source = yatline-plugin;
+      ".config/yazi/plugins/wl-clipboard.yazi".source = wl-clipboard-plugin;
       ".config/yazi/plugins/smart-paste.yazi".source = "${yazi-plugins}/smart-paste.yazi";
       ".config/yazi/plugins/paste-to-select.yazi/main.lua".text = paste-to-select-plugin;
     })
