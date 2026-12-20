@@ -108,6 +108,21 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   `substituters = https://neg:<password>@192.168.0.10:8446` (or a netrc entry),
   `trusted-public-keys = trantor-cache-1:pxj5cO4ABguIvcwEebd/aF5g9J+9QM0OEsu8ar0Tm/g=`, and
   point `NIX_SSL_CERT_FILE` at `/etc/caddy/root.crt` or append its CA to the bundle.
+- **Glance dashboard** (`servicesProfiles.glance`, enabled on trantor behind Caddy): serves a
+  loopback dashboard on `127.0.0.1:5678`, published as `https://192.168.0.10:8447`. The default
+  Home page has search, clock/calendar and bookmarks for the Caddy-fronted LAN services.
+- **TorrServer** (`servicesProfiles.torrserver`, enabled on trantor behind Caddy): torrent
+  streaming web UI/DLNA front-end on `127.0.0.1:8095`, published as
+  `https://192.168.0.10:8448`, with its state under `/var/lib/torrserver`. `servicesProfiles.rqbit`
+  exposes the alternative Rust daemon (off by default, loopback `127.0.0.1:3030`).
+- **Sunshine** (`servicesProfiles.sunshine`, enabled on trantor, optional): Moonlight game
+  streaming as a user-service in the graphical session; its TCP/UDP ports are open only on
+  `net1`. Disable the profile when not needed; `capSysAdmin` stays off unless DRM/KMS capture is
+  required.
+- **Patched Proton builds** (`proton-ge-bin`, `proton-cachy-bin`): WOW64/COPYPREFIX/SteamDeck
+  defaults plus the prefix-size patch from `files/patches/proton-decrease-prefix-size.patch`.
+  Both are on-demand flake attrs materialised into Steam's `compatibilitytools.d` by login
+  oneshots, so they do not enter the system closure.
 - **Passwordless switch is off** (`features.security.agentSwitch.enable` and
   `features.system.rolloutWatch.enable`, both false on trantor): they move together — the watcher's
   only consumer is the root unit the switch installs. With them off nothing deploys a commit and
