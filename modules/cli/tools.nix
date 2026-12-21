@@ -49,6 +49,7 @@ in
     }) # Telegram chat access on a grammers user session, built on first use
     pkgs.neg.tint # Colouriser for CLI output — token scanners + per-tool rulesets, wired into zsh
     pkgs.neg.titus # secrets scanner for source code, git history and binary files
+    pkgs.neg.pulsr # terminal ridge visualiser for the computer's audio output
     pkgs.procs # modern 'ps' replacement
     pkgs.pwgen # password generator
     pkgs.sd # intuitive find & replace CLI (sed replacement)
