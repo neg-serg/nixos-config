@@ -13,9 +13,10 @@
 # This gate used to be 150 lines of fixture: a throwaway git repository, stubbed
 # systemctl/nix/readlink and the real watcher, proving a missing baseline is
 # reported instead of switched. That harness only ever ran with the flags on,
-# and the flags are off on trantor, so it was deleted on 2026-12-06 rather than
-# kept as dead code; `git log -- flake/checks/security-regressions-rollout.nix`
-# holds it. Restore it together with the feature. What stays here is the part
+# and the flags were off on trantor until 2026-12-24, so it was deleted on
+# 2026-12-06 rather than kept as dead code;
+# `git log -- flake/checks/security-regressions-rollout.nix` holds it. Restore
+# it together with that coverage. What stays here is the part
 # that is still true and still cheap: the two invariants of the root-side
 # verification, which hold whenever the binary exists at all.
 

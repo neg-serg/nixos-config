@@ -118,10 +118,9 @@
   # features.net.ntfy is on). Changes under rolloutWatch.riskyPaths only produce
   # a "switch by hand" report instead of being applied.
   features.system.rolloutWatch = {
-    # Off together with features.security.agentSwitch: the watcher's only consumer
-    # is that root unit, so without it every tick would start nothing and report a
-    # failure. Re-enable the pair together.
-    enable = false;
+    # Paired with features.security.agentSwitch: the watcher's only consumer
+    # is that root unit, so both flags move together.
+    enable = true;
     # Host glue and policy control rollout, firewall and SSH; VPN/networking can
     # cut the host off. A bad edit there must require a manual switch instead of
     # deploying in 2 min. The list lives in hosts/trantor/host.nix.
@@ -243,9 +242,9 @@
   features.input.neru.enable = true; # Ctrl+Alt+… hints/grids/vim-keys navigation (neru daemon)
   # features.security.tpmSudo.enable = true; # TPM-backed passwordless sudo — flip AFTER enabling fTPM in UEFI/BIOS
   # Agent-triggered root switch: whoever can write /etc/nixos can get root without
-  # a password through nixos-agent-rollout. Off for now; switches go through
-  # `just switch-sudo` (which prompts on purpose).
-  features.security.agentSwitch.enable = false;
+  # a password through nixos-agent-rollout. On: the watcher deploys clean main
+  # commits; risky paths still wait for `just switch-sudo`.
+  features.security.agentSwitch.enable = true;
   # AppArmor confinement for the network-facing daemons: system ones (sshd,
   # unbound, AdGuard Home, avahi) and session ones parsing network data as
   # neg (sing-box, transmission, aria2). All are enforced; sshd's enforce mode

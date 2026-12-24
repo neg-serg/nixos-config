@@ -123,11 +123,11 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   defaults plus the prefix-size patch from `files/patches/proton-decrease-prefix-size.patch`.
   Both are on-demand flake attrs materialised into Steam's `compatibilitytools.d` by login
   oneshots, so they do not enter the system closure.
-- **Passwordless switch is off** (`features.security.agentSwitch.enable` and
-  `features.system.rolloutWatch.enable`, both false on trantor): they move together — the watcher's
-  only consumer is the root unit the switch installs. With them off nothing deploys a commit and
-  `just switch-sudo` is the only activation path; `sudo` prompts, because
-  `security.pam.sshAgentAuth` is off too.
+- **Passwordless switch is on** (`features.security.agentSwitch.enable` and
+  `features.system.rolloutWatch.enable`, both true on trantor): they move together — the watcher's
+  only consumer is the root unit the switch installs. A clean `main` commit deploys through
+  `nixos-agent-rollout` within two minutes; risky paths still need `just switch-sudo`, which
+  prompts because `security.pam.sshAgentAuth` is off too.
 - **LAN audio** (`features.media.audio.lanAccess.enable`): MPD on all interfaces (requires the
   SOPS `mpd-password` secret) plus the PipeWire RTP multicast sink. AirPlay (`shairport-sync`)
   uses the SOPS `shairport-password` secret. There is no Pulse-compatible TCP server any more:

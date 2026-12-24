@@ -47,40 +47,36 @@ Quick Commands
   the key nor `url.git@github.com:.insteadOf`, so it dies with `error: Failed to fetch git
   repository ...`). Use the rollout paths below.
 
-Automatic rollout (OFF)
+Automatic rollout
 
-- `features.security.agentSwitch` and `features.system.rolloutWatch` are **off** on trantor
-  (`hosts/trantor/default.nix`): no root unit, no polkit rule, no watcher timer, no
-  `nixos-agent-switch` binary. A commit on `main` stays local; activation is the explicit,
-  password-gated `just switch-sudo`. `just agent-switch` and `just deploy` fail while the flags are
-  off — the unit they start does not exist. Do not "fix" that by inventing another passwordless
-  path: an agent asks the human to run `just switch-sudo`.
-- The flags trade against a known risk: with them on, anything that can write `/etc/nixos` can
-  install a root unit, and the verified-artifact gate keeps accidents out, not an adversary.
-  Re-enabling means flipping both flags and switching once by hand; the mechanics are in
-  `.agent/workflows/rebuild.md`.
-- When it is on, the watcher takes a clean `main` every two minutes, runs `just check-fast`,
+- `features.security.agentSwitch` and `features.system.rolloutWatch` are **on** on trantor
+  (`hosts/trantor/default.nix`): the root unit, polkit rule, watcher timer and
+  `nixos-agent-switch` binary are installed. A clean commit on `main` is the deploy request;
+  `just agent-switch` and `just deploy` work.
+- The flags trade against a known risk: anything that can write `/etc/nixos` can install a root
+  unit, and the verified-artifact gate keeps accidents out, not an adversary. Turning them off
+  means flipping both flags in `hosts/trantor/default.nix` and switching once by hand; the
+  mechanics are in `.agent/workflows/rebuild.md`.
+- The watcher takes a clean `main` every two minutes, runs `just check-fast`,
   builds the toplevel and starts `nixos-agent-rollout.service` with the verified store path. It is
   a **user** timer: check it with `systemctl --user is-enabled nixos-rollout-watch.timer`; the
   system manager has no unit of that name.
 - Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the rollout/eval-gate
   modules and `.tack/` are among the risky paths (`features.system.rolloutWatch.riskyPaths`) that
   are reported, never auto-deployed: those need `just switch-sudo`.
-- `flake-bump-own.timer` commits `.tack/` weekly (Sunday 04:00). With the watcher off that commit
-  waits for the next manual switch.
+- `flake-bump-own.timer` commits `.tack/` weekly (Sunday 04:00). Because `.tack/` is a risky path,
+  the watcher reports that commit and waits for `just switch-sudo`.
 - Details, journal commands and the pause switch: `.agent/workflows/rebuild.md`.
 
 Rollout
 
-- Human path, and the only one today: `just switch-sudo`. It builds with the invoking user's
-  credentials and activates through sudo, which prompts: `sudo` does not accept the ssh-agent key
-  (`security.pam.sshAgentAuth` is off, see `modules/security/default.nix`), and the passwordless
-  switch mechanism is off with the flags above.
+- Human path (fallback, or when the change is the mechanism): `just switch-sudo`. It builds with
+  the invoking user's credentials and activates through sudo, which prompts: `sudo` does not accept
+  the ssh-agent key (`security.pam.sshAgentAuth` is off, see `modules/security/default.nix`).
 - `just deploy` is the polkit path — `pleamar-sync` and `hooks-ensure`, the same build, then
-  `just agent-switch`; it is what the `rebuild` scratchpad (`Super+Shift+N`) runs, and it fails
-  while the flags are off.
-- Agent path, only with `features.security.agentSwitch` enabled: `just agent-switch "$(readlink -f
-  result)"`. It writes the verified toplevel to `.agent/switch-request` and starts the root-owned
+  `just agent-switch`; it is what the `rebuild` scratchpad (`Super+Shift+N`) runs.
+- Agent path: `just agent-switch "$(readlink -f result)"`. It writes the verified toplevel to
+  `.agent/switch-request` and starts the root-owned
   `nixos-agent-rollout.service`, which re-builds the flake as the main user, refuses when the tree
   builds a different toplevel, activates only the verified path as root, and logs HEAD, the
   dirty-file list and the artifact to the journal (`journalctl -u nixos-agent-rollout`; the work
@@ -252,8 +248,9 @@ Committing
   (`modules/`, `hosts/`, `overlays/`, `checks/`, `flake.nix`). Comment-only, documentation-only
   and `scripts/`-only changes do not change the evaluation, so `just fmt` + `just lint` are their
   gate. A failing gate is reported, never committed around.
-- A commit is not a switch. The rollout watcher is off on trantor, so a commit stays local and
-  activation is the explicit `just switch-sudo` (password). Agents hand that step to the human.
+- A clean commit on `main` is the deploy request: the watcher takes it within two minutes, except
+  risky paths (`secrets/`, VPN, security, rollout/eval gates, `.tack/`), which need a manual
+  `just switch-sudo`. Agents hand that step to the human.
 - Ask before committing only when the commit must leave the host (`git push`) or when the user
   asked to stop at the patch.
 

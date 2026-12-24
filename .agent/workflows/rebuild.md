@@ -7,19 +7,18 @@ ______________________________________________________________________
 ## Quick Command
 
 ```bash
-just switch-sudo
+just deploy
 ```
 
-`just deploy` and `just agent-switch` currently fail: `features.security.agentSwitch` and
-`features.system.rolloutWatch` are off on trantor, so the root unit they start does not exist. See
-"Who runs it" for how to bring the mechanism back.
-
 `deploy` runs `pleamar-sync` and `hooks-ensure`, builds the host toplevel through rom (the
-build-graph monitor) and hands the activation to `just agent-switch` — so it shares the failing root
-unit above.
+build-graph monitor) and hands the activation to `just agent-switch` (polkit, no password). A clean
+`main` commit also deploys automatically within two minutes; see "Automatic rollout".
 
-Nothing deploys a commit on its own: the watcher is off (see "Automatic rollout"), so every
-generation comes from `just switch-sudo`, which prompts for the password.
+The password-gated fallback, for risky paths or when the change *is* the mechanism:
+
+```bash
+just switch-sudo
+```
 
 ## Steps
 
@@ -36,15 +35,14 @@ generation comes from `just switch-sudo`, which prompts for the password.
      -- --out-link result
    ```
 
-1. **Switch to new generation**: with the mechanism off, the artifact is only a build; the switch
-   itself is the password-gated recipe:
+1. **Switch to new generation**:
 
    ```bash
-   just switch-sudo
+   just agent-switch "$(readlink -f result)"
    ```
 
-   (`just agent-switch "$(readlink -f result)"` is the passwordless path and works only while
-   `features.security.agentSwitch` is on.)
+   For a risky path or a mechanism change use the password-gated `just switch-sudo`, or commit to a
+   clean `main` and wait for the watcher's next tick.
 
 ## Options
 
@@ -70,9 +68,8 @@ just check     # Run all checks
 
 On this host do not call `sudo nixos-rebuild switch`: the build runs as root, which cannot fetch the
 private `aurora` `git+ssh` pin (see "Human switch" below). `just agent-switch` is the
-non-interactive path while `features.security.agentSwitch` is on: it builds as the invoking user and
-activates through polkit, no password. `just switch-sudo` builds the same way but activates through
-sudo, so it is human-only.
+non-interactive path: it builds as the invoking user and activates through polkit, no password.
+`just switch-sudo` builds the same way but activates through sudo, so it is human-only.
 
 The stdin caveat still matters where `nixos-rebuild` is usable at all. It re-execs itself through
 `systemd-run --pipe`, which forwards its own stdin into the transient unit. When the caller's stdin
@@ -93,18 +90,17 @@ That redirect does not help on trantor: the private input fails first. Use the r
 
 ## Who runs it
 
-Two paths. The agent rollout is **off on trantor today** (`hosts/trantor/default.nix` sets
-`features.security.agentSwitch.enable = false` and `features.system.rolloutWatch.enable = false`):
-the units below are not installed, so an agent asks the human to run `just switch-sudo`. Flipping
-both flags back on restores it.
+`features.security.agentSwitch` and `features.system.rolloutWatch` are on in
+`hosts/trantor/default.nix`; both units are installed. The automatic watcher runs every two minutes,
+and `just agent-switch` / `just deploy` trigger the same root unit by hand.
 
-1. **Agent rollout (no password), when enabled.** `features.security.agentSwitch` installs a
-   root-owned oneshot unit plus a polkit rule that lets the main user start exactly
-   `nixos-agent-rollout.service` (`modules/security/agent-switch.nix`) — polkit, not setuid sudo, so
-   the trigger also works from a session sandbox. The unit re-builds the flake as the main user
-   (root's libgit2 refuses a user-owned repository) and activates the verified store path as root;
-   it **refuses** when the tree builds a different toplevel than the one named in
-   `/etc/nixos/.agent/switch-request`, and removes the request on success:
+1. **Agent rollout (no password).** `features.security.agentSwitch` installs a root-owned oneshot
+   unit plus a polkit rule that lets the main user start exactly `nixos-agent-rollout.service`
+   (`modules/security/agent-switch.nix`) — polkit, not setuid sudo, so the trigger also works from a
+   session sandbox. The unit re-builds the flake as the main user (root's libgit2 refuses a
+   user-owned repository) and activates the verified store path as root; it **refuses** when the
+   tree builds a different toplevel than the one named in `/etc/nixos/.agent/switch-request`, and
+   removes the request on success:
 
    ```bash
    cd /etc/nixos
@@ -120,8 +116,8 @@ both flags back on restores it.
    The unit file is a constant string: it must never contain a store path, otherwise a switch that
    rebuilds one of those paths would stop the unit that is running the switch.
 
-1. **Human switch — the only path today.** Use it when the mechanism is off, not activated yet, or
-   when the change *is* the mechanism:
+1. **Human switch.** Use it for risky paths, when the mechanism is off or not activated yet, or when
+   the change *is* the mechanism:
 
    ```bash
    just switch-sudo
@@ -141,18 +137,17 @@ both flags back on restores it.
 (`modules/security/default.nix` — passwordless arbitrary root, since the activated flake is
 user-writable), `security.pam.sshAgentAuth` is off (the passphrase-less login key is autoloaded into
 ssh-agent, so PAM must not consult it for sudo), and `features.security.tpmSudo` is off on this
-host. With the agent-switch mechanism off there is **no** passwordless switch path left. Never add
-`-n` to a sudo command.
+host. Never add `-n` to a sudo command.
 
 ## Automatic rollout (watcher)
 
-**Currently disabled** together with `features.security.agentSwitch`; enabling it means flipping
-both flags and switching once by hand. When enabled it runs `nixos-rollout-watch` every two minutes
-in the user manager (`modules/user/nix-maid/sys/user-services/rollout-watch.nix`). For a new commit
-on a clean `main` it runs `just check-fast`, builds the host toplevel and writes the verified store
-path to `.agent/switch-request` — the same request an agent makes by hand above — then starts
+The watcher runs `nixos-rollout-watch` every two minutes in the user manager
+(`modules/user/nix-maid/sys/user-services/rollout-watch.nix`). For a new commit on a clean `main` it
+runs `just check-fast`, builds the host toplevel and writes the verified store path to
+`.agent/switch-request` — the same request an agent makes by hand above — then starts
 `nixos-agent-rollout` itself and waits for the result. The report goes to ntfy, the desktop and
-Telegram.
+Telegram. Turning it off means flipping both flags in `hosts/trantor/default.nix` and switching once
+by hand.
 
 Changes under `secrets/`, `modules/system/net/vpn/`, `modules/security/`, the rollout/eval-gate
 modules and `.tack/` are among the risky paths (`features.system.rolloutWatch.riskyPaths`) that are
