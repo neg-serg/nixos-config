@@ -1,12 +1,13 @@
 ##
 # Module: media/audio/aurora
-# Purpose: aurora — the local MPD player with its own Vulkan UI. One package,
-# two binaries (aurora, aurora-probe); it talks to the MPD daemon that
-# modules/servers/mpd already configures and serves MPRIS on the session bus.
+# Purpose: aurora — the local MPD player with its own Vulkan UI. The user
+# aurora-daemon service owns playback; the window and the launcher are MPD
+# clients, so closing or restarting the window never stops the music.
 {
   lib,
   config,
   pkgs,
+  inputs,
   ...
 }:
 let
@@ -29,6 +30,7 @@ let
   # window actually exists, so a failed launch never leaves an empty special workspace on screen.
   playerClass = "player";
   playerWorkspace = "aurora";
+  daemonListen = "127.0.0.1:6601";
   # Where the external plugins live. `environment.sessionVariables` below is the session-wide
   # answer, and a session imports it when it *starts*: a compositor that outlives a `switch` keeps
   # exporting the previous generation's store path, so the player it starts finds the old bundle
@@ -36,13 +38,34 @@ let
   # pins the directory its own generation names — the next launch picks up a rebuilt plugin
   # package with no re-login and no compositor restart.
   pluginDir = "${pkgs.neg.aurora-plugins}/lib/aurora/plugins";
-  # MPD requires the SOPS password on every connection; the launcher hands it
-  # to aurora via MPD_PASSWORD so it never enters argv or the store.
+  # MPD requires the SOPS password on every connection; the same secret is the
+  # user daemon's password, and the launcher hands it to the window via
+  # MPD_PASSWORD so it never enters argv or the store.
   hasMpdPassword =
     config.lib.neg.pathExists "secrets/home/mpd-password.sops.yaml"
     && config.sops.secrets ? "mpd-password";
   mpdPasswordPath =
     if hasMpdPassword then config.sops.secrets."mpd-password".path else "/nonexistent";
+  daemonPasswordFile =
+    if hasMpdPassword then mpdPasswordPath else "${config.lib.neg.homeDir}/.config/aurora/mpd-password";
+  # The window is a plain MPD client of the user service; keep its server file
+  # pointing at the daemon, with the token on line two (0600).
+  auroraClientConfig = pkgs.writeShellScript "aurora-mpd-client" ''
+    set -eu
+    conf="$HOME/.config/aurora/mpd"
+    tmp="$conf.$$"
+    ${pkgs.coreutils}/bin/mkdir -p "$HOME/.config/aurora"
+    trap '${pkgs.coreutils}/bin/rm -f "$tmp"' EXIT
+    {
+      printf '%s\n' ${lib.escapeShellArg daemonListen}
+      if [ -r ${lib.escapeShellArg daemonPasswordFile} ] && [ -s ${lib.escapeShellArg daemonPasswordFile} ]; then
+        ${pkgs.coreutils}/bin/cat ${lib.escapeShellArg daemonPasswordFile}
+      fi
+    } > "$tmp"
+    ${pkgs.coreutils}/bin/chmod 600 "$tmp"
+    ${pkgs.coreutils}/bin/mv -f "$tmp" "$conf"
+    trap - EXIT
+  '';
   # The live instrument's producer. The `spectroscope` plugin draws whatever
   # `$XDG_RUNTIME_DIR/aurora-scope` carries — a text pipe of decimal samples — and nothing else on
   # this machine writes it, which is why the plugin used to stand there dead. `pw-record` captures
@@ -65,9 +88,12 @@ let
     set -eu
     # See `pluginDir`: the session's copy of this variable is older than the last switch.
     export AURORA_PLUGIN_DIR=${lib.escapeShellArg pluginDir}
+    # Join the persistent user daemon instead of starting a private local server.
+    ${auroraClientConfig}
     if [ -r ${lib.escapeShellArg mpdPasswordPath} ]; then
       export MPD_PASSWORD="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})"
     fi
+    ${lib.getExe' pkgs.systemd "systemctl"} --user start aurora-daemon.service > /dev/null 2>&1 || true
     hyprctl=${pkgs.hyprland}/bin/hyprctl
     jq=${pkgs.jq}/bin/jq
     up() { $hyprctl clients -j 2>/dev/null | $jq -e --arg c ${lib.escapeShellArg playerClass} 'any(.[]; .class == $c)' > /dev/null; }
@@ -103,7 +129,18 @@ let
   '';
 in
 {
+  imports = [ inputs.aurora.nixosModules.aurora-daemon ];
   config = lib.mkIf enabled {
+    services.aurora-daemon = {
+      enable = true;
+      package = pkgs.neg.aurora;
+      listen = daemonListen;
+      musicDir = "${config.lib.neg.homeDir}/music";
+      passwordFile = daemonPasswordFile;
+    };
+    # Keep the window's server file in step with the daemon, including on a fresh home.
+    systemd.user.services.aurora-daemon.serviceConfig.ExecStartPost = auroraClientConfig;
+
     environment.systemPackages = lib.mkAfter [
       pkgs.neg.aurora # aurora: MPD player with a Vulkan UI (winit + ash + cosmic-text)
       pkgs.neg.aurora-headphones # headphones: the model catalogue CLI (apply/import/export)

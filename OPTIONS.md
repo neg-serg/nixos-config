@@ -81,6 +81,9 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   `secrets/home/listenbrainz-mpd.sops.yaml` (key `token`) exists — no secret, no unit.
   `apiUrl` can point at the local Koito hub (`servicesProfiles.koito`, loopback 4110, starts
   without any secret); the mpdas/Last.fm path stays unchanged until the new one is verified.
+- **aurora** (`features.media.audio.aurora`): playback lives in the user `aurora-daemon`
+  service on loopback `127.0.0.1:6601` with the SOPS `mpd-password`; the window and
+  `aurora-focus` connect as MPD clients, so closing the window does not stop the music.
 - **Video wallpaper** (`features.gui.wallpaperVideo`, default off): `wallpaper-video.service`
   plays `~/pic/wl/video/waterfall_loop.mp4` in an mpv window that hyprwinwrap pins behind the
   desktop (`files/gui/hypr/hyprwinwrap.lua`). Off by default because `wl-daemon` owns the
