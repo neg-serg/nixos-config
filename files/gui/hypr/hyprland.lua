@@ -458,10 +458,11 @@ hl.bind(M4 .. "+g", hl.dsp.exec_cmd('raise --match "class:regex=^(steam|com\\.va
 -- Keys the wheel sends as Next/Prev are volume steps. `--by=-1`, not `--by -1`: the attached form
 -- keeps the parser from reading `-1` as a flag.
 
--- The ASUSTek ROG SPEEDNOVA receiver's roller never delivers these keys (2026-11-05): with kanata
--- and neru stopped and every device ungrabbed it produced no evdev event and no HID report 0x01
--- on its if03 interface. The binds are sound — an injected KEY_VOLUMEUP moved the monitors — so
--- check the roller's mode or its wiring, not this file.
+-- The ASUSTek ROG SPEEDNOVA receiver's roller never delivers these keys: it sends vendor report
+-- 0x04 0x72 0x01/0x04 on its consumer-control hidraw node instead of a HID report 0x01, so these
+-- binds never see a key. The user unit genelec-knob
+-- (modules/user/nix-maid/sys/user-services/genelec-knob.nix) translates the roller to the same
+-- `Genelec.turn` path; these binds remain for standard media keys.
 local GENELEC_UP = 'timeout 3 pleamar --say bar "emit Genelec.turn 1" || genlc volume --by=1'
 local GENELEC_DOWN = 'timeout 3 pleamar --say bar "emit Genelec.turn -1" || genlc volume --by=-1'
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd(GENELEC_UP), { repeating = true, locked = true })
