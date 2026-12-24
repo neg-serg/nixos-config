@@ -19,9 +19,9 @@
     "type": "github",
     "owner": "olafkfreund",
     "repo": "nix-aws-emulator",
-    "rev": "0890dae47b02be081f3569a8be397a134419f30b",
-    "narHash": "sha256-Fp879Zvc8hQo7uixQ/RE3v3k1f+E42MAyz44ypnlntU=",
-    "lastModified": 1797230881
+    "rev": "96c96bd914d3edca08febf10586e6ade00ee5a64",
+    "narHash": "sha256-UYjUiY15rn7OF1Z47Gm+C3/rQNKSqpQz5UEEKh5wcR8=",
+    "lastModified": 1797835055
   },
   "bootvine": {
     "type": "git",
@@ -211,9 +211,9 @@
     "type": "git",
     "url": "file:///home/neg/src/nix/pleamar-config",
     "ref": "HEAD",
-    "rev": "dd02a9ad74f184ea576cd0405626d73840743834",
-    "narHash": "sha256-sJuDb57J0zs+BA5xhTeGlDUVDBabnA4sznhL+YuzTEg=",
-    "lastModified": 1797827218
+    "rev": "34702d58fc76bd44a8b15143f1d41a6493156418",
+    "narHash": "sha256-H8oCGAl0L+GO3xhUpNIo87TCbgqA4mkruR8H4RQX6gs=",
+    "lastModified": 1798077835
   },
   "rag-search": {
     "type": "git",
