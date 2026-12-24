@@ -81,6 +81,7 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   `secrets/home/listenbrainz-mpd.sops.yaml` (key `token`) exists — no secret, no unit.
   `apiUrl` can point at the local Koito hub (`servicesProfiles.koito`, loopback 4110, starts
   without any secret); the mpdas/Last.fm path stays unchanged until the new one is verified.
+  Both scrobblers follow `aurora-daemon` on `127.0.0.1:6601`, not the system MPD on 6600.
 - **aurora** (`features.media.audio.aurora`): playback lives in the user `aurora-daemon`
   service on loopback `127.0.0.1:6601` with the SOPS `mpd-password`; the window and
   `aurora-focus` connect as MPD clients, so closing the window does not stop the music.

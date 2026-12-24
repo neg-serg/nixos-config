@@ -68,7 +68,8 @@ lib.mkIf (cfg.enable or false) {
                 exec ${lib.getExe pkgs.mpdas} -c "$cfg"
               '';
               Environment = [
-                "MPD_PORT=6600"
+                # aurora-daemon, not the system MPD, is where user playback lives.
+                "MPD_PORT=6601"
                 # Last.fm API is geo-blocked from RU IPs — route HTTPS via sing-box.
                 "HTTPS_PROXY=socks5h://127.0.0.1:10808"
                 "ALL_PROXY=socks5h://127.0.0.1:10808"

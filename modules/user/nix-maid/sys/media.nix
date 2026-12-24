@@ -193,7 +193,8 @@ lib.mkMerge [
             api_url = "${config.features.media.audio.listenbrainzMpd.apiUrl}"
 
             [mpd]
-            address = "127.0.0.1:6600"
+            # aurora-daemon owns the user's playback since the window stopped hosting MPD.
+            address = "127.0.0.1:6601"
             ${lib.optionalString hasMpdPassword ''password_file = "${
               config.sops.secrets."mpd-password".path
             }"''}
