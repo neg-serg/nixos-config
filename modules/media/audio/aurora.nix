@@ -88,12 +88,14 @@ let
     set -eu
     # See `pluginDir`: the session's copy of this variable is older than the last switch.
     export AURORA_PLUGIN_DIR=${lib.escapeShellArg pluginDir}
+    # The persistent aurora-mpris unit owns the bus; keep this window's sidecar off it.
+    export AURORA_MPRIS_HEADLESS=1
     # Join the persistent user daemon instead of starting a private local server.
     ${auroraClientConfig}
     if [ -r ${lib.escapeShellArg mpdPasswordPath} ]; then
       export MPD_PASSWORD="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})"
     fi
-    ${lib.getExe' pkgs.systemd "systemctl"} --user start aurora-daemon.service > /dev/null 2>&1 || true
+    ${lib.getExe' pkgs.systemd "systemctl"} --user start aurora-daemon.service aurora-mpris.service > /dev/null 2>&1 || true
     hyprctl=${pkgs.hyprland}/bin/hyprctl
     jq=${pkgs.jq}/bin/jq
     up() { $hyprctl clients -j 2>/dev/null | $jq -e --arg c ${lib.escapeShellArg playerClass} 'any(.[]; .class == $c)' > /dev/null; }
@@ -141,6 +143,21 @@ in
     # Keep the window's server file in step with the daemon, including on a fresh home.
     systemd.user.services.aurora-daemon.serviceConfig.ExecStartPost = auroraClientConfig;
 
+    # MPRIS outlives the window: the standalone bridge polls the daemon and answers transport
+    # calls itself, while the window's sidecar stays protocol-alive and off the bus.
+    systemd.user.services.aurora-mpris = config.lib.neg.systemdUser.mkUserService {
+      presets = [
+        "defaultWanted"
+        "restartOnFailure"
+      ];
+      after = [ "aurora-daemon.service" ];
+      description = "aurora: persistent MPRIS bridge for the daemon";
+      serviceConfig = {
+        ExecStart = "${lib.getExe' pkgs.neg.aurora-plugins "aurora-mpris"} --standalone --mpd=${daemonListen} --password-file=${daemonPasswordFile} --music-dir=${config.lib.neg.homeDir}/music --bus=org.mpris.MediaPlayer2.aurora";
+        RestartSec = 2;
+      };
+    };
+
     environment.systemPackages = lib.mkAfter [
       pkgs.neg.aurora # aurora: MPD player with a Vulkan UI (winit + ash + cosmic-text)
       pkgs.neg.aurora-headphones # headphones: the model catalogue CLI (apply/import/export)
@@ -183,5 +200,7 @@ in
     # for the session that outlived a switch. An explicitly empty value means "no external
     # plugins", which is what a capture that must not depend on the machine says.
     environment.sessionVariables.AURORA_PLUGIN_DIR = pluginDir;
+    # The window sidecar yields the MPRIS bus to the persistent aurora-mpris unit.
+    environment.sessionVariables.AURORA_MPRIS_HEADLESS = "1";
   };
 }

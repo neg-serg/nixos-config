@@ -84,6 +84,8 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
 - **aurora** (`features.media.audio.aurora`): playback lives in the user `aurora-daemon`
   service on loopback `127.0.0.1:6601` with the SOPS `mpd-password`; the window and
   `aurora-focus` connect as MPD clients, so closing the window does not stop the music.
+  The `aurora-mpris` user unit serves `org.mpris.MediaPlayer2.aurora` from the daemon, so MPRIS
+  and the shell media card survive a closed window; the window's sidecar is held off the bus.
 - **Video wallpaper** (`features.gui.wallpaperVideo`, default off): `wallpaper-video.service`
   plays `~/pic/wl/video/waterfall_loop.mp4` in an mpv window that hyprwinwrap pins behind the
   desktop (`files/gui/hypr/hyprwinwrap.lua`). Off by default because `wl-daemon` owns the
