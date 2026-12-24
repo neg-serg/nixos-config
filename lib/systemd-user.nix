@@ -158,9 +158,20 @@ rec {
     # and rewrites files nobody reads yet. The root stage and the login services do
     # the real work. Guarded here, once, for every caller.
     # The runuser call keeps its `|| true`: a caretaker failing must not abort
-    # the activation.
+    # the activation. Override every XDG_* root leaks into activation (pnpm
+    # reads $XDG_CONFIG_HOME, dsh's migrator resolves $XDG_DATA_HOME etc.);
+    # without this a user script reads /root paths and dies with EACCES.
     lib.stringAfter after ''
-      [ -d /run/current-system ] && ${runAsUser} -u ${user} -- env HOME=${home} ${script} || true
+      [ -d /run/current-system ] && ${runAsUser} -u ${lib.escapeShellArg user} -- env \
+        HOME=${lib.escapeShellArg home} \
+        USER=${lib.escapeShellArg user} \
+        LOGNAME=${lib.escapeShellArg user} \
+        XDG_CONFIG_HOME=${lib.escapeShellArg "${home}/.config"} \
+        XDG_DATA_HOME=${lib.escapeShellArg "${home}/.local/share"} \
+        XDG_STATE_HOME=${lib.escapeShellArg "${home}/.local/state"} \
+        XDG_CACHE_HOME=${lib.escapeShellArg "${home}/.cache"} \
+        XDG_RUNTIME_DIR=/run/user/$(id -u ${lib.escapeShellArg user}) \
+        ${script} || true
     '';
 
   # Login half: oneshot wanted by default.target. Returns the unit definition
