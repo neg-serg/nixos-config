@@ -17,10 +17,10 @@ seed_fods := "bash " + repo_root + "/tooling/scripts/nix-seed-fods.sh"
 # github:neg-serg/music-stack. The recipes below call the live checkout, so an
 # edit there applies immediately; the weekly timer reads
 # scripts/music-refresh.sh from the pinned flake input instead.
-music_ops := env("HOME") + "/src/nix/music-stack/scripts"
+music_ops := env("HOME") + "/.local/src/nix/music-stack/scripts"
 # The dsh session-format diagnostic lives in github:neg-serg/dsh-app; the recipe
 # runs the live checkout, like the music operations.
-dsh_app := env("HOME") + "/src/nix/dsh-app"
+dsh_app := env("HOME") + "/.local/src/nix/dsh-app"
 # HTTP proxy for `just update-proxy`: tack resolves refs itself, has no --proxy
 # flag and only reads HTTPS_PROXY/HTTP_PROXY. It rejects socks5h URLs ("Could
 # not initialize the http client"), so only the sing-box mixed inbound works,
@@ -121,7 +121,7 @@ deploy-debug host="trantor": hooks-ensure
 pleamar-sync:
     #!/usr/bin/env bash
     set -euo pipefail
-    repo="$HOME/src/nix/pleamar-config"
+    repo="$HOME/.local/src/nix/pleamar-config"
     head_rev="$(git -C "$repo" rev-parse HEAD)"
     locked_rev="$(jq -r '.["pleamar-config"].rev // empty' "{{repo_root}}/.tack/pins.lock.json")"
     if [ "$head_rev" = "$locked_rev" ]; then
@@ -285,10 +285,10 @@ diff:
 
 # Copy the live lazy.nvim lockfile (~/.local/state) into the committed snapshot
 # of the nvim-config checkout. Run after :Lazy sync in nvim; shows the diff,
-# then commit it in ~/src/nix/nvim-config.
+# then commit it in ~/.local/src/nix/nvim-config.
 nvim-lock-sync:
-    cp "$HOME/.local/state/nvim/lazy-lock.json" "$HOME/src/nix/nvim-config/lazy-lock.json"
-    git -C "$HOME/src/nix/nvim-config" diff --stat -- lazy-lock.json
+    cp "$HOME/.local/state/nvim/lazy-lock.json" "$HOME/.local/src/nix/nvim-config/lazy-lock.json"
+    git -C "$HOME/.local/src/nix/nvim-config" diff --stat -- lazy-lock.json
 
 # --- Repo-wide workflows ---------------------------------------------------------
 fmt:
@@ -433,7 +433,7 @@ lint-annotations:
 # Fail early when the dsh-app checkout is missing: the session-format
 # diagnostic lives there now, while the pinned input still builds dsh itself.
 dsh-app-check:
-    @test -x "{{dsh_app}}/scripts/check-dsh-sessions.sh" || { echo "dsh-app checkout missing at ~/src/nix/dsh-app" >&2; exit 1; }
+    @test -x "{{dsh_app}}/scripts/check-dsh-sessions.sh" || { echo "dsh-app checkout missing at ~/.local/src/nix/dsh-app" >&2; exit 1; }
 
 # Session-format regression gate for the dsh patches. Needs an installed dsh store path.
 check-dsh-sessions dsh-path: dsh-app-check
@@ -470,7 +470,7 @@ bump-own *ARGS:
 # Fail early when the music-stack checkout is missing: every music-* recipe
 # below runs a script from it, and a bare "no such file" says nothing about why.
 music-ops-check:
-    @test -d "{{music_ops}}" || { echo "music-stack checkout missing at ~/src/nix/music-stack (the pinned input still feeds the timer)" >&2; exit 1; }
+    @test -d "{{music_ops}}" || { echo "music-stack checkout missing at ~/.local/src/nix/music-stack (the pinned input still feeds the timer)" >&2; exit 1; }
 
 # Re-point the music-AI venv interpreters after a nix-collect-garbage run (the
 # venvs symlink to store pythons that have no GC root). --check for a read-only
@@ -715,20 +715,20 @@ apps-update *names:
 # The Wellum keymap, its flasher and the QMK devshell live in their own
 # repository; these recipes run that live checkout, so an edit there applies
 # immediately. The host keeps the QMK udev rules and the plugdev group.
-wellum_repo := env("HOME") + "/src/nix/wellum"
+wellum_repo := env("HOME") + "/.local/src/nix/wellum"
 
 # Build and flash the Wellum keymap onto both Ferris Sweep halves (RP2040)
 wellum:
-    @test -x "{{wellum_repo}}/wellum.sh" || { echo "wellum checkout missing at ~/src/nix/wellum" >&2; exit 1; }
+    @test -x "{{wellum_repo}}/wellum.sh" || { echo "wellum checkout missing at ~/.local/src/nix/wellum" >&2; exit 1; }
     bash "{{wellum_repo}}/wellum.sh" flash
 
 # Build the Wellum keymap for the Ferris Sweep without flashing
 wellum-build:
-    @test -x "{{wellum_repo}}/wellum.sh" || { echo "wellum checkout missing at ~/src/nix/wellum" >&2; exit 1; }
+    @test -x "{{wellum_repo}}/wellum.sh" || { echo "wellum checkout missing at ~/.local/src/nix/wellum" >&2; exit 1; }
     bash "{{wellum_repo}}/wellum.sh" build
 
 # Build and flash the Wellum keymap onto an AVR Pro Micro/Elite-C Sweep
 wellum-avr:
-    @test -x "{{wellum_repo}}/wellum.sh" || { echo "wellum checkout missing at ~/src/nix/wellum" >&2; exit 1; }
+    @test -x "{{wellum_repo}}/wellum.sh" || { echo "wellum checkout missing at ~/.local/src/nix/wellum" >&2; exit 1; }
     WELLUM_CONVERT= bash "{{wellum_repo}}/wellum.sh" flash
 

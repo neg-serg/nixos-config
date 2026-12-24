@@ -104,7 +104,7 @@ let
 
   # vim/neovim langmap: "ru;latin" pairs, ru side first (typing ru chars acts
   # as latin keys). Order and escaping match lua/00-settings.lua in the
-  # nvim-config checkout (~/src/nix/nvim-config), which langmapper.nvim
+  # nvim-config checkout (~/.local/src/nix/nvim-config), which langmapper.nvim
   # generates — the generator must reproduce it exactly.
   langmapEn = [
     "`"

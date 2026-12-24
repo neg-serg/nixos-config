@@ -66,7 +66,7 @@ machine-specific paths. A new repo gate is not written here — it goes to `chec
 | `nix-seed-fods.sh`   | seed missing fixed-output sources through the SOCKS5 proxy                               |
 
 Device tooling that belongs to one device does not live here: the Wellum keymap, its flasher and the
-QMK devshell are `github:neg-serg/wellum`, checked out at `~/src/nix/wellum`. The host's
+QMK devshell are `github:neg-serg/wellum`, checked out at `~/.local/src/nix/wellum`. The host's
 `just wellum*` recipes run that checkout; the flake input pins the revision, and
 `~/.local/bin/wellum` is that pinned package.
 

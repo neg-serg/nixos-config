@@ -114,7 +114,7 @@ Project Structure
 - `overlays/` — the host package set (domain overlays and `default.nix`); the remaining
   `~/.local/bin` launchers live under `modules/user/nix-maid/cli/local-bin/`, and the music-AI
   launchers are rendered from the pinned `music-stack` input's `libs/` (development checkout
-  `~/src/nix/music-stack/libs`).
+  `~/.local/src/nix/music-stack/libs`).
 - `lib/` — shared helpers (`opts.nix`, `neg-helpers.nix`, `systemd-user.nix`, ...); `secrets/` —
   SOPS; `files/` — config files.
 - `tooling/` — linters/formatters (`config/`), the repo gates and their tests (`checks/`), and the
@@ -122,11 +122,11 @@ Project Structure
   overviews or generated maps); `.githooks/` — hooks (`just hooks-enable`, currently enabled).
 - `result`, `nix/` and `viz/` are gitignored build/local outputs — never commit them.
 - The pleamar shell is its own repo, consumed as a `git+file:` pin on
-  `~/src/nix/pleamar-config`: scene links are live, module/worker code needs a commit plus
+  `~/.local/src/nix/pleamar-config`: scene links are live, module/worker code needs a commit plus
   `just pleamar-sync` (`just deploy` runs it).
 - The dsh plugins live in `github:neg-serg/dsh-plugins` (30 packages); the host keeps the roster
   and the two third-party forks (`dsh-plugin-recall`, `dsh-plugin-vetting`).
-- Neovim config is `github:neg-serg/nvim-config` at `~/src/nix/nvim-config`, linked live into
+- Neovim config is `github:neg-serg/nvim-config` at `~/.local/src/nix/nvim-config`, linked live into
   `~/.config/nvim`; deliberately not a flake input.
 - More packages live outside this tree, each in its own repository. The authoritative list is
   `overlays/AGENTS.md` plus the own pins in `.tack/pins.toml`; do not copy a recipe back in, and do not

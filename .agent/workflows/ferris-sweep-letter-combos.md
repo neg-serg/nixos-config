@@ -21,18 +21,19 @@ steps.
 
 Allowed implementation files:
 
-- `~/src/nix/wellum/keymap/rules.mk`
-- `~/src/nix/wellum/keymap/keymap.c`
-- `~/src/nix/wellum/keymap/config.h` only if timing changes are needed
+- `~/.local/src/nix/wellum/keymap/rules.mk`
+- `~/.local/src/nix/wellum/keymap/keymap.c`
+- `~/.local/src/nix/wellum/keymap/config.h` only if timing changes are needed
 - `files/gui/hypr/hyprland.lua` for F-key handling and host actions
 
-The keymap, the flasher and the QMK devshell live in their own repository at `~/src/nix/wellum` (see
-`tooling/README.md`); the host keeps the QMK udev rules and the `plugdev` group.
+The keymap, the flasher and the QMK devshell live in their own repository at
+`~/.local/src/nix/wellum` (see `tooling/README.md`); the host keeps the QMK udev rules and the
+`plugdev` group.
 
 ## Verified Starting Point
 
 - The Sweep has 34 keys and uses `LAYOUT_split_3x5_2`; see
-  `~/src/nix/wellum/keymap/README.md:12-17`.
+  `~/.local/src/nix/wellum/keymap/README.md:12-17`.
 
 - The base layer maps the letter positions as expected; see `keymap.c:58-62`.
 
@@ -133,7 +134,7 @@ tests pass.
 
 ### 2. Enable QMK Combos
 
-Add this line to `~/src/nix/wellum/keymap/rules.mk` without removing existing entries:
+Add this line to `~/.local/src/nix/wellum/keymap/rules.mk` without removing existing entries:
 
 ```make
 COMBO_ENABLE = yes

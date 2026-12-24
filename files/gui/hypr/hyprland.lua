@@ -345,7 +345,7 @@ hl.bind(M4 .. "+mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- mouse_map entirely -- so the wheel is caught here and forwarded to the kitty
 -- remote-control socket of that window by the local-bin script kitty-font-zoom
 -- (which in turn calls `kitten @ set-font-size`). Docs:
--- ~/src/nix/kitty-font-zoom/README.md
+-- ~/.local/src/nix/kitty-font-zoom/README.md
 hl.bind(M4 .. "+" .. C .. "+mouse_up", hl.dsp.exec_cmd("kitty-font-zoom up"))
 hl.bind(M4 .. "+" .. C .. "+mouse_down", hl.dsp.exec_cmd("kitty-font-zoom down"))
 hl.bind(M4 .. "+" .. C .. "+mouse:274", hl.dsp.exec_cmd("kitty-font-zoom reset"))
@@ -991,7 +991,7 @@ hl.bind(M4 .. "+l", hy3(function(p) return p.move_focus("r") end))
 hl.bind(M4 .. "+up",   hy3(function(p) return p.move_focus("u") end))
 hl.bind(M4 .. "+down", hy3(function(p) return p.move_focus("d") end))
 
--- The player (its own repository now, ~/src/nix/aurora) draws and times its own frames: nothing
+-- The player (its own repository now, ~/.local/src/nix/aurora) draws and times its own frames: nothing
 -- in it animates on open, move or close, so a compositor animation only puts a blurry
 -- intermediate frame between the user and the UI — and inside every captured reference frame.
 -- `player` is the class the app's own capture scripts match on.
@@ -1071,7 +1071,7 @@ end)
 -- blink.
 hl.window_rule({ name = "nm-connection-editor", match = { class = "^(nm-connection-editor)$" }, float = true, size = "45% 45%", center = true, animation = "popin 80%", tag = "nm-connection-editor" })
 hl.window_rule({ name = "picture-in-picture", match = { title = m.pip }, float = true, keep_aspect_ratio = true, move = "73% 72%", size = "25% 25%", pin = true, animation = "popin 90%", tag = "pip" })
--- player (Vulkan MPD frontend, ~/src/nix/aurora): a fixed-size floating window, because tiling it
+-- player (Vulkan MPD frontend, ~/.local/src/nix/aurora): a fixed-size floating window, because tiling it
 -- into a column hides most of the three-pane layout. 70% x 40% at 15%/30%, grown by 30% on both
 -- axes (0.7 * 1.3 = 0.91 wide, 0.4 * 1.3 = 0.52 tall) — 1747x562 at 86,259 on the 1920x1080
 -- monitor. It is parked on its own special workspace from the start: M4+f toggles it

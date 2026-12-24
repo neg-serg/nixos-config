@@ -189,4 +189,4 @@ url = "git+https://github.com/neg-serg/wl"
 url = "git+file:///home/neg/src/@main/@projects/emotion-diary"
 
 [inputs.pleamar-config]
-url = "git+file:///home/neg/src/nix/pleamar-config"
+url = "git+file:///home/neg/.local/src/nix/pleamar-config"

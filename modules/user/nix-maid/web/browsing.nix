@@ -61,7 +61,8 @@ in
       # a rebuild. Vivaldi's tab type is set to "extension" by vivaldi-prefs,
       # otherwise Ctrl+T keeps opening the start page and the override is never
       # consulted.
-      ".config/vivaldi/extensions/neg-newtab".source = "${config.lib.neg.homeDir}/src/nix/vivaldi-newtab";
+      ".config/vivaldi/extensions/neg-newtab".source =
+        "${config.lib.neg.homeDir}/.local/src/nix/vivaldi-newtab";
     })
   ];
 }

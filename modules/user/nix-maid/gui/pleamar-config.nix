@@ -6,12 +6,12 @@
 # and which checkout the deployed scene links should point at.
 #
 # `liveRoot` must be the checkout the pin is taken from
-# (`git+file:///home/neg/src/nix/pleamar-config` in `.tack/pins.toml`): the module
+# (`git+file:///home/neg/.local/src/nix/pleamar-config` in `.tack/pins.toml`): the module
 # links ~/.config/pleamar/{shells,lib,themes} straight at that directory, so
 # scene edits apply without a rebuild. The pin type only decides how the module
 # and worker sources are locked, not where the scenes are read from.
 { config, ... }:
 {
   pleamar-config.enable = config.lib.neg.enabled "gui.pleamar";
-  pleamar-config.liveRoot = "${config.lib.neg.homeDir}/src/nix/pleamar-config";
+  pleamar-config.liveRoot = "${config.lib.neg.homeDir}/.local/src/nix/pleamar-config";
 }

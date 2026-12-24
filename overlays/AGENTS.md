@@ -18,11 +18,12 @@ Guidelines
   host-wide fixes and keep the attribute names stable.
 - Put small helper scripts intended for `$PATH` in `modules/user/nix-maid/cli/local-bin` with clear
   names and minimal dependencies.
-- Rust crates live in `github:neg-serg/rust-pkgs` (development checkout `~/src/nix/rust-pkgs`),
-  which owns their manifests, lockfiles and `package.nix` files. Its pinned overlay is applied in
-  `flake/lib.nix` and calls every `package.nix` against this package set, so a crate is reachable as
-  `pkgs.rustPkgs.<crate>`; `overlays/default.nix` merges that set into `pkgs.neg` and applies
-  `lib.slim` there. Do not copy a crate back in and do not repeat the crate list here.
+- Rust crates live in `github:neg-serg/rust-pkgs` (development checkout
+  `~/.local/src/nix/rust-pkgs`), which owns their manifests, lockfiles and `package.nix` files. Its
+  pinned overlay is applied in `flake/lib.nix` and calls every `package.nix` against this package
+  set, so a crate is reachable as `pkgs.rustPkgs.<crate>`; `overlays/default.nix` merges that set
+  into `pkgs.neg` and applies `lib.slim` there. Do not copy a crate back in and do not repeat the
+  crate list here.
 
 ## Where the extracted packages live
 
@@ -85,9 +86,10 @@ stays here; third-party recipes live in those owning repositories, so look in `.
   `groovae`, `midi-transcribe-gpu`, `moss-music`, `music-describe`, `music-embed`, `music-mtg-tags`,
   `music-tags`, `pitch-f0`, `rave`, `rave-vc`, `seed-vc`, `stems`, `triposr`, `tts-clone`,
   `whisperx`, and the shared `_music_ai_env.sh`) live in the pinned `music-stack` input's `libs/`
-  (development checkout `~/src/nix/music-stack/libs`). `libs/launchers.nix` renders the scripts; the
-  host passes `musicAiBase` (`/zero/ai/music-ai`), the interpreter, the venv/model paths and
-  `pkgs.neg.music-ai` from `local-bin.nix`, then links the package names into `~/.local/bin`.
+  (development checkout `~/.local/src/nix/music-stack/libs`). `libs/launchers.nix` renders the
+  scripts; the host passes `musicAiBase` (`/zero/ai/music-ai`), the interpreter, the venv/model
+  paths and `pkgs.neg.music-ai` from `local-bin.nix`, then links the package names into
+  `~/.local/bin`.
 - `basic-pitch`, `song2midi`, `transcribe-high` and `rembg` were removed on 2026-12-03: their pip
   venvs held only the virtualenv shims (and `rembg` had lost `click`). `rave` and `rave-vc` came
   back on 2026-12-04 after `venv-rave311` was rebuilt, `groovae` gained a launcher then, and

@@ -96,12 +96,12 @@ manual `just switch-sudo`. A dirty tree or another branch makes the tick skip qu
 
 ## Pins That Need Their Own Steps
 
-| Pin                                                                                                 | Why                                                                                           |
-| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `pleamar-config`                                                                                    | `git+file:` on `~/src/nix/pleamar-config`; `just pleamar-sync` re-resolves its committed HEAD |
-| `emotion-diary`                                                                                     | `git+file:`; the lock names the revision whose site is served                                 |
-| `nixpkgs`, `nix-src`, `flake-parts`, `determinate`, `waylandar`, `multiverse`, `nix-cachyos-kernel` | `?rev=` pins; no automatic update                                                             |
-| `steam-config-nix`                                                                                  | tracks `feat/winetricks`, not a release                                                       |
+| Pin                                                                                                 | Why                                                                                                  |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `pleamar-config`                                                                                    | `git+file:` on `~/.local/src/nix/pleamar-config`; `just pleamar-sync` re-resolves its committed HEAD |
+| `emotion-diary`                                                                                     | `git+file:`; the lock names the revision whose site is served                                        |
+| `nixpkgs`, `nix-src`, `flake-parts`, `determinate`, `waylandar`, `multiverse`, `nix-cachyos-kernel` | `?rev=` pins; no automatic update                                                                    |
+| `steam-config-nix`                                                                                  | tracks `feat/winetricks`, not a release                                                              |
 
 ## Rebuild After Update
 

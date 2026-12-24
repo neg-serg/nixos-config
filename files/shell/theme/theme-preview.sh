@@ -503,13 +503,13 @@ render_preview() {
   paint_fg 4 bold
   printf 'neg@trantor'
   paint_fg 15
-  printf '  ~/src/nix'
+  printf '  ~/.local/src/nix'
   paint_fg 2
   printf '  main'
   paint_fg 3
   printf ' *'
   paint_fg 7
-  repeat_char ' ' $((inner - 37))
+  repeat_char ' ' $((inner - 43))
   printf '12:42'
   panel_end 1
   panel_begin

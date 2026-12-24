@@ -21,7 +21,7 @@
 
         FZF_DEFAULT_COMMAND = "${lib.getExe pkgs.fd} --type=f --hidden --exclude=.git";
         # The lusty pickers keep this profile's layout and prompt/pointer/marker
-        # glyphs in lua/lusty/theme.toml (~/src/nix/nvim-config). Their colours
+        # glyphs in lua/lusty/theme.toml (~/.local/src/nix/nvim-config). Their colours
         # deliberately come from neg.nvim instead: keep only the glyphs in sync.
         FZF_DEFAULT_OPTS = neg.guardFzfOpts "FZF_DEFAULT_OPTS" (
           builtins.concatStringsSep " " (

@@ -10,7 +10,7 @@ let
   devEnabled = config.lib.neg.enabled "dev";
 
   # Neovim nightly (0.13.0-dev) instead of stable 0.12.6: guh.nvim needs
-  # `vim.async` (~/src/nix/nvim-config/lua/plugins/integration/guh.lua), which
+  # `vim.async` (~/.local/src/nix/nvim-config/lua/plugins/integration/guh.lua), which
   # only exists after 0.12.6. The flake input pins the exact neovim master rev;
   # wrapNeovim expects the *unwrapped* build and adds the python3/node providers.
   neovimUnwrapped = inputs.neovim-nightly.packages.${pkgs.stdenv.hostPlatform.system}.neovim;
@@ -30,7 +30,7 @@ let
   # *live* symlink: ~/.config/nvim/<name> points into the working tree, so an
   # edit applies on the next Neovim start instead of a system rebuild (the
   # previous store-copy deployment required one).
-  nvimConf = "${config.lib.neg.homeDir}/src/nix/nvim-config";
+  nvimConf = "${config.lib.neg.homeDir}/.local/src/nix/nvim-config";
   # The entry list is static on purpose: flake evaluation is pure, so reading the
   # checkout here (readDir/pathExists on an absolute path) is forbidden. A new
   # top-level entry in the config repository has to be added to this list.

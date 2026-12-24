@@ -120,11 +120,12 @@ rustPlatform.buildRustPackage {
 ```
 
 There is no `just bump`: the Rust crates live in `github:neg-serg/rust-pkgs` (live checkout
-`~/src/nix/rust-pkgs`), which owns their manifests, lockfiles and packaging. The host consumes them
-through that repository's overlay (`pkgs.rustPkgs.<crate>`, mirrored under `pkgs.neg`), so a bump
-happens there — `~/src/nix/rust-pkgs/scripts/bump-version.sh <crate> [<version>]` — and the
-derivation and the binary (`CARGO_PKG_VERSION`) follow without an edit here. The `manifest-version`
-lint guard still rejects a literal `version` next to a `Cargo.toml` in this tree.
+`~/.local/src/nix/rust-pkgs`), which owns their manifests, lockfiles and packaging. The host
+consumes them through that repository's overlay (`pkgs.rustPkgs.<crate>`, mirrored under
+`pkgs.neg`), so a bump happens there —
+`~/.local/src/nix/rust-pkgs/scripts/bump-version.sh <crate> [<version>]` — and the derivation and
+the binary (`CARGO_PKG_VERSION`) follow without an edit here. The `manifest-version` lint guard
+still rejects a literal `version` next to a `Cargo.toml` in this tree.
 
 ## Get Hash
 
