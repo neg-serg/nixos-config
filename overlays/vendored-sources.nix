@@ -17,9 +17,10 @@
 # (the vcv-rack dependency tarballs and the unbound blocklist snapshots).
 # Keeping them out of the tree keeps clones small; the release lives on GitHub,
 # which a clone needs anyway.
-# Exception: the licensed Renoise installers are never published — they live in the
-# local checkout `~/src/nixos-src/renoise` and arrive as the `renoise-src` `git+file:`
-# pin (`.tack/pins.toml`); see the renoise block below.
+# Exception: the licensed Renoise installers are never published — they live
+# outside git in `$XDG_DATA_HOME/nixos-src/renoise`
+# (`/home/neg/.local/share/nixos-src/renoise` on trantor) and are fetched as
+# fixed-output `file://` URLs with pinned SHA-256; see the renoise block below.
 # Other overlays refer to this as "the vendored-tarball note in
 # overlays/vendored-sources.nix".
 { inputs, paths }:
@@ -34,6 +35,17 @@ let
     finalPrev.fetchurl {
       url = "${releaseBase}/${name}";
       inherit hash;
+    };
+  # Licensed Renoise/Redux installers: kept outside git under $XDG_DATA_HOME
+  # and pinned by SHA-256 (a changed file fails the fixed-output fetch).
+  # `builtins.fetchurl` (not the sandboxed fetchurl derivation) copies the
+  # local file into the store during evaluation, where the evaluator can read
+  # $HOME; a derivation built in the Nix sandbox cannot see /home.
+  fetchInstaller =
+    name: hash:
+    builtins.fetchurl {
+      url = "file:///home/neg/.local/share/nixos-src/renoise/${name}";
+      sha256 = hash;
     };
 in
 {
@@ -50,12 +62,19 @@ in
 
   # renoise: full licensed release tarball (user's own Renoise 3.5.4 build,
   # backstage.renoise.com download — not the public demo). Too large to commit,
-  # so it comes from the `renoise-src` `git+file:` pin (see the header comment);
-  # files.renoise.com throttles from this region anyway.
+  # so it is fetched from $XDG_DATA_HOME as a fixed-output derivation (see the
+  # header comment); files.renoise.com throttles from this region anyway.
   # The bin wrapper runs under pw-jack so the JACK audio driver joins the
   # shared 48k PipeWire graph (plain ALSA default grabs 44.1k and distorts).
+  # `renoise-src` keeps the old source-tree shape for the Redux recipe.
+  renoise-src = finalPrev.runCommand "renoise-src" { } ''
+    mkdir -p $out
+    ln -s ${fetchInstaller "rns_354_linux_x86_64.tar.gz" "sha256-ZS4rXiM3jzkNtAVSQiP9zjxijfWjI7pjsd024V3MBt4="} $out/rns_354_linux_x86_64.tar.gz
+    ln -s ${fetchInstaller "rns_rdx_144_linux_x86_64.tar.gz" "sha256-997/+Q4fgFl5BIF3q4Iz60/S66+O3QwfY8zFxRRCmOQ="} $out/rns_rdx_144_linux_x86_64.tar.gz
+  '';
+
   renoise = finalPrev.renoise.overrideAttrs (old: {
-    src = inputs.renoise-src + "/rns_354_linux_x86_64.tar.gz";
+    src = final.renoise-src + "/rns_354_linux_x86_64.tar.gz";
     # The nixpkgs installPhase has no runHook postInstall, so wrap the binary
     # in postFixup (fixupPhase always runs it): under pw-jack the JACK audio
     # driver joins the shared 48k PipeWire graph (plain ALSA default grabs

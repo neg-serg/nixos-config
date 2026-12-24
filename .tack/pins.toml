@@ -190,9 +190,3 @@ url = "git+file:///home/neg/src/@main/@projects/emotion-diary"
 
 [inputs.pleamar-config]
 url = "git+file:///home/neg/src/nix/pleamar-config"
-
-[inputs.renoise-src]
-# Renoise and Redux installers: >100 MB each, so they cannot live in this tree,
-# and a `path:` pin would return a live directory instead of a locked source.
-url = "git+file:///home/neg/src/nixos-src/renoise?rev=a5046b2fd015ced32f6c83a73428ebaab615d877"
-type = "fetch"

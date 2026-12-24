@@ -231,14 +231,6 @@
     "narHash": "sha256-aueEoljM2bY4NmCMNUpGXITZ7b8p1saVwCnW1IVbvxY=",
     "lastModified": 1795967266
   },
-  "renoise-src": {
-    "type": "git",
-    "url": "file:///home/neg/src/nixos-src/renoise",
-    "ref": "HEAD",
-    "rev": "a5046b2fd015ced32f6c83a73428ebaab615d877",
-    "narHash": "sha256-mDtOMj8jgzmLJnHSWi/YXXwJ0tMa2BeC9QapcsqzF5E=",
-    "lastModified": 1796665873
-  },
   "rsmetrx": {
     "type": "git",
     "url": "https://github.com/neg-serg/rsmetrx",

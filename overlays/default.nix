@@ -1,8 +1,9 @@
 #
 # Host package set: overlay aggregate plus the machine-local launchers; recipes live in
 # their owning repositories (overlays/AGENTS.md). Renoise/Redux installers sit outside the
-# repo: `renoise-src` is a `git+file:` pin on ~/src/nixos-src/renoise in `.tack/pins.toml`,
-# so a machine without that checkout cannot evaluate `renoise`.
+# repo: `renoise-src` is a fixed-output fetch from $XDG_DATA_HOME/nixos-src/renoise in
+# `overlays/vendored-sources.nix`, so a machine without those files can evaluate but not build
+# `renoise`.
 
 inputs: final: finalPrev:
 let
@@ -90,7 +91,7 @@ slimChunks
         # directory layout is decided where the programs live.
         aurora-plugins = final.callPackage (inputs.aurora-plugins + "/nix/package.nix") { }; # aurora-plugins: autodj, lyrics, mpris, musicbrainz, notify, remaining, scrobble and spectroscope as programs
         renoise-redux = final.callPackage (inputs.nixos-music + "/pkgs/renoise-redux/default.nix") {
-          renoiseSrc = inputs.renoise-src;
+          renoiseSrc = final.renoise-src;
         }; # Renoise Redux VST3 plugin (licensed build); the recipe lives in nixos-music
         # The seven pleamar workers and wallpaper-palettes live at the top level of the
         # pleamar-config flake (pkgs.pleamar-*), so they are deliberately absent from `neg`.

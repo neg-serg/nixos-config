@@ -45,7 +45,7 @@ stays here; third-party recipes live in those owning repositories, so look in `.
 | `pkgs.wl`, `pkgs.wl-switcher`                                                                        | `wl`                                   | the host keeps the extension symlink and the preferences                                                                                                                   |
 | `lazytail`                                                                                           | `lazytail` (fork)                      | top-level name kept; the `rustSlim` wrap stays here; a bump is a commit in the fork                                                                                        |
 | `pkgs.elio`, `pkgs.oaa`, `pkgs.neg.omniroute`, `pkgs.waylandar`                                      | `nixos-pkgs`                           | `waylandar`'s upstream source pin is an input there                                                                                                                        |
-| `pkgs.neg.renoise-redux`                                                                             | `nixos-music`                          | the host passes the licensed `renoise-src` git+file pin                                                                                                                    |
+| `pkgs.neg.renoise-redux`                                                                             | `nixos-music`                          | the host passes the licensed `renoise-src` fixed-output fetch from `$XDG_DATA_HOME/nixos-src/renoise`                                                                      |
 | `pkgs.neg.rsmetrx`, `.tint`, `.genlc`, `.tgchat-rs`, `.telegram-notify`, `.sing-box-proxy`, `.lusty` | one repository per tool                | consumed as the repository's package output; no local recipe                                                                                                               |
 | `pkgs.hyprwhspr`, `pkgs.wallhaven`                                                                   | `vicinae-extensions`                   | the module keeps the package list and the extension symlinks                                                                                                               |
 | `pkgs.neg.music-ai`                                                                                  | `music-stack`                          | payloads and launchers live in `libs/`; the timer, the `features.media.audio.musicTagging.*` options and the `scripts/` read stay here (see below)                         |
@@ -73,9 +73,9 @@ stays here; third-party recipes live in those owning repositories, so look in `.
   enter through its overlay (`inputs.neg-pkgs.overlays.default` in `flake/lib.nix`); the host keeps
   no patch files. The `hyprscratch` keep-alive exit is committed in that fork, and the overlay only
   selects its default output.
-- The licensed Renoise/Redux installers cannot live here (GitHub's 100 MB limit): they sit in the
-  local checkout `~/src/nixos-src/renoise`, which arrives as the `renoise-src` `git+file:` pin in
-  `.tack/pins.toml`, so a machine without that repository cannot evaluate them.
+- The licensed Renoise/Redux installers cannot live here (GitHub's 100 MB limit): they sit outside
+  git in `$XDG_DATA_HOME/nixos-src/renoise`, fetched as fixed-output `file://` URLs with pinned
+  SHA-256 by `overlays/vendored-sources.nix`, so a machine without those files cannot build them.
 
 ## Music-AI launchers
 
