@@ -7,6 +7,66 @@
 }:
 let
   cfg = config.features.gpg;
+  homeDir = config.users.users.neg.home;
+  gnupgHome = "${homeDir}/.local/share/gnupg";
+
+  # GnuPG puts sockets of a non-default GNUPGHOME under
+  # d.<z-base-32(sha1(homedir)[0..15])>; the systemd sockets must match
+  # the path gpgconf derives, or clients fall back to an unmanaged agent.
+  zbase32Alphabet = "ybndrfg8ejkmcpqxot1uwisza345h769";
+  hexVals = {
+    "0" = 0;
+    "1" = 1;
+    "2" = 2;
+    "3" = 3;
+    "4" = 4;
+    "5" = 5;
+    "6" = 6;
+    "7" = 7;
+    "8" = 8;
+    "9" = 9;
+    "a" = 10;
+    "b" = 11;
+    "c" = 12;
+    "d" = 13;
+    "e" = 14;
+    "f" = 15;
+  };
+  pow2 = [
+    1
+    2
+    4
+    8
+    16
+    32
+    64
+    128
+  ];
+  sha1Hex = builtins.hashString "sha1" gnupgHome;
+  byteAt =
+    i:
+    hexVals.${builtins.substring (2 * i) 1 sha1Hex} * 16
+    + hexVals.${builtins.substring (2 * i + 1) 1 sha1Hex};
+  bitAt =
+    n:
+    let
+      byte = byteAt (n / 8);
+      q = byte / (builtins.elemAt pow2 (7 - (n - (n / 8) * 8)));
+    in
+    q - 2 * (q / 2);
+  encodeChar =
+    i:
+    let
+      idx = builtins.foldl' (acc: j: acc * 2 + bitAt (i * 5 + j)) 0 [
+        0
+        1
+        2
+        3
+        4
+      ];
+    in
+    builtins.substring idx 1 zbase32Alphabet;
+  socketSubdir = "d." + builtins.concatStringsSep "" (map encodeChar (builtins.genList (x: x) 24));
 
   # Custom Pinentry Wrapper
   # Injects Wayland/DBus env vars for reliable GUI prompting
@@ -49,6 +109,9 @@ in
           wantedBy = [ "default.target" ];
 
           serviceConfig = {
+            # systemd starts the unit before the session imports GNUPGHOME;
+            # pin it here so the agent reads gpg-agent.conf and the keys.
+            Environment = [ "GNUPGHOME=${gnupgHome}" ];
             ExecStart = "${lib.getExe' pkgs.gnupg "gpg-agent"} --supervised"; # Modern release of the GNU Privacy Guard, a GPL OpenPGP im...
             ExecReload = "${lib.getExe' pkgs.gnupg "gpgconf"} --reload gpg-agent"; # Modern release of the GNU Privacy Guard, a GPL OpenPGP im...
           };
@@ -57,7 +120,7 @@ in
         systemd.user.sockets.gpg-agent = {
           description = "GnuPG cryptography agent socket";
           documentation = [ "man:gpg-agent(1)" ];
-          listenStreams = [ "%t/gnupg/S.gpg-agent" ];
+          listenStreams = [ "%t/gnupg/${socketSubdir}/S.gpg-agent" ];
           socketConfig = {
             FileDescriptorName = "std";
             SocketMode = "0600";
@@ -69,7 +132,7 @@ in
         systemd.user.sockets.gpg-agent-ssh = {
           description = "GnuPG cryptography agent SSH socket";
           documentation = [ "man:gpg-agent(1)" ];
-          listenStreams = [ "%t/gnupg/S.gpg-agent.ssh" ];
+          listenStreams = [ "%t/gnupg/${socketSubdir}/S.gpg-agent.ssh" ];
           socketConfig = {
             FileDescriptorName = "ssh";
             SocketMode = "0600";
