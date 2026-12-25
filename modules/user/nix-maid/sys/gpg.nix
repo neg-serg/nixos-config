@@ -80,6 +80,44 @@ let
         (builtins.readFile ./pinentry-egui-with-env.sh);
   };
 
+  # gnome-keyring (Vivaldi cookie storage) asks org.gnome.keyring.*Prompter
+  # over D-Bus; libgcr owns that protocol and secret exchange, and our prompt
+  # backend only drives pinentry-egui through its Assuan stdio interface.
+  gcrPrompterEgui = pkgs.stdenv.mkDerivation {
+    pname = "gcr-prompter-egui";
+    version = "0.1.0";
+    src = ./gcr-prompter-egui.c;
+    dontUnpack = true;
+
+    buildInputs = [
+      pkgs.glib # GIO/GLib for the D-Bus prompter and child-process I/O
+      pkgs.gcr_3 # libgcr-base's GcrSystemPrompter protocol and secret exchange
+    ];
+    nativeBuildInputs = [ pkgs.pkg-config ];
+
+    buildPhase = ''
+      runHook preBuild
+      $CC -O2 -g -Wall -Wextra \
+        -DPINENTRY_EGUI_PATH='"${lib.getExe pinentryEgui}"' \
+        $(pkg-config --cflags gio-2.0 gcr-base-3) \
+        -o gcr-prompter-egui $src \
+        $(pkg-config --libs gio-2.0 gcr-base-3)
+      runHook postBuild
+    '';
+
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 gcr-prompter-egui $out/bin/gcr-prompter-egui
+      runHook postInstall
+    '';
+
+    meta = {
+      description = "GcrSystemPrompter backend that renders prompts with pinentry-egui";
+      mainProgram = "gcr-prompter-egui";
+      platforms = lib.platforms.linux;
+    };
+  };
+
   # GPG Agent Config
   # Note: pinentry-program path must be absolute
   agentConf = ''
@@ -147,6 +185,7 @@ in
           pkgs.gnupg # GNU Privacy Guard - encryption and signing tool
           pkgs.neg.pinentry-egui # Native Wayland pinentry for GPG (egui)
           pinentryEgui # custom wrapper script for pinentry-egui with env injection
+          gcrPrompterEgui # D-Bus keyring prompter backend shown with pinentry-egui
         ];
       }
 
@@ -155,6 +194,19 @@ in
       # to live there — a file in ~/.gnupg is never read while that var is set.
       (neg.mkHomeFiles {
         ".local/share/gnupg/gpg-agent.conf".text = agentConf;
+        # Override the gcr-3 service files so gnome-keyring activates the egui
+        # prompter; $XDG_DATA_HOME/dbus-1/services takes precedence over the
+        # system gcr package.
+        ".local/share/dbus-1/services/org.gnome.keyring.SystemPrompter.service".text = ''
+          [D-BUS Service]
+          Name=org.gnome.keyring.SystemPrompter
+          Exec=${lib.getExe gcrPrompterEgui}
+        '';
+        ".local/share/dbus-1/services/org.gnome.keyring.PrivatePrompter.service".text = ''
+          [D-BUS Service]
+          Name=org.gnome.keyring.PrivatePrompter
+          Exec=${lib.getExe gcrPrompterEgui}
+        '';
         # Ensure permissions for GPG dir? Maid handles file creation, but usually gnupg handles dir perms on run.
       })
     ]
