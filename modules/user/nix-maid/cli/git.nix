@@ -13,8 +13,14 @@ let
     };
     commit.verbose = true;
     log.decorate = "short";
-    fetch.shallow = true;
+    fetch = {
+      shallow = true;
+      prune = true;
+      pruneTags = true;
+    };
     clone.filter = "blob:none";
+    init.defaultBranch = "main";
+    include.path = "config.local";
     core = {
       pager = "delta";
       whitespace = "trailing-space,cr-at-eol";
@@ -117,7 +123,10 @@ let
       enabled = true;
       autoupdate = true;
     };
-    merge.tool = "nvimdiff";
+    merge = {
+      tool = "nvimdiff";
+      conflictStyle = "zdiff3";
+    };
     mergetool = {
       prompt = true;
       nwim.cmd = "nvim -d $LOCAL $BASE $REMOTE $MERGED -c 'wincmd J | wincmd ='";
