@@ -100,6 +100,7 @@ in
           "hlepfoohegkhhmjieoechaddaejaokhf;https://clients2.google.com/service/update2/crx" # Refined GitHub (streamline GitHub UI)
           "gebbhagfogifgggkldgodflihgfeippi;https://clients2.google.com/service/update2/crx" # Return YouTube Dislike
           "dnhpnfgdlenaccegplpojghhmaamnnfp;https://clients2.google.com/service/update2/crx" # Augmented Steam (IsThereAnyDeal price history)
+          "cjnmckjndlpiamhfimnnjmnckgghkjbl;https://clients2.google.com/service/update2/crx" # Competitive Companion (parse CP problems for cphelper.nvim)
         ];
 
         # Default font: Iosevka Quasi for GUI text (the sans default in
@@ -146,6 +147,7 @@ in
           "hlepfoohegkhhmjieoechaddaejaokhf;https://clients2.google.com/service/update2/crx" # Refined GitHub (streamline GitHub UI)
           "gebbhagfogifgggkldgodflihgfeippi;https://clients2.google.com/service/update2/crx" # Return YouTube Dislike
           "dnhpnfgdlenaccegplpojghhmaamnnfp;https://clients2.google.com/service/update2/crx" # Augmented Steam (IsThereAnyDeal price history)
+          "cjnmckjndlpiamhfimnnjmnckgghkjbl;https://clients2.google.com/service/update2/crx" # Competitive Companion (parse CP problems for cphelper.nvim)
         ];
       };
     };
