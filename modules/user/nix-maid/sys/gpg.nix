@@ -118,6 +118,20 @@ let
     };
   };
 
+  gcrPrompterServices = pkgs.runCommand "gcr-prompter-egui-dbus-services" { } ''
+    mkdir -p $out/share/dbus-1/services
+    {
+      echo '[D-BUS Service]'
+      echo 'Name=org.gnome.keyring.SystemPrompter'
+      echo 'Exec=${lib.getExe gcrPrompterEgui}'
+    } > $out/share/dbus-1/services/org.gnome.keyring.SystemPrompter.service
+    {
+      echo '[D-BUS Service]'
+      echo 'Name=org.gnome.keyring.PrivatePrompter'
+      echo 'Exec=${lib.getExe gcrPrompterEgui}'
+    } > $out/share/dbus-1/services/org.gnome.keyring.PrivatePrompter.service
+  '';
+
   # GPG Agent Config
   # Note: pinentry-program path must be absolute
   agentConf = ''
@@ -180,6 +194,11 @@ in
           wantedBy = [ "sockets.target" ];
         };
 
+        # The custom dbus module consolidates services.dbus.packages and does
+        # not search XDG service dirs, so mkBefore puts our prompter service
+        # files ahead of gcr's (first provider wins in consolidate.sh).
+        services.dbus.packages = lib.mkBefore [ gcrPrompterServices ];
+
         # Include packages
         environment.systemPackages = [
           pkgs.gnupg # GNU Privacy Guard - encryption and signing tool
@@ -194,19 +213,6 @@ in
       # to live there — a file in ~/.gnupg is never read while that var is set.
       (neg.mkHomeFiles {
         ".local/share/gnupg/gpg-agent.conf".text = agentConf;
-        # Override the gcr-3 service files so gnome-keyring activates the egui
-        # prompter; $XDG_DATA_HOME/dbus-1/services takes precedence over the
-        # system gcr package.
-        ".local/share/dbus-1/services/org.gnome.keyring.SystemPrompter.service".text = ''
-          [D-BUS Service]
-          Name=org.gnome.keyring.SystemPrompter
-          Exec=${lib.getExe gcrPrompterEgui}
-        '';
-        ".local/share/dbus-1/services/org.gnome.keyring.PrivatePrompter.service".text = ''
-          [D-BUS Service]
-          Name=org.gnome.keyring.PrivatePrompter
-          Exec=${lib.getExe gcrPrompterEgui}
-        '';
         # Ensure permissions for GPG dir? Maid handles file creation, but usually gnupg handles dir perms on run.
       })
     ]
