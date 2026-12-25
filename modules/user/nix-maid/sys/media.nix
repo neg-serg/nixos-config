@@ -25,6 +25,8 @@ let
     if [ -r ${lib.escapeShellArg mpdPasswordPath} ]; then
       export MPD_HOST="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})@127.0.0.1"
     fi
+    # aurora-daemon owns the user's playback on 6601; system MPD on 6600 is idle.
+    export MPD_PORT=6601
     exec ${lib.getExe pkgs.mpc} "$@"
   '';
 
