@@ -203,9 +203,9 @@
     "type": "github",
     "owner": "NixOS",
     "repo": "nixpkgs",
-    "rev": "113c61690ba6e41a3ad5d24e97c0e34f87667543",
-    "narHash": "sha256-goWatB2okBx/aT52TMG8Q/0k4Jjer+90eTsmaKylD9s=",
-    "lastModified": 1795925868
+    "rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d",
+    "narHash": "sha256-87L3IbZXHiTMm++tTFFuX8MmiGxnsxYRj16TOZ4z6iw=",
+    "lastModified": 1797992934
   },
   "pleamar-config": {
     "type": "git",

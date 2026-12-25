@@ -13,7 +13,24 @@ let
   # `vim.async` (~/.local/src/nix/nvim-config/lua/plugins/integration/guh.lua), which
   # only exists after 0.12.6. The flake input pins the exact neovim master rev;
   # wrapNeovim expects the *unwrapped* build and adds the python3/node providers.
-  neovimUnwrapped = inputs.neovim-nightly.packages.${pkgs.stdenv.hostPlatform.system}.neovim;
+  #
+  # Pinned nightly (2b3aa42) predates the CVE-2026-152809 fix, so nixpkgs' 0.12
+  # backport (ec234193) does not apply. Swap it for the master fix (b7fc4027)
+  # until the pin can move past libghostty-vt 1.x.
+  neovimUnwrapped =
+    (inputs.neovim-nightly.packages.${pkgs.stdenv.hostPlatform.system}.neovim).overrideAttrs
+      (old: {
+        patches =
+          builtins.filter (
+            patch: !(lib.hasInfix "ec234193ef0bec3f17ee133a8bf8f32eaa5ff39b" (toString patch))
+          ) (old.patches or [ ])
+          ++ [
+            (pkgs.fetchpatch {
+              url = "https://github.com/neovim/neovim/commit/b7fc402744dbd72caac42a146fad15a9367b6ab5.patch";
+              hash = "sha256-F7TBfFqm6cV+Joeh+W+Q1YEq2TB4b2UWwlQUIATsPo8=";
+            })
+          ];
+      });
   neovimPackage = pkgs.wrapNeovim neovimUnwrapped {
     viAlias = true;
     vimAlias = true;
