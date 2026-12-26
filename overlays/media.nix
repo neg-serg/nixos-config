@@ -24,6 +24,34 @@ in
     );
   });
 
+  # Koito 0.3.3 fixes CVE-2026-72591 (SSRF via the album image URL); pinned
+  # nixpkgs still ships 0.3.2 marked insecure. The client lockfile is unchanged,
+  # so the offline cache hash holds; update both src and vendor hashes and drop
+  # this override once nixpkgs carries 0.3.3.
+  koito = prev.koito.overrideAttrs (old: rec {
+    version = "0.3.3";
+    src = prev.fetchFromGitHub {
+      owner = "gabehf";
+      repo = "koito";
+      rev = "v${version}";
+      hash = "sha256-EdVeyVu8/5H0SdHKiJ+ZU4GAq8+DOJWmSsXRWjWulhs=";
+      # Same version bump as nixpkgs' yarn-fix.patch (0.3.3 still ships
+      # lockfile version 9).
+      postFetch = ''
+        sed -i 's/^  version: 9$/  version: ${prev.yarn-berry_4.lockfileVersion}/' "$out/client/yarn.lock"
+      '';
+    };
+    vendorHash = "sha256-sBFZYvYYcQXl+CQetwzwg7nSpSpPcMM3yx+5J1Wihto=";
+    meta = old.meta // {
+      knownVulnerabilities = [ ];
+    };
+    passthru = old.passthru // {
+      client = old.passthru.client.overrideAttrs (c: {
+        inherit version src;
+      });
+    };
+  });
+
   # vcv-rack's Makefile declares no dependency between the plugin sub-make
   # and libRack.so, but nixpkgs passes "all plugins" to one parallel make —
   # the plugin link can read libRack.so mid-write and fail with
