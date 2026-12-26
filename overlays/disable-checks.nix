@@ -85,6 +85,18 @@ _: _: finalPrev: {
     ];
   });
 
+  # Skip luv checks in the LuaJIT package set: test-thread.lua compares
+  # uv.sleep(100) against the 1 ms uv.now() clock and failed with elapsed=99
+  # (test 130). packageOverrides keeps luajit.withPackages (neovim) on this
+  # luv; the interpreter derivation itself keeps its drvPath.
+  luajit = finalPrev.luajit.override {
+    packageOverrides = _final: prev: {
+      luv = prev.luv.overrideAttrs (_old: {
+        doInstallCheck = false;
+      });
+    };
+  };
+
   # (audit 2026-12-10: qt3d is gone from nixpkgs and qtwebengine is a throwing
   # alias, so those overrides only produced "attribute missing"; the
   # lua-language-server and rtfde/syrupy overrides were drvPath-identical
