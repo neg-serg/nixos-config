@@ -29,6 +29,12 @@ _: _: finalPrev: {
   libuv = finalPrev.libuv.overrideAttrs (_old: {
     doCheck = false;
   });
+  # Disable gmime3 tests: test-streams draws random substream ranges and can
+  # get length 0 (start == end), where the reset check expects non-EOS.
+  # Reproduced in a loop; failed with "did not properly reset".
+  gmime3 = finalPrev.gmime3.overrideAttrs (_old: {
+    doCheck = false;
+  });
   # Skip flaky PSA crypto tests in mbedtls (SEGFAULT on concurrent, failures on persistent/init)
   mbedtls = finalPrev.mbedtls.overrideAttrs (old: {
     cmakeFlags = (old.cmakeFlags or [ ]) ++ [ "-DSKIP_TEST_SUITES=psa_crypto;psa_crypto_init" ];
