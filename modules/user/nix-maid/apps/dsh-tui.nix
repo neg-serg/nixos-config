@@ -159,6 +159,14 @@ let
         from = ''install_profile_plugin "dsh-find-plugin@^$FP_WANT"'';
         to = ''install_profile_plugin "dsh-find-plugin@${pinnedPluginVersions.dshFindPlugin}"'';
       }
+      {
+        # Activation runs before /run/current-system flips: resolving dsh there
+        # measures the outgoing runtime, then stamps the caretaker fingerprint
+        # so the new runtime's exemptions never run (seen on 0.2.0 -> 0.4.0).
+        label = "activation-time dsh binary";
+        from = "export PATH=/run/current-system/sw/bin:$PATH";
+        to = "export PATH=${pkgs.neg.dsh}/bin:/run/current-system/sw/bin:$PATH";
+      }
     ];
 
   # Subagent model selection, host policy: which routes a delegation tool may
