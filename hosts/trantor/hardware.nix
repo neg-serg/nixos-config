@@ -253,16 +253,12 @@ in
     edidFirmware # panel EDID under the post-switch-root firmware path (see the let)
   ];
 
-  # Raise the memlock limit for the whole user session. Three layers, because
-  # workloads start from user space: 1) system manager default (applies to system
-  # services incl. user@.service), 2) user manager default (user units), 3) pam
-  # loginLimits (fresh login sessions; does not retrofit live ones).
-  # Introduced for the dockur passthrough VM (2026-11), which is gone; the limits
-  # stay as they are — tightening them is a separate tuning decision.
-  # Live sessions that predate a change still carry the old 4GiB hard limit;
-  # remedy without reboot: sudo prlimit --pid <pid> --memlock=unlimited:unlimited
-  systemd.settings.Manager.DefaultLimitMEMLOCK = "infinity";
-  systemd.user.settings.Manager.DefaultLimitMEMLOCK = "infinity";
+  # Cap RLIMIT_MEMLOCK at 4 GiB across systemd manager, user manager and PAM
+  # (matching security/default.nix 4194304 KiB) so a stray process cannot pin
+  # unbounded RAM outside cgroup limits. Units with their own LimitMEMLOCK
+  # (pipewire, mpd, polkit, greetd) keep their explicit unit setting.
+  systemd.settings.Manager.DefaultLimitMEMLOCK = "4G";
+  systemd.user.settings.Manager.DefaultLimitMEMLOCK = "4G";
 
   # VFIO group nodes are created root-only, so every VM start needs sudo even
   # when the caller owns the whole setup. Handing them to the kvm group keeps
@@ -278,12 +274,4 @@ in
       ExecStart = "${config.systemd.package}/bin/udevadm trigger --subsystem-match=vfio";
     };
   };
-  security.pam.loginLimits = lib.mkAfter [
-    {
-      domain = "neg";
-      type = "-"; # soft + hard
-      item = "memlock";
-      value = "infinity";
-    }
-  ];
 }
