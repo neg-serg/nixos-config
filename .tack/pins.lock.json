@@ -241,11 +241,11 @@
   },
   "rust-pkgs": {
     "type": "git",
-    "url": "https://github.com/neg-serg/rust-pkgs",
+    "url": "file:///home/neg/.local/src/rust-pkgs",
     "ref": "HEAD",
-    "rev": "8f23b97b18b50c52c4126e3f30c00ea5b15d0081",
-    "narHash": "sha256-0f1T+wJq4hx71My3jOcGd2SZglYcacZo49aMdwyLwco=",
-    "lastModified": 1797796810
+    "rev": "31c1f81efb2e637aa7cd4d89a4d632a3c7f75dd1",
+    "narHash": "sha256-E0vaxqAEgoUEUSxUiASvnBwd3cdGtCOeyml9klxWGLQ=",
+    "lastModified": 1798366584
   },
   "sing-box-proxy": {
     "type": "git",
@@ -273,11 +273,11 @@
   },
   "telegram-notify": {
     "type": "git",
-    "url": "https://github.com/neg-serg/telegram-notify",
+    "url": "file:///home/neg/.local/src/telegram-notify",
     "ref": "HEAD",
-    "rev": "3d9ca763c21078631de403adbb2fc7571cd6db9a",
-    "narHash": "sha256-yCrbEuOAH52v4m5WsGyIVvc/2WDU3HJFtxnqXQ5PGYA=",
-    "lastModified": 1796579938
+    "rev": "d824d11a268731e5010b7b008b701283e003fa7d",
+    "narHash": "sha256-4vTvqTkvA6RHXD95grAY4c5X+jj47thp6ZXFKIccQl8=",
+    "lastModified": 1798366582
   },
   "tgchat-rs": {
     "type": "git",
