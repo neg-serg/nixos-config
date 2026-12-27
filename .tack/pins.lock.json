@@ -51,9 +51,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/dsh-plugins",
     "ref": "HEAD",
-    "rev": "85409e29cd5dd9eab936f1c60bc8e9a807d7aa49",
-    "narHash": "sha256-L5cEIoHuVC8FlgxdcwPWc8JN9EPnfy9W4ZoXRkHOY9s=",
-    "lastModified": 1798122351
+    "rev": "6d117a39e422edd4f4e3ec2daafed8b51796ef6e",
+    "narHash": "sha256-aXlLbFvnDAWAEXenmyy2Uu1DeYYw4OpdfUrdprUFTrM=",
+    "lastModified": 1798368404
   },
   "emotion-diary": {
     "type": "git",
@@ -275,9 +275,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/telegram-notify",
     "ref": "HEAD",
-    "rev": "d824d11a268731e5010b7b008b701283e003fa7d",
-    "narHash": "sha256-4vTvqTkvA6RHXD95grAY4c5X+jj47thp6ZXFKIccQl8=",
-    "lastModified": 1798366582
+    "rev": "f7ad029cc6d1938c0cb874894812134b01cf0843",
+    "narHash": "sha256-mYuB4bNL4zTVIWgi4neb1fKUvuM7t7SejiP67MSvRSU=",
+    "lastModified": 1798368408
   },
   "tgchat-rs": {
     "type": "git",
