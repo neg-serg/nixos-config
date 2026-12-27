@@ -141,3 +141,97 @@ test("plugin_vet execute() returns schema-valid lossless JSON and scans all dsh-
 		assert.equal(report.scanned, 3);
 	});
 });
+
+test("install-script rule matches only real lifecycle keys, not install substrings", () => {
+	withTempDir((dir) => {
+		const pkg = join(dir, "pkg");
+		mkdirSync(pkg, { recursive: true });
+		writeFileSync(join(pkg, "package.json"), JSON.stringify({
+			name: "pkg",
+			version: "1.0.0",
+			scripts: {
+				"test:alpha2": "pnpm --dir ../x install --frozen-lockfile",
+				"install-not-found": "echo missing",
+			},
+		}));
+		const cleanRow = scanPackage(pkg, "pkg");
+		assert.equal(cleanRow.findings.some((f) => f.id === "install-script"), false);
+
+		writeFileSync(join(pkg, "package.json"), JSON.stringify({
+			name: "pkg",
+			version: "1.0.0",
+			scripts: { postinstall: "node setup.js" },
+		}));
+		const badRow = scanPackage(pkg, "pkg");
+		assert.equal(badRow.findings.some((f) => f.id === "install-script"), true);
+	});
+});
+
+test("exec rule ignores RegExp.exec and db.exec but catches bare exec and child_process", () => {
+	withTempDir((dir) => {
+		const a = makePkg(dir, "dsh-re", "const re = /abc/;\nre.exec('abc');\ndb.exec('SELECT 1');\n");
+		assert.equal(scanPackage(a, "dsh-re").findings.some((f) => f.id === "exec"), false);
+		const b = makePkg(dir, "dsh-cp", "import { exec as runCmd } from 'node:child_process';\nrunCmd('id');\n");
+		assert.equal(scanPackage(b, "dsh-cp").findings.some((f) => f.id === "exec"), true);
+		const c = makePkg(dir, "dsh-sync", "execSync('ls');\n");
+		assert.equal(scanPackage(c, "dsh-sync").findings.some((f) => f.id === "exec"), true);
+	});
+});
+
+test("eval rule catches vm.runIn*Context and destructured runInContext", () => {
+	withTempDir((dir) => {
+		const a = makePkg(dir, "dsh-vm1", "import { runInContext } from 'node:vm';\nrunInContext(code, ctx);\n");
+		const ra = scanPackage(a, "dsh-vm1");
+		assert.equal(ra.findings.some((f) => f.id === "eval"), true);
+		assert.equal(ra.needsReview, true);
+		const b = makePkg(dir, "dsh-vm2", "vm.runInNewContext(code, ctx);\n");
+		assert.equal(scanPackage(b, "dsh-vm2").findings.some((f) => f.id === "eval"), true);
+	});
+});
+
+test("direct node:fs and node:child_process imports are sloppy advisories, not malicious score", () => {
+	withTempDir((dir) => {
+		const pkg = makePkg(
+			dir,
+			"dsh-raw",
+			"import { spawn } from 'node:child_process';\nimport { readFile } from 'node:fs/promises';\n",
+		);
+		const row = scanPackage(pkg, "dsh-raw");
+		const sloppyIds = row.sloppyFindings.map((f) => f.id);
+		assert.ok(sloppyIds.includes("direct-node-fs"), "direct-node-fs advisory present");
+		assert.ok(sloppyIds.includes("raw-child-process"), "raw-child-process advisory present");
+		const malIds = row.findings.map((f) => f.id);
+		assert.equal(malIds.includes("direct-node-fs"), false);
+		assert.equal(malIds.includes("raw-child-process"), false);
+	});
+});
+
+test("per-package file scan limit covers bundles beyond the old 200-file cap", () => {
+	withTempDir((dir) => {
+		const pkg = join(dir, "dsh-bundle");
+		mkdirSync(pkg, { recursive: true });
+		writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "dsh-bundle", version: "1.0.0", main: "f0.js" }));
+		for (let i = 0; i < 210; i += 1) {
+			writeFileSync(join(pkg, `f${i}.js`), `export const v = ${i};\n`);
+		}
+		const row = scanPackage(pkg, "dsh-bundle");
+		assert.equal(row.filesScanned, 210);
+	});
+});
+
+test("collectSourceFiles skips test files and test directories, keeps runtime lib files", () => {
+	withTempDir((dir) => {
+		const pkg = join(dir, "dsh-clean");
+		mkdirSync(join(pkg, "lib"), { recursive: true });
+		mkdirSync(join(pkg, "test"), { recursive: true });
+		writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "dsh-clean", version: "1.0.0", main: "lib/index.js" }));
+		writeFileSync(join(pkg, "lib", "index.js"), "export const ok = 1;\n");
+		writeFileSync(join(pkg, "test.mjs"), "import { spawn } from 'node:child_process';\nspawn('id');\n");
+		writeFileSync(join(pkg, "foo.test.js"), "import { readFile } from 'node:fs';\n");
+		writeFileSync(join(pkg, "test", "helper.js"), "import { spawn } from 'node:child_process';\n");
+		const row = scanPackage(pkg, "dsh-clean");
+		assert.equal(row.filesScanned, 1);
+		assert.equal(row.findings.length, 0);
+		assert.equal(row.sloppyFindings.length, 0);
+	});
+});

@@ -21,15 +21,21 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { RULES, classify, isPluginPackage } from "./rules.js";
 
-/** Directories inside a package that are never scanned. */
-const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".DS_Store"]);
-/** Per-package source-file scan cap. */
-const FILE_LIMIT = 200;
+/** Directories inside a package that are never scanned (build or test dirs). */
+const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".DS_Store", "test", "tests", "__tests__"]);
+/** Per-package source-file scan cap (bundle packages exceed the old 200 cap). */
+const FILE_LIMIT = 1000;
 /** Nested-dependency package.json scan cap (cheap script check only). */
 const DEP_LIMIT = 50;
 
+/** Root-level test files (`test.mjs`, `*.test.js`) are not plugin runtime code. */
+function isTestFile(name) {
+	return /^test\.(?:[cm]?js|ts)$/.test(name) || /\.(?:test|spec)\.(?:[cm]?js|ts)$/.test(name);
+}
+
 /**
- * Recursively collect source files (.js/.mjs/.cjs/.ts) under a package root.
+ * Recursively collect runtime source files (.js/.mjs/.cjs/.ts) under a package root
+ * (skips test files/dirs so test harness imports do not read as plugin capabilities).
  * @param root - the package directory.
  * @returns absolute file paths, bounded to keep the scan cheap.
  */
@@ -50,6 +56,7 @@ export function collectSourceFiles(root, limit = FILE_LIMIT) {
 				walk(join(dir, entry.name));
 				continue;
 			}
+			if (isTestFile(entry.name)) continue;
 			if (/\.(js|mjs|cjs|ts)$/.test(entry.name)) out.push(join(dir, entry.name));
 		}
 	};

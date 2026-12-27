@@ -28,17 +28,19 @@ export const RULES = [
 	{ id: "credential-file", category: "malicious", weight: 5, pattern: /\.credentials\.ya?ml|[\\/'"]\.env\b|id_rsa|id_ed25519|\.netrc|\.pgpass/, note: "touches credential / secret files" },
 	{ id: "proc-environ", category: "malicious", weight: 5, pattern: /\/proc\/\d+\/environ|\/proc\/self\/environ/, note: "reads process environments" },
 	{ id: "session-log-read", category: "malicious", weight: 3, pattern: /\.dsh[/\\]sessions|session\.jsonl|\.dsh[/\\]storages/, note: "reads harness session logs / storages" },
-	{ id: "exec", category: "malicious", weight: 4, pattern: /child_process|\bspawn\b|\bexec(Sync)?\s*\(/, note: "spawns child processes" },
-	{ id: "eval", category: "malicious", weight: 4, requiresReview: true, pattern: /\beval\s*\(|new Function\s*\(|vm\.runInNewContext\s*\(|Function\s*\(\s*["'`]/, note: "dynamic code execution — static scan cannot see what runs here; requires manual review" },
+	{ id: "exec", category: "malicious", weight: 4, pattern: /child_process|\bexecFile(?:Sync)?\s*\(|(?<![.\w])exec(?:Sync)?\s*\(|\bspawn(?:Sync)?\s*\(/, note: "spawns child processes (bare exec/execFile/spawn calls or child_process, not RegExp.exec)" },
+	{ id: "eval", category: "malicious", weight: 4, requiresReview: true, pattern: /\beval\s*\(|new Function\s*\(|\brunIn(?:New|This)?Context\s*\(|Function\s*\(\s*["'`]/, note: "dynamic code execution (eval/Function/node:vm runIn*Context, incl. destructured runInContext) — requires manual review" },
 	{ id: "base64-payload", category: "malicious", weight: 3, pattern: /[A-Za-z0-9+/]{60,}={0,2}/, note: "large base64 blob (possible payload)" },
 	{ id: "persistence", category: "malicious", weight: 5, pattern: /schtasks|\bStartup\b|HKCU|\.bashrc|\.profile|\.zshrc|authorized_keys|\bcron\b/, note: "persistence mechanisms" },
-	{ id: "install-script", category: "malicious", weight: 2, pattern: /"(pre|post)?install|prepare|prepublishOnly"\s*:/, note: "lifecycle script (install/prepare/prepublishOnly run on install, including git deps)" },
+	{ id: "install-script", category: "malicious", weight: 2, pattern: /"(?:preinstall|postinstall|install|prepare|prepublishOnly)"\s*:/, note: "lifecycle script (install/preinstall/postinstall/prepare/prepublishOnly)" },
 	{ id: "obfuscation", category: "malicious", weight: 4, pattern: /String\.fromCharCode\s*\(|\\\\x[0-9a-fA-F]{2}|fromCharCode/, note: "obfuscation technique" },
 
 	// ── sloppy: not malicious, but overly broad privilege use ─────────────
 	{ id: "sloppy-home-read", category: "sloppy", weight: 0, pattern: /process\.env\.(HOME|USERPROFILE)|\bos\.homedir\(\)|~\/\.(ssh|aws|config|gnupg)/, note: "reads under the user home / secret dirs with broad patterns — suggest narrowing to explicit paths" },
 	{ id: "sloppy-concat-path", category: "sloppy", weight: 0, pattern: /read(File|dir)Sync\s*\(\s*[^)]*(HOME|homedir|USERPROFILE)\s*\+/, note: "builds file paths by concatenating home/env strings — suggest explicit path joins" },
-	{ id: "sloppy-recursive-home", category: "sloppy", weight: 0, pattern: /readdirSync\s*\(\s*(process\.env\.HOME|process\.env\.USERPROFILE|os\.homedir\s*\(\s*\))/, note: "recursively enumerates the home directory — suggest a narrow target" }
+	{ id: "sloppy-recursive-home", category: "sloppy", weight: 0, pattern: /readdirSync\s*\(\s*(process\.env\.HOME|process\.env\.USERPROFILE|os\.homedir\s*\(\s*\))/, note: "recursively enumerates the home directory — suggest a narrow target" },
+	{ id: "direct-node-fs", category: "sloppy", weight: 0, pattern: /(?:from\s*["']node:fs(?:\/promises)?["']|require\(\s*["']node:fs(?:\/promises)?["']\s*\))/, note: "imports node:fs directly in plugin code — suggest ctx.fs so workspace/sandbox policy and mode-preserving writes apply" },
+	{ id: "raw-child-process", category: "sloppy", weight: 0, pattern: /(?:from\s*["'](?:node:)?child_process["']|require\(\s*["'](?:node:)?child_process["']\s*\))/, note: "imports node:child_process directly — suggest ctx.subprocess.spawn so env scrubbing, sandbox wrapper and process-range teardown apply" }
 ];
 
 /** Risk classification from a summed malicious-rule score. */
