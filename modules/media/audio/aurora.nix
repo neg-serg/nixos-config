@@ -66,13 +66,11 @@ let
     ${pkgs.coreutils}/bin/mv -f "$tmp" "$conf"
     trap - EXIT
   '';
-  # The live instrument's producer. The `spectroscope` plugin draws whatever
-  # `$XDG_RUNTIME_DIR/aurora-scope` carries — a text pipe of decimal samples — and nothing else on
-  # this machine writes it, which is why the plugin used to stand there dead. `pw-record` captures
-  # the monitor of the sink MPD is pinned to (`game-stereo`, modules/servers/mpd), the feed binary
-  # turns f32 frames into that text. The rate is spelled twice on purpose: the samples are produced at
-  # this rate, while the player's own fallback would be MPD's `audio:` line, which describes the
-  # stream the daemon decodes rather than the monitor this captures.
+  # The live instrument's producer. `pw-record` taps `game-stereo`'s monitor (it needs
+  # `stream.capture.sink = true`, otherwise WirePlumber links it to the default source, e.g. the
+  # C920 mic). The Python pump never blocks `pw-record` on a full or unopened FIFO: blocking
+  # backpressure made `pw-record` xrun ~270 times/s on PipeWire's clock group. `-a` keeps the
+  # `.snd` header out of the raw f32 stream. `scopeRate` is also passed to `aurora-focus`.
   scopeRate = 48000;
   scopeFeed = pkgs.writeShellScript "aurora-scope-feed" ''
     set -eu
@@ -80,9 +78,8 @@ let
     # The player opens the path but never creates it, so the pipe is ours to make: a fresh session
     # would otherwise have a producer with nowhere to write.
     [ -p "$fifo" ] || { rm -f "$fifo"; mkfifo -m 0600 "$fifo"; }
-    exec ${lib.getExe' pkgs.pipewire "pw-record"} --target game-stereo \
-      --rate ${toString scopeRate} --channels 1 --format f32 - \
-      | exec ${lib.getExe' pkgs.neg.aurora "aurora-scope-feed"} "$fifo"
+    exec ${pkgs.python3}/bin/python3 ${config.lib.neg.path "files/media/aurora-scope-feed.py"} \
+      "$fifo" ${toString scopeRate} ${lib.getExe' pkgs.pipewire "pw-record"}
   '';
   aurora-focus = pkgs.writeShellScriptBin "aurora-focus" ''
     set -eu
@@ -166,9 +163,9 @@ in
     ];
 
     # The scope's producer, as a session service rather than a child of the player: the pipe is a
-    # resource of the session, and a player that restarts has to find it already flowing. The
-    # process blocks on the pipe's write end until the player opens the read end, so a session
-    # with no player up costs no CPU; `audioGraph` is what orders it after PipeWire and WirePlumber.
+    # resource of the session, and a player that restarts has to find it already flowing. With no
+    # reader it discards samples and retries the FIFO every 0.5 s; `audioGraph` orders it after
+    # PipeWire and WirePlumber.
     systemd.user.services.aurora-scope = config.lib.neg.systemdUser.mkUserService {
       presets = [
         "defaultWanted"
