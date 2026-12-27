@@ -2,12 +2,9 @@
 {
   options.features.dev = {
     enable = mkBool "enable Dev stack (toolchains, editors, hack tooling)" true;
-    pkgs = {
-      # `iac` lived here until 2026-10-17: declared true everywhere and read by
-      # nothing (no terraform/opentofu in the tree), so it only pretended to
-      # gate tooling.
-      joern = mkBool "enable Joern code analysis platform" true;
-    };
+    # On-demand launchers (modules/dev/joern.nix): enabling puts wrappers on
+    # PATH without pulling the ~2.9 GiB closure into system-path.
+    joern.enable = mkBool "enable Joern code analysis platform (on-demand CLI launchers)" true;
     # Craft Anything: manual reverse-engineering workbench. The binaries are
     # on-demand launchers (modules/dev/craft-anything.nix), so enabling it
     # costs the system closure nothing until the first run.

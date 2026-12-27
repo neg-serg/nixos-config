@@ -96,6 +96,7 @@
   docker-language-server = pkgs.docker-language-server; # Dockerfile LSP (modules/user/neovim.nix)
   lazygit = pkgs.lazygit; # Git TUI for Snacks.lazygit (modules/user/neovim.nix)
   scc = pkgs.scc; # parallel code counter (modules/dev/pkgs/default.nix)
+  joern = pkgs.neg.joern; # code analysis platform + CPG CLIs (modules/dev/joern.nix)
   himalaya = pkgs.himalaya; # async email CLI (modules/user/mail.nix)
   sacad = pkgs.sacad; # album art downloader (modules/user/nix-maid/sys/media.nix)
   # Patched Proton builds (WOW64/COPYPREFIX/SteamDeck + prefix-size patch);

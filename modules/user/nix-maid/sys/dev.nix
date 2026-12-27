@@ -9,7 +9,6 @@ let
 
   cfg = config.features.dev;
   enableCpp = cfg.enable && (cfg.cpp.enable or false);
-  enableJoern = cfg.enable && (cfg.pkgs.joern or false);
 
   # ccache-aware compiler wrappers (bash scripts that exec ccache /real/gcc)
   # Scripts — NOT symlinks — so ccache can always resolve the real compiler path.
@@ -42,7 +41,6 @@ in
           pkgs.nix-direnv # A fast, persistent use_nix implementation for direnv
           pkgs.sccache # Compiler cache for Rust and C/C++ (RUSTC_WRAPPER), shared by cargo builds
         ]
-        ++ lib.optionals enableJoern [ pkgs.neg.joern ]
         ++ lib.optionals enableCpp [
           # C/C++ compiler + cache only: cmake/ninja and the clangd/lldb
           # toolchain live in the `cpp` devshell (gcc stays because `cc` builds

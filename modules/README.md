@@ -68,7 +68,7 @@ User config management — `apps/`, `cli/`, `gui/`, `web/`, `sys/`, `fun/`.
 
 - `android/`, `benchmarks/`, `editor/`, `gcc/`, `gdb/`, `git/`, `java/`, `python/`, `pkgs/`,
   `unity/`, `unreal/`
-- `craft-anything.nix`, `rocm.nix` — on-demand app plumbing and the ROCm toolchain
+- `craft-anything.nix`, `joern.nix`, `rocm.nix` — on-demand launchers and the ROCm toolchain
 
 ### `hardware/`
 

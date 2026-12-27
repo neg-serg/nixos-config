@@ -55,6 +55,10 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
 
 ## Notable Behaviors
 
+- **Joern** (`features.dev.joern.enable`, default on): puts on-demand launchers for `joern` and its
+  companion CLIs on PATH (`modules/dev/joern.nix`); the closure is built on first use and pinned
+  under `~/.local/state/nix-apps/joern` instead of entering `system-path` (replaces the bare
+  `features.dev.pkgs.joern` boolean).
 - **AWS Emulator** (`features.dev.awsEmulator.enable`, default off): installs only the
   `aws-emulator` CLI from the separate [`nix-aws-emulator`](https://github.com/olafkfreund/nix-aws-emulator)
   flake; no service is imported or started. The wrapper disables telemetry by default. It
