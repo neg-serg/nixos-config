@@ -29,6 +29,7 @@ in
     ./tpm-sudo.nix
     ./apparmor.nix
     ./agent-switch.nix
+    ./pam-hardening.nix
   ];
   # nixpkgs' security.lockKernelModules (enabled below) auto-adds one kernel
   # module per fileSystem entry; our bind mounts use fsType = "none", which
