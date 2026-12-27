@@ -503,7 +503,7 @@ render_preview() {
   paint_fg 4 bold
   printf 'neg@trantor'
   paint_fg 15
-  printf '  ~/.local/src/nix'
+  printf '  ~/.local/src'
   paint_fg 2
   printf '  main'
   paint_fg 3

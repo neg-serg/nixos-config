@@ -62,7 +62,7 @@ in
       # otherwise Ctrl+T keeps opening the start page and the override is never
       # consulted.
       ".config/vivaldi/extensions/neg-newtab".source =
-        "${config.lib.neg.homeDir}/.local/src/nix/vivaldi-newtab";
+        "${config.lib.neg.homeDir}/.local/src/vivaldi-newtab";
     })
   ];
 }

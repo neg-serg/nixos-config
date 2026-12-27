@@ -209,7 +209,7 @@
   },
   "pleamar-config": {
     "type": "git",
-    "url": "file:///home/neg/.local/src/nix/pleamar-config",
+    "url": "file:///home/neg/.local/src/pleamar-config",
     "ref": "HEAD",
     "rev": "44b5f8a76c48ff2d9f04e0accd89269cefcec9f1",
     "narHash": "sha256-nO9hzdWiIrKff5LEBZE7SGJDYfSSyylfaw4gXtHCa88=",
