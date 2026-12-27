@@ -440,16 +440,23 @@
       prompt_neg
   }
   function prompt_neg() {
-    setopt sh_word_split
-    full_path="$PWD"
+    setopt localoptions sh_word_split
+    local full_path="$PWD"
+    local mainc tildac prompt_end _neg_promptcolor _neg_user_token
+    local dyn_pwd tilda_path forward_tilda neg_num IFS_ i to_be_added neg_prompt
+    local _neg_start_of_loop _neg_end_of_loop
+    local -a _neg_split_path
     mainc="%(?.%F{${NEG_PROMPT_BLUE:-4}}.%F{${NEG_PROMPT_BLUE:-4}})"
     tildac="%(?.%F{${NEG_PROMPT_GREEN:-2}}.%F{${NEG_PROMPT_BLUE:-4}})"
     prompt_end=" %F{${NEG_PROMPT_ACCENT:-25}}❯%B%F{${NEG_PROMPT_ACCENT2:-26}}>%B%f"
-    neg_user_pretok="%f"
-    [[ ${UID} -ne 0 ]] && _neg_promptcolor="${tildac}" && _neg_user_pretoken="${mainc}%f"
-    [[ ${UID} -ne 0 ]] && _neg_promptcolor="${tildac}" && _neg_user_token="${mainc}${prompt_end}"
+    _neg_promptcolor="${tildac}"
+    _neg_user_token="${mainc}${prompt_end}"
     dyn_pwd=""
     tilda_path=${full_path/${HOME}/\~}
+    # p10k prompt-expands the segment text, so escape % in the path:
+    # an unescaped %o is consumed ("%oldwork" renders as "ldwork") and
+    # %F{...} injects colour escapes.
+    tilda_path=${tilda_path//\%/%%}
     # write the home directory as a tilda
     [[ ${tilda_path[2,-1]} == "/" ]] && tilda_path=${tilda_path[2,-1]}
     # otherwise the first element of split_path would be empty.
@@ -475,11 +482,11 @@
     IFS=${IFS_}
     [[ ${full_path/${HOME}/\~} != ${full_path} ]] && dyn_pwd=${dyn_pwd/\/~/~}
     # remove the slash in front of ${HOME}
-    neg_prompt="%F${_neg_promptcolor}${dyn_pwd[0,-2]}%F{${NEG_PROMPT_BLACK:-0}}$_neg_user_token%b%k%f"
-    if [[ $full_path = $HOME ]]; then
+    neg_prompt="${_neg_promptcolor}${dyn_pwd[0,-2]}%F{${NEG_PROMPT_BLACK:-0}}${_neg_user_token}%b%k%f"
+    if [[ "$full_path" = "$HOME" ]]; then
       p10k segment -f 25 -t "${prompt_end}"
     else
-      p10k segment -f 25 -t " ${neg_user_pretok}%f%40<..<${neg_prompt}"
+      p10k segment -f 25 -t " %f%f%40<..<${neg_prompt}"
     fi
   }
   function instant_prompt_example() {
