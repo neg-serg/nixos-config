@@ -10,15 +10,10 @@
 # With either flag off the gate asserts the mechanism is really absent instead
 # of failing on a missing unit.
 #
-# This gate used to be 150 lines of fixture: a throwaway git repository, stubbed
-# systemctl/nix/readlink and the real watcher, proving a missing baseline is
-# reported instead of switched. That harness only ever ran with the flags on,
-# and the flags were off on trantor until 2026-12-24, so it was deleted on
-# 2026-12-06 rather than kept as dead code;
-# `git log -- flake/checks/security-regressions-rollout.nix` holds it. Restore
-# it together with that coverage. What stays here is the part
-# that is still true and still cheap: the two invariants of the root-side
-# verification, which hold whenever the binary exists at all.
+# Gates the root-side rollout invariants (uncached verification, root-owned
+# lock, git run as the repo owner with fsmonitor off) and tests `--no-renames`
+# diffs against the built watcher's real `risky_pattern`: a rename out of
+# modules/security/ must match, a plain non-risky edit must not.
 
 let
   trantor = self.nixosConfigurations.trantor.config;
@@ -32,7 +27,7 @@ let
   );
 in
 if enabled then
-  mkScriptCheck "security-regressions-rollout" [ pkgs.gnugrep ] ''
+  mkScriptCheck "security-regressions-rollout" [ pkgs.gnugrep pkgs.git ] ''
     fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
     test -x ${watcher} || fail "the watcher is not executable"
@@ -44,6 +39,55 @@ if enabled then
     # The lock must live outside the user-owned work directory.
     grep -q '/run/nixos-agent-rollout.lock' ${agentSwitch} \
       || fail "root-owned agent lock path is missing"
+
+    grep -A 5 'git_repo()' ${agentSwitch} | grep -q 'setpriv --reuid' \
+      || fail "agent-switch git_repo no longer drops root via setpriv"
+    grep -A 5 'git_repo()' ${agentSwitch} | grep -q 'core.fsmonitor=false' \
+      || fail "agent-switch git_repo does not disable core.fsmonitor"
+
+    mkdir -p "$TMPDIR/git-check"
+    git -C "$TMPDIR/git-check" init -q -b main
+    git -C "$TMPDIR/git-check" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+    printf '#!${pkgs.bash}/bin/bash\ntouch "%s/fsmon-ran"\n' "$TMPDIR" > "$TMPDIR/fsmon-hook"
+    chmod +x "$TMPDIR/fsmon-hook"
+    git -C "$TMPDIR/git-check" config core.fsmonitor "$TMPDIR/fsmon-hook"
+    git -C "$TMPDIR/git-check" --no-optional-locks -c core.fsmonitor=false status --porcelain
+    [ ! -e "$TMPDIR/fsmon-ran" ] || fail "git status executed a core.fsmonitor hook"
+
+    # Risky filter uses the exact diff flag and regex from the built watcher.
+    # (Full watcher script is not run here: it reads /run/current-system, which
+    # does not exist in the build sandbox.)
+    grep -q -- 'diff --name-only --no-renames' ${watcher} \
+      || fail "watcher diff dropped --no-renames"
+    risky_pattern=$(grep -m1 '^risky_pattern=' ${watcher} | cut -d"'" -f2)
+    [ -n "$risky_pattern" ] || fail "could not read risky_pattern from watcher"
+
+    dir="$TMPDIR/wrepo"
+    mkdir -p "$dir/modules/security" "$dir/docs"
+    git -C "$dir" init -q -b main
+    git -C "$dir" config user.email t@t
+    git -C "$dir" config user.name t
+    echo a > "$dir/modules/security/example.nix"
+    git -C "$dir" add modules/security/example.nix
+    git -C "$dir" commit -qm base
+    base=$(git -C "$dir" rev-parse HEAD)
+
+    git -C "$dir" mv modules/security/example.nix modules-moved.nix
+    git -C "$dir" commit -qm rename
+    head_rev=$(git -C "$dir" rev-parse HEAD)
+    [ -n "$(git -C "$dir" diff --name-only --no-renames "$base..$head_rev" | grep -E "$risky_pattern" || true)" ] \
+      || fail "renamed risky path did not match watcher risky_pattern"
+    # Control: default rename-only diff hides the source path and misses regex.
+    [ -z "$(git -C "$dir" diff --name-only "$base..$head_rev" | grep -E "$risky_pattern" || true)" ] \
+      || fail "default diff unexpectedly listed the source path of a rename"
+
+    echo note > "$dir/docs/note.md"
+    git -C "$dir" add docs/note.md
+    git -C "$dir" commit -qm note
+    head2=$(git -C "$dir" rev-parse HEAD)
+    [ -z "$(git -C "$dir" diff --name-only --no-renames "$head_rev..$head2" | grep -E "$risky_pattern" || true)" ] \
+      || fail "non-risky change falsely matched risky_pattern"
+
     echo "check: rollout root-side invariants OK"
   ''
 else

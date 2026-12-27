@@ -349,7 +349,9 @@ let
       # per commit and leave the machine alone.
       changed=""
       if [ "$baseline_unknown" = 0 ]; then
-        changed=$(git -C "$repo" diff --name-only "$base..$head_rev")
+        # --no-renames: default rename detection prints only the destination
+        # path, hiding a file renamed out of modules/security/ or secrets/.
+        changed=$(git -C "$repo" diff --name-only --no-renames "$base..$head_rev")
       fi
       if [ -n "$changed" ]; then
         risky=$(printf '%s\n' "$changed" | grep -E "$risky_pattern" || true)

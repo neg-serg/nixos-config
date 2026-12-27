@@ -112,11 +112,15 @@ let
         *) echo "switch request does not name a store path: $expected" >&2; exit 1 ;;
       esac
 
-      # The unit runs as root while /etc/nixos belongs to the main user, so git
-      # refuses with "detected dubious ownership" and `set -e` aborts before the
-      # build (2026-10-14). Ask for safe.directory instead of trusting root's
-      # git config.
-      git_repo() { git -c "safe.directory=$repo" -C "$repo" "$@"; }
+      # Run git as the repo owner, not root: in a user-owned repo `.git/config`
+      # can set core.fsmonitor or clean filters that `git status` executes —
+      # under root they would run before artifact verification and outside the
+      # logged HEAD/dirty record. Keep safe.directory for the setpriv uid too.
+      git_repo() {
+        setpriv --reuid "${mainUser}" --regid "${mainGroup}" --init-groups \
+          env HOME="${mainHome}" USER="${mainUser}" LOGNAME="${mainUser}" \
+          git --no-optional-locks -c core.fsmonitor=false -c "safe.directory=$repo" -C "$repo" "$@"
+      }
 
       echo "agent switch: HEAD=$(git_repo rev-parse HEAD)"
       dirty="$(git_repo status --porcelain)"
