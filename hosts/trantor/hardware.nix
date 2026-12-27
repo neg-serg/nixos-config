@@ -204,9 +204,17 @@ in
   # Avoid double compression for swap
   zramSwap.enable = false;
 
-  # Swap on Samsung 9100 PRO (507G). by-uuid: nvmeN device names reordered
-  # between boots (was /dev/nvme0n1p2, now /dev/nvme1n1p2 after reboot).
-  swapDevices = [ { device = "/dev/disk/by-uuid/452a938c-0183-4aac-8bfd-ef67ee2a2d59"; } ];
+  # Swap on Samsung 9100 PRO (507G), dm-crypt with ephemeral /dev/urandom key each
+  # boot: RAM pages never sit on NVMe in plaintext. Must use by-partuuid (plain
+  # dm-crypt erases fs UUID; nvmeN names reorder across boots). Hibernation stays
+  # off via `noresume` in hardware/kernel.nix. Apply via `boot` + reboot, never a
+  # live switch while tens of GB are swapped.
+  swapDevices = [
+    {
+      device = "/dev/disk/by-partuuid/4d2585cf-07cf-4ad8-aa52-3c62d780cd03";
+      randomEncryption = true;
+    }
+  ];
 
   # TPM is enabled via modules/security/tpm-sudo.nix when
   # features.security.tpmSudo.enable = true. Historically hard-disabled here
