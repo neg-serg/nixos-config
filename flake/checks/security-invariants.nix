@@ -202,6 +202,31 @@ let
       ok = permitOpenLines == [ "PermitOpen 127.0.0.1:* [::1]:*" ];
       msg = "ssh TCP forwarding destinations must stay pinned to loopback (PermitOpen 127.0.0.1:* [::1]:*)";
     }
+    {
+      ok = lib.all (s: !(s.allowNullPassword or false) && !(lib.hasInfix "nullok" s.text)) (
+        builtins.attrValues trantor.security.pam.services
+      );
+      msg = "all PAM services must disable allowNullPassword and render configs without nullok";
+    }
+    {
+      ok =
+        trantor.swapDevices != [ ]
+        && lib.all (
+          s:
+          (s.randomEncryption.enable or false) == true
+          && lib.hasPrefix "/dev/disk/by-partuuid/" s.device
+          && lib.hasPrefix "/dev/mapper/" s.realDevice
+        ) trantor.swapDevices;
+      msg = "every swapDevices entry must use randomEncryption on /dev/disk/by-partuuid with dm-crypt /dev/mapper target";
+    }
+    {
+      ok =
+        lib.elem "noresume" trantor.boot.kernelParams
+        && !(lib.any (
+          p: lib.hasPrefix "resume=" p || lib.hasPrefix "resume_offset=" p
+        ) trantor.boot.kernelParams);
+      msg = "hibernation resume must stay disabled (noresume, no resume= param) with randomEncryption swap";
+    }
   ];
   failures = builtins.filter (c: !c.ok) checks;
 in
@@ -245,5 +270,27 @@ else
         fail "AppArmor sshd profile must not read ~/.ssh (keys belong in /etc/ssh/authorized_keys.d)"
       fi
 
-      echo "check: ssh/nix/sudo/root-password/SOPS/dsh-wrapper/memlock invariants OK"
+      # Rendered PAM store files must not contain a `nullok` word token.
+      for f in ${
+        lib.concatStringsSep " " (
+          lib.mapAttrsToList (_: e: "${e.source}") (
+            lib.filterAttrs (k: _: lib.hasPrefix "pam.d/" k) trantor.environment.etc
+          )
+        )
+      }; do
+        [ -f "$f" ] || fail "rendered PAM store file missing"
+        if grep -w -q 'nullok' "$f"; then
+          fail "nullok token found in rendered PAM store file"
+        fi
+      done
+
+      # Generated fstab must mount swap through dm-crypt (/dev/mapper), never by fs UUID.
+      fstab=${trantor.environment.etc."fstab".source}
+      grep -E ' none swap ' "$fstab" | grep -q '/dev/mapper/' \
+        || fail "fstab has no dm-crypt /dev/mapper swap entry"
+      if grep -E ' none swap ' "$fstab" | grep -q 'by-uuid/'; then
+        fail "fstab still mounts swap via raw by-uuid path (bypasses randomEncryption)"
+      fi
+
+      echo "check: ssh/nix/sudo/root-password/SOPS/dsh-wrapper/memlock/pam/swap invariants OK"
     ''
