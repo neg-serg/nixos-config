@@ -85,6 +85,7 @@ let
     || lib.hasInfix "*" cmd
     || lib.any (frag: lib.hasInfix frag cmd) badArgFragments;
   badNopasswd = builtins.filter isBadNopasswd nopasswdCmds;
+  daemonNixConfig = trantor.systemd.services.nix-daemon.environment.NIX_CONFIG or "";
 
   checks = [
     {
@@ -119,6 +120,29 @@ let
     {
       ok = trantor.users.users.root.hashedPassword == "*";
       msg = "root account password hash must stay locked (*)";
+    }
+    {
+      ok =
+        trantor.nix.settings.substituters != [ ]
+        && lib.all (s: s == "https://cache.nixos.org/") trantor.nix.settings.substituters;
+      msg = "nix.settings substituters must be cache.nixos.org only";
+    }
+    {
+      ok =
+        trantor.nix.settings.trusted-substituters == [ ]
+        && !(lib.any (key: lib.hasInfix "flakehub" key) trantor.nix.settings.trusted-public-keys);
+      msg = "trusted-substituters must be empty and trusted-public-keys must not include FlakeHub platform keys";
+    }
+    {
+      ok = trantor.nix.settings.always-allow-substitutes == false;
+      msg = "nix always-allow-substitutes must stay false so allowSubstitutes=false is respected";
+    }
+    {
+      ok =
+        lib.hasInfix "trusted-substituters =" daemonNixConfig
+        && !(lib.hasInfix "flakehub" daemonNixConfig)
+        && !(lib.hasInfix "determinate" daemonNixConfig);
+      msg = "nix-daemon NIX_CONFIG must reset trusted-substituters and omit FlakeHub/Determinate URLs";
     }
   ];
   failures = builtins.filter (c: !c.ok) checks;

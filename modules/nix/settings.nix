@@ -23,10 +23,14 @@ let
   # but for the client-side local-store builds.
   rootNixConf = pkgs.writeText "root-nix.conf" ''
     # Managed by NixOS — modules/nix/settings.nix. Determinate's installer keeps
-    # `extra-substituters = https://install.determinate.systems/` after the
-    # NixOS include in /etc/nix/nix.conf; this assignment is parsed later and
-    # replaces the list, so root's builds never query that dead cache.
+    # extra settings after the NixOS include in /etc/nix/nix.conf; these plain
+    # assignments are parsed later and replace the lists/scalars, so root's
+    # local-store builds never query that dead cache or trust FlakeHub keys.
     substituters = ${lib.concatStringsSep " " binaryCaches}
+    trusted-substituters =
+    trusted-public-keys = ${lib.concatStringsSep " " caches.trusted-public-keys}
+    always-allow-substitutes = false
+    netrc-file = ${config.sops.secrets."github-netrc".path}
   '';
 in
 {
@@ -121,6 +125,11 @@ in
       # cache after this file is included; the nix-daemon NIX_CONFIG override
       # below is what removes it from the daemon's effective list.
       substituters = binaryCaches;
+      # Empty trusted-substituters: nix-daemon ignores a non-root client's
+      # --option substituters for every URL when the list is empty.
+      trusted-substituters = [ ];
+      # Respect derivation allowSubstitutes = false (installer default is true).
+      always-allow-substitutes = false;
       experimental-features = [
         "auto-allocate-uids" # allow nix to automatically pick UIDs, rather than creating nixbld* user accounts
         "flakes" # flakes for reproducibility
@@ -238,19 +247,22 @@ in
     })
 
     # The determinate module redirects environment.etc."nix/nix.conf" to
-    # nix/nix.custom.conf, so the installer-owned /etc/nix/nix.conf keeps
-    # `extra-substituters = https://install.determinate.systems/` after the
-    # include and nix.settings cannot remove it (list settings only append
-    # across config files). NIX_CONFIG is parsed after every file, and a plain
-    # `substituters` assignment there replaces the accumulated list. Changing
-    # this environment also changes the unit, so switch-to-configuration
-    # restarts nix-daemon on the switch that installs it and the running daemon
-    # stops querying the dead cache immediately. A client that passes
-    # `--option substituters ...` no longer changes anything: only root is a
-    # trusted user, so the daemon ignores the client setting (warning included)
-    # and keeps its own list, which is the same cache.nixos.org.
+    # nix/nix.custom.conf, so the installer-owned /etc/nix/nix.conf keeps its
+    # extra settings after the include and nix.settings cannot remove them
+    # (list settings only append across config files). NIX_CONFIG is parsed
+    # after every file, and a plain assignment there replaces the accumulated
+    # value. Changing this environment changes the unit, so switch-to-configuration
+    # restarts nix-daemon on the switch that installs it. With empty
+    # trusted-substituters a non-root client's `--option substituters` is
+    # ignored for every URL; trusted-public-keys drops FlakeHub platform keys.
     {
-      NIX_CONFIG = "substituters = ${lib.concatStringsSep " " binaryCaches}";
+      NIX_CONFIG = lib.concatStringsSep "\n" [
+        "substituters = ${lib.concatStringsSep " " binaryCaches}"
+        "trusted-substituters ="
+        "trusted-public-keys = ${lib.concatStringsSep " " caches.trusted-public-keys}"
+        "always-allow-substitutes = false"
+        "netrc-file = ${config.sops.secrets."github-netrc".path}"
+      ];
     }
   ];
 
