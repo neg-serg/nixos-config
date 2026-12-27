@@ -38,6 +38,10 @@ let
             url = "http://127.0.0.1:9094/alert";
             send_resolved = false;
             max_alerts = 20;
+            # Bearer token loaded by LoadCredential in telegram-units.nix.
+            http_config = {
+              bearer_token_file = "/run/credentials/alertmanager.service/bridge-token";
+            };
           }
         ];
       }

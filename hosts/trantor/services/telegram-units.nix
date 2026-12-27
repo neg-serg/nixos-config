@@ -19,9 +19,12 @@ let
   # emoji-prefixed line per alert. Rust (pkgs.neg.telegram-notify); the two
   # secret paths come from the environment the wrapper exports, and are re-read
   # per request so a chat-id change needs no restart.
+  webhookTokenPath = "/var/lib/telegram-alert-bridge/webhook-token";
+  webhookTokenDir = builtins.dirOf webhookTokenPath;
   telegramBridgeScript = pkgs.writeShellScript "telegram-alert-bridge" ''
     export BRIDGE_TOKEN_PATH=${config.trantor.telegram.botTokenPath}
     export BRIDGE_CHAT_ID_PATH=${config.trantor.telegram.chatIdPath}
+    export BRIDGE_AUTH_TOKEN_PATH=${webhookTokenPath}
     exec ${lib.getExe' pkgs.neg.telegram-notify "telegram-alert-bridge"} "$@"
   '';
 
@@ -244,6 +247,25 @@ in
         # somewhere to create it (it does not exist on a fresh session).
         systemd.tmpfiles.rules = [
           "d ${pillPanelStateDir} 0755 ${pillPanelUser} ${pillPanelUser} - -"
+          "d ${webhookTokenDir} 0700 root root - -"
+        ];
+
+        # Shared webhook secret for bridge and Alertmanager (Linux TCP has no
+        # SO_PEERCRED uid). Created once before switch restarts services, so
+        # `LoadCredential` on alertmanager.service always finds it on disk.
+        system.activationScripts.telegramAlertBridgeToken = lib.stringAfter [ "var" ] ''
+          (
+            ${pkgs.coreutils}/bin/install -d -m 0700 -o root -g root ${webhookTokenDir}
+            if [ ! -s ${webhookTokenPath} ]; then
+              umask 077
+              ${lib.getExe pkgs.openssl} rand -hex 24 > ${webhookTokenPath}
+            fi
+            ${pkgs.coreutils}/bin/chmod 0600 ${webhookTokenPath}
+          )
+        '';
+
+        systemd.services.alertmanager.serviceConfig.LoadCredential = [
+          "bridge-token:${webhookTokenPath}"
         ];
 
         systemd.services."telegram-alert-bridge" = systemdUser.mkSystemService {
@@ -258,16 +280,18 @@ in
           ];
           wants = [ "network-online.target" ];
           wantedBy = [ "multi-user.target" ];
-          # The bridge only reads the two SOPS secrets (root, 0400 under
-          # /run/secrets), answers on 127.0.0.1:9094 and shells out to curl;
-          # everything it writes goes to the journal. None of that needs a
-          # capability or a writable path, so the sandbox can be this tight.
+          # Reads the two SOPS secrets and the root-only webhook token (0600
+          # root:root), answers on 127.0.0.1:9094 and shells out to curl; all
+          # paths are read-only and no capabilities are needed.
           serviceConfig = commonHardening // {
             ExecStart = "${telegramBridgeScript}";
             RestartSec = 5;
             ProtectHome = true;
             CapabilityBoundingSet = "";
             AmbientCapabilities = [ ];
+            # Bounds memory and child curl processes even on malformed input.
+            MemoryMax = "128M";
+            TasksMax = 64;
           };
         };
 
