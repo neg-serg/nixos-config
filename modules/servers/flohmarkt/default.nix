@@ -47,28 +47,29 @@ let
   # network ("Operation not supported") and bridged containers never start.
   # What the layout does instead: CouchDB binds loopback only, the board binds
   # the address from cfg.bindAddress (loopback behind Caddy). Both run with
-  # --no-new-privileges; only the board also drops every capability, because
-  # the CouchDB entrypoint cannot work without CAP_CHOWN/CAP_SETUID (below).
+  # --no-new-privileges; the board drops caps for uvicorn via setuid (below),
+  # while CouchDB needs its entrypoint's CAP_CHOWN/CAP_SETUID only to start.
   # The private-network layout is ready
   # to return as soon as veth exists: see the commented H24 section in
   # modules/system/kernel/overlay.config (CONFIG_VETH=m), which needs a kernel
   # rebuild and a reboot.
   dbHost = "127.0.0.1";
 
-  # Same steps as the image's docker/entrypoint.sh for the "web" command: the
-  # generator it calls lives next to it under $FLOHDRVPATH (the nix-built image
-  # bakes the source tree in and exports that variable), and the entrypoint's
-  # hardcoded 0.0.0.0:8000 gives way to bindAddress/port.
-  #
-  # uvicorn binds inside the container's network namespace now; the host port
-  # and address are decided by the publish mapping below. `--proxy-headers` is
-  # correct here: Caddy is the only thing that can reach this port (it is
-  # unpublished except on ${cfg.bindAddress}), so X-Forwarded-For can only come
-  # from the proxy, and it is what gives the board the real client address.
+  # Same steps as the image's docker/entrypoint.sh for the "web" command, which
+  # binds bindAddress/port instead of 0.0.0.0:8000. The image has no app user and
+  # upstream runs uvicorn as root; here root is used only for config generation
+  # and chown, then Python drops groups/gid/uid to 65534 before exec uvicorn
+  # (setuid clears capabilities; no-new-privileges keeps them off afterwards).
+  # DataPath points at dataDir/runtime (owned 65534:65534 in the activation below):
+  # uploads and tilecache stay writable there while db-password/env/setup-code in
+  # dataDir stay root-owned and unreadable to 65534. X-Forwarded-For is used because
+  # Caddy proxies on loopback; 127.0.0.1 also accepts local direct callers.
   webCommand = ''
     mkdir -p /etc/flohmarkt
     python3 "''${FLOHDRVPATH:-/}/docker/config_generator.py" > /etc/flohmarkt/flohmarkt.conf
-    exec uvicorn \
+    chown 0:65534 /etc/flohmarkt/flohmarkt.conf
+    chmod 0640 /etc/flohmarkt/flohmarkt.conf
+    exec python3 -c 'import os, sys; os.setgroups([]); os.setgid(65534); os.setuid(65534); os.execvp(sys.argv[1], sys.argv[1:])' uvicorn \
       --host ${cfg.bindAddress} --port ${toString cfg.port} \
       --proxy-headers --forwarded-allow-ips='*' \
       flohmarkt.web:start --factory
@@ -149,10 +150,10 @@ in
           # Not a bare --cap-drop=ALL: measured 2026-12-05, with every
           # capability dropped the config generator leaves no usable
           # /etc/flohmarkt/flohmarkt.conf and the app dies with
-          # "FileNotFoundError: Could not load config!" (exit 1). With exactly
-          # these five it reaches its database migrations like an unrestricted
-          # run does — the entrypoint still chowns its tree and drops to the
-          # app user.
+          # "FileNotFoundError: Could not load config!" (exit 1). These five
+          # caps cover setup (mkdir/config generator/chown) only: webCommand
+          # then drops uid/gid to 65534 before exec, which clears caps for
+          # uvicorn (NoNewPrivileges also blocks regaining them).
           "--cap-drop=ALL"
           "--cap-add=CHOWN"
           "--cap-add=DAC_OVERRIDE"
@@ -233,10 +234,11 @@ in
     # fail with EACCES (mpdas, listenbrainz-mpd, ...).
     system.activationScripts.flohmarkt = lib.stringAfter [ "var" ] ''
       (
-      # Directory group-read for the main user is what makes <dataDir>/setup-code
-      # reachable (the code is 0640 root:<group>); the two secret files inside
-      # stay 0600/0640 owned by root and are never world-readable.
-      ${pkgs.coreutils}/bin/install -d -m 0750 -o root -g ${mainGroup} ${cfg.dataDir}
+      # Secret files inside stay 0600/0640 root-owned (never world-readable);
+      # parent 0755 lets app uid 65534 traverse into its own runtime/ subdir only.
+      # Images/tilecache live in runtime/, not next to env and db-password.
+      ${pkgs.coreutils}/bin/install -d -m 0755 -o root -g ${mainGroup} ${cfg.dataDir}
+      ${pkgs.coreutils}/bin/install -d -m 0750 -o 65534 -g 65534 ${cfg.dataDir}/runtime
       if [ ! -s ${cfg.dataDir}/db-password ]; then
         umask 077
         ${lib.getExe pkgs.openssl} rand -hex 24 > ${cfg.dataDir}/db-password
@@ -254,7 +256,7 @@ in
           'LANG=en_US.UTF-8' \
           'FLOHMARKT_INSTANCE_NAME=${cfg.instanceName}' \
           'FLOHMARKT_EXTERNAL_URL=${cfg.externalUrl}' \
-          'FLOHMARKT_DATA_PATH=/var/lib/flohmarkt' \
+          'FLOHMARKT_DATA_PATH=/var/lib/flohmarkt/runtime' \
           'FLOHMARKT_DB_HTTPS=0' \
           'FLOHMARKT_DB_HOST=${dbHost}' \
           'FLOHMARKT_DB_PORT=5984' \
