@@ -52,6 +52,7 @@ let
   pillPanelLegacyStateFile = "${config.lib.neg.homeDir}/.local/state/quickshell/pill-tracker.json";
   pillPanelIcsDir = "${config.lib.neg.homeDir}/.config/vdirsyncer/calendars/pills";
   pillPanelUser = "neg";
+  pillUid = toString config.users.users.${pillPanelUser}.uid;
 
   # Personal wiki the bot reads and writes: the zk notebook plus the `nb`
   # sync script. The unit runs as root, so the bot drops to the desktop user
@@ -124,7 +125,9 @@ let
     export PILL_BOT_ACTION_MODEL=${config.trantor.telegram.llmModel}
     # Owner-only "disable auto-deploy" callback from the rollout reports.
     export PILL_BOT_CALLBACK_DATA=rollout:disable
-    export PILL_BOT_CALLBACK_HOOK='runuser -u ${pillPanelUser} -- sh -c "XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus systemctl --user stop nixos-rollout-watch.timer"'
+    # Explicit uid and no nested sh -c: root's shell expanded $(id -u) to 0 before
+    # runuser ran, so systemctl --user failed under neg and reported false success.
+    export PILL_BOT_CALLBACK_HOOK='runuser -u ${pillPanelUser} -- env XDG_RUNTIME_DIR=/run/user/${pillUid} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${pillUid}/bus systemctl --user stop nixos-rollout-watch.timer'
     export PILL_BOT_CALLBACK_REPLY='Auto-deploy disabled (nixos-rollout-watch.timer stopped). Re-enable with `systemctl --user start nixos-rollout-watch.timer`.'
     # The curl cap on one model call (both /ask and /do read it). The 27B takes
     # 2-3 min for a long answer once llama-swap cold-loads it; the old 180 s
