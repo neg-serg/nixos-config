@@ -35,7 +35,7 @@ in
         notify_pre_releases = "disabled";
         sunshine_name = "trantor";
         system_tray = "enabled";
-        upnp = "enabled";
+        upnp = "disabled";
         # keep-sorted end
       };
 

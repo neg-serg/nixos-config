@@ -32,6 +32,41 @@ mkScriptCheck "security-regressions" [ pkgs.gnugrep ] ''
     fail "LocalSend must remain available on any LAN"
   fi
 
+  grep -q 'upnp = "disabled";' ${../../modules/servers/sunshine/default.nix} \
+    || fail "Sunshine UPnP must stay disabled (no WAN port mapping via router)"
+
+  # FORWARD policy: run firewall-extra.sh twice against stubbed iptables to
+  # verify our FORWARD chains are rebuilt cleanly, end with DROP, and are
+  # inserted at position 1 ahead of nixos-filter-forward.
+  mkdir -p "$TMPDIR/fw-bin" "$TMPDIR/fw-log"
+  for tool in iptables ip6tables; do
+    printf '#!%s\nprintf "%%s\\n" "$*" >> "$FWLOG_DIR/%s.log"\nexit 0\n' "${pkgs.bash}/bin/bash" "$tool" > "$TMPDIR/fw-bin/$tool"
+    chmod +x "$TMPDIR/fw-bin/$tool"
+  done
+  export FWLOG_DIR="$TMPDIR/fw-log"
+  PATH="$TMPDIR/fw-bin:$PATH" bash "$firewall"
+  PATH="$TMPDIR/fw-bin:$PATH" bash "$firewall"
+  last4="" last6="" ins4=0 ins6=0
+  while IFS= read -r line; do
+    case "$line" in
+      *"-A sec-forward "*) last4="$line" ;;
+      *"-I FORWARD 1 -j sec-forward"*) ins4=$((ins4 + 1)) ;;
+    esac
+  done < "$FWLOG_DIR/iptables.log"
+  while IFS= read -r line; do
+    case "$line" in
+      *"-A sec6-forward "*) last6="$line" ;;
+      *"-I FORWARD 1 -j sec6-forward"*) ins6=$((ins6 + 1)) ;;
+    esac
+  done < "$FWLOG_DIR/ip6tables.log"
+  [ "$last4" = "-w -t filter -A sec-forward -j DROP" ] \
+    || fail "IPv4 forward chain does not end in DROP: $last4"
+  [ "$last6" = "-w -t filter -A sec6-forward -j DROP" ] \
+    || fail "IPv6 forward chain does not end in DROP: $last6"
+  [ "$ins4" -eq 2 ] && [ "$ins6" -eq 2 ] \
+    || fail "forward chain insertion must run once per firewall start (got $ins4/$ins6)"
+  unset FWLOG_DIR
+
   # The sender is the Rust binary in the telegram-notify input: the token
   # config goes to curl on stdin (-K -) and the body through a temporary file
   # (text@PATH), so a regression that puts either back into argv is caught here
