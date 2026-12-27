@@ -23,8 +23,8 @@ let
   # pin only after reviewing the release and its integrity; the host patches the
   # external caretaker below and fails evaluation if that contract changes.
   pinnedPluginVersions = {
-    dshTui = "0.20.2";
-    dshFreeSearch = "0.9.95";
+    dshTui = "0.22.1";
+    dshFreeSearch = "1.6.4";
     dshFindPlugin = "0.4.0";
   };
   themeJson = dshApp + "/tui/themes/neg.json";

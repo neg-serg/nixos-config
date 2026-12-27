@@ -43,17 +43,17 @@
     "type": "git",
     "url": "https://github.com/neg-serg/dsh-app",
     "ref": "HEAD",
-    "rev": "8bfa40f77c9e6627effd2cf0b3898a7463ffb57d",
-    "narHash": "sha256-zi1kQDdDkFc5MSW6sBKXwWXXr9MA9N/gFiJ5RpZDQec=",
-    "lastModified": 1798354691
+    "rev": "a4655e617304c6c110420425fec18f834d5c81a8",
+    "narHash": "sha256-z07DuMyIBNzrpk781N7ghIPiibegL27bxD9ya+rQ1DI=",
+    "lastModified": 1798382871
   },
   "dsh-plugins": {
     "type": "git",
     "url": "https://github.com/neg-serg/dsh-plugins",
     "ref": "HEAD",
-    "rev": "8e0a0ca67265059a5c70f5aa61d9f58a973e2e22",
-    "narHash": "sha256-BRtrzcbKuhJE/LXG/IqrGkqbaE8u09s9KtWYmDktHEM=",
-    "lastModified": 1798381022
+    "rev": "d289b661ce934922635d45b585acc8caeb0abb38",
+    "narHash": "sha256-w8aw/InvoUjAb1IiAwUiTEesYoAxHa7xRi4w+2UA0SE=",
+    "lastModified": 1798382871
   },
   "emotion-diary": {
     "type": "git",
@@ -243,9 +243,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/rust-pkgs",
     "ref": "HEAD",
-    "rev": "31c1f81efb2e637aa7cd4d89a4d632a3c7f75dd1",
-    "narHash": "sha256-E0vaxqAEgoUEUSxUiASvnBwd3cdGtCOeyml9klxWGLQ=",
-    "lastModified": 1798366584
+    "rev": "5b152dfce36c1280b5a8e099f7175fc0dc51115a",
+    "narHash": "sha256-OlWia/gJ71g1BG+maHqrfU4cXPZAPCHtZGV/AJcIO6A=",
+    "lastModified": 1798382871
   },
   "sing-box-proxy": {
     "type": "git",

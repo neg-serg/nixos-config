@@ -16,11 +16,11 @@ in
 mkScriptCheck "dsh-tui-registry-pins" [ pkgs.gnugrep ] ''
   set -eu
   script=${caretaker}
-  grep -Fq 'TUI_WANT="0.20.2"' "$script"
-  grep -Fq 'FS_WANT="0.9.95"' "$script"
+  grep -Fq 'TUI_WANT="0.22.1"' "$script"
+  grep -Fq 'FS_WANT="1.6.4"' "$script"
   grep -Fq 'FP_WANT="0.4.0"' "$script"
-  grep -Fq 'install_profile_plugin "@deepseek-harness-tui/dsh-tui@0.20.2"' "$script"
-  grep -Fq 'install_profile_plugin "dsh-free-search@0.9.95"' "$script"
+  grep -Fq 'install_profile_plugin "@deepseek-harness-tui/dsh-tui@0.22.1"' "$script"
+  grep -Fq 'install_profile_plugin "dsh-free-search@1.6.4"' "$script"
   grep -Fq 'install_profile_plugin "dsh-find-plugin@0.4.0"' "$script"
   if grep -Fq 'registry_version ' "$script"; then
     echo "SEC-002: caretaker still performs a registry-latest lookup" >&2
