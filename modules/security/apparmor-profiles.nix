@@ -82,10 +82,10 @@ in
       ${config.systemd.package}/lib/libsystemd.so.0* mr,
       # Empty when the sshd PAM service defines no resource limits.
       ${sshdPamLimits}
-      # AuthorizedKeysFile %h/.ssh/authorized_keys for login users, plus the
-      # per-user drop-in dir the NixOS module uses for authorized_keys.d.
-      /root/.ssh/** r,
-      /home/*/.ssh/** r,
+      # AuthorizedKeysFile is /etc/ssh/authorized_keys.d/%u (under /etc/ssh/** r
+      # above), and PermitUserEnvironment is off: sshd never needs ~/.ssh, so
+      # private keys under it stay unreadable to a confined sshd.
+
       # sshd reads the controlling terminal and adjusts its own OOM score.
       /dev/tty r,
       /proc/*/gid_map r,
