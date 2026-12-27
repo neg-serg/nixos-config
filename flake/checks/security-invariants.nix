@@ -86,6 +86,8 @@ let
     || lib.any (frag: lib.hasInfix frag cmd) badArgFragments;
   badNopasswd = builtins.filter isBadNopasswd nopasswdCmds;
   daemonNixConfig = trantor.systemd.services.nix-daemon.environment.NIX_CONFIG or "";
+  trustedUsers = trantor.nix.settings.trusted-users or [ ];
+  dshPkg = lib.findFirst (p: (p.name or "") == "dsh") null trantor.environment.systemPackages;
 
   checks = [
     {
@@ -144,21 +146,62 @@ let
         && !(lib.hasInfix "determinate" daemonNixConfig);
       msg = "nix-daemon NIX_CONFIG must reset trusted-substituters and omit FlakeHub/Determinate URLs";
     }
+    {
+      ok = trustedUsers != [ ] && lib.all (u: u == "root") trustedUsers;
+      msg = "nix trusted-users must contain only root (trusted clients can override daemon substituters/sandbox)";
+    }
+    {
+      ok =
+        trantor.nix.settings.sandbox == true
+        && trantor.nix.settings."sandbox-fallback" == false
+        && trantor.nix.settings."require-sigs" == true
+        && trantor.nix.settings."accept-flake-config" == false;
+      msg = "nix sandbox, require-sigs, sandbox-fallback=false and accept-flake-config=false must hold";
+    }
+    {
+      ok = (ssh.PermitEmptyPasswords or null) != "yes";
+      msg = "sshd PermitEmptyPasswords must not be yes";
+    }
+    {
+      ok = dshPkg != null;
+      msg = "dsh wrapper package must be present in environment.systemPackages";
+    }
   ];
   failures = builtins.filter (c: !c.ok) checks;
 in
 if failures != [ ] then
   throw "security-invariants eval failures: ${lib.concatMapStringsSep "; " (c: c.msg) failures}"
 else
-  mkScriptCheck "security-invariants" [ pkgs.gnugrep ] ''
-    fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+  mkScriptCheck "security-invariants"
+    [
+      pkgs.gnugrep # find wrapper export and check source patterns
+      pkgs.gnused # extract the store RUSTC_WRAPPER path from the dsh wrapper
+    ]
+    ''
+      fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
-    # Secret values must be referenced by path only: .value would inline the
-    # decrypted value into a Nix expression and therefore into /nix/store.
-    if grep -rE --include='*.nix' 'sops\.secrets\.[^;[:space:]]*\.value\b' \
-      ${self}/modules ${self}/hosts ${self}/lib ${self}/overlays; then
-      fail "sops.secrets.<name>.value found in Nix source (secret would enter /nix/store); use .path"
-    fi
+      # Secret values must be referenced by path only: .value would inline the
+      # decrypted value into a Nix expression and therefore into /nix/store.
+      if grep -rE --include='*.nix' 'sops\.secrets\.[^;[:space:]]*\.value\b' \
+        ${self}/modules ${self}/hosts ${self}/lib ${self}/overlays; then
+        fail "sops.secrets.<name>.value found in Nix source (secret would enter /nix/store); use .path"
+      fi
 
-    echo "check: ssh/firewall/sudo/root-password/SOPS source invariants OK"
-  ''
+      # Model shells under dsh must get a direct RUSTC_WRAPPER so cargo never asks
+      # the unsandboxed shared sccache TCP server to compile outside the sandbox.
+      dsh_wrapper=${dshPkg}/bin/dsh
+      grep -q '^export RUSTC_WRAPPER=/nix/store/' "$dsh_wrapper" \
+        || fail "dsh wrapper does not export a store-path RUSTC_WRAPPER"
+      if grep -E '^export RUSTC_WRAPPER=.*sccache' "$dsh_wrapper" >/dev/null; then
+        fail "dsh RUSTC_WRAPPER still points to sccache"
+      fi
+      direct_wrapper=$(sed -n 's/^export RUSTC_WRAPPER=\(\/nix\/store\/[^ ]*\)$/\1/p' "$dsh_wrapper" | head -n 1)
+      [ -n "$direct_wrapper" ] && [ -x "$direct_wrapper" ] \
+        || fail "dsh RUSTC_WRAPPER script missing or not executable"
+      "$direct_wrapper" bash -c 'printf "%s" "$1" > "$2"' _ "arg with space" "$TMPDIR/wrapper-out" \
+        || fail "direct RUSTC_WRAPPER failed to exec the given compiler command"
+      [ "$(cat "$TMPDIR/wrapper-out")" = "arg with space" ] \
+        || fail "direct RUSTC_WRAPPER mangled arguments"
+
+      echo "check: ssh/nix/sudo/root-password/SOPS/dsh-wrapper invariants OK"
+    ''
