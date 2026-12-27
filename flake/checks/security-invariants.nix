@@ -214,10 +214,11 @@ let
         && lib.all (
           s:
           (s.randomEncryption.enable or false) == true
+          && (s.randomEncryption.keySize or null) == 512
           && lib.hasPrefix "/dev/disk/by-partuuid/" s.device
           && lib.hasPrefix "/dev/mapper/" s.realDevice
         ) trantor.swapDevices;
-      msg = "every swapDevices entry must use randomEncryption on /dev/disk/by-partuuid with dm-crypt /dev/mapper target";
+      msg = "every swapDevices entry must use randomEncryption keySize 512 on /dev/disk/by-partuuid with dm-crypt target";
     }
     {
       ok =
