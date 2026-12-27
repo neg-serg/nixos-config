@@ -387,9 +387,10 @@ api.mapkey('d', 'Close current tab', function () {
 api.map('u', 'X');  // Restore tab
 api.map('w', 'T');  // Tab list
 
-// o — native Ctrl+L (focus browser address bar) via native messaging server
+// o — native Ctrl+L (focus browser address bar) via local hooks server.
+// Custom header is required by the server to reject simple cross-site CSRF.
 api.mapkey('o', 'Focus address bar (native Ctrl-L)', function() {
-  fetch('http://localhost:18888/addressbar');
+  fetch('http://localhost:18888/addressbar', { headers: { 'X-Surfingkeys-Request': '1' } });
 });
 
 // Disable SurfingKeys own UI menus (poor autocomplete). w-related kept.
