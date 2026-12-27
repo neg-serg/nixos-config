@@ -162,13 +162,13 @@ url = "git+https://github.com/neg-serg/raise"
 url = "git+https://github.com/neg-serg/rsmetrx"
 
 [inputs.rust-pkgs]
-url = "git+file:///home/neg/.local/src/rust-pkgs"
+url = "git+https://github.com/neg-serg/rust-pkgs"
 
 [inputs.sing-box-proxy]
 url = "git+https://github.com/neg-serg/sing-box-proxy"
 
 [inputs.telegram-notify]
-url = "git+file:///home/neg/.local/src/telegram-notify"
+url = "git+https://github.com/neg-serg/telegram-notify"
 
 [inputs.tgchat-rs]
 url = "git+https://github.com/neg-serg/tgchat-rs"

@@ -241,7 +241,7 @@
   },
   "rust-pkgs": {
     "type": "git",
-    "url": "file:///home/neg/.local/src/rust-pkgs",
+    "url": "https://github.com/neg-serg/rust-pkgs",
     "ref": "HEAD",
     "rev": "31c1f81efb2e637aa7cd4d89a4d632a3c7f75dd1",
     "narHash": "sha256-E0vaxqAEgoUEUSxUiASvnBwd3cdGtCOeyml9klxWGLQ=",
@@ -273,7 +273,7 @@
   },
   "telegram-notify": {
     "type": "git",
-    "url": "file:///home/neg/.local/src/telegram-notify",
+    "url": "https://github.com/neg-serg/telegram-notify",
     "ref": "HEAD",
     "rev": "d824d11a268731e5010b7b008b701283e003fa7d",
     "narHash": "sha256-4vTvqTkvA6RHXD95grAY4c5X+jj47thp6ZXFKIccQl8=",
