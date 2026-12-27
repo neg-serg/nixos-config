@@ -51,9 +51,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/dsh-plugins",
     "ref": "HEAD",
-    "rev": "5295cafbdfc5a912cb1b0494ea11282e554326d0",
-    "narHash": "sha256-084vdTsF2+kvV8DjXXyJTebjoz9aKWaNmEzRE9bgnTI=",
-    "lastModified": 1798379971
+    "rev": "8e0a0ca67265059a5c70f5aa61d9f58a973e2e22",
+    "narHash": "sha256-BRtrzcbKuhJE/LXG/IqrGkqbaE8u09s9KtWYmDktHEM=",
+    "lastModified": 1798381022
   },
   "emotion-diary": {
     "type": "git",
