@@ -16,6 +16,7 @@
   termeverything = pkgs.neg.termeverything;
 
   flow = pkgs.neg.flow; # terminal dashboard for real-time network throughput
+  ftlc = pkgs.neg.ftlc; # C23/C++23 compiler with its own runtime and library
   lsfg-vk = pkgs.neg.lsfg-vk; # Vulkan frame-gen layer (LSFG on Linux; CC BY-NC-ND, needs Lossless Scaling on Steam)
   nixard = pkgs.neg.nixard; # TUI for exploring NixOS package closures
   nixbuild-status = pkgs.neg.nixbuild-status; # one-line NixOS build status for status bars
