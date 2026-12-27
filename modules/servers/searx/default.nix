@@ -73,7 +73,8 @@ in
       environmentFile = config.sops.secrets."searxng-secret".path;
       settings = {
         server = {
-          secret_key = "@SEARX_SECRET_KEY@";
+          # envsubst expands $VAR from environmentFile, never @VAR@ placeholders.
+          secret_key = "$SEARX_SECRET_KEY";
           bind_address = "127.0.0.1";
           port = 7777;
           # Localhost-only instance behind no reverse proxy: botdetection would
