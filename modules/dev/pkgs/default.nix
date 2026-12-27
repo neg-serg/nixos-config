@@ -14,6 +14,7 @@ in
     pkgs.tack # pin manager: `just update`, `just bump-own`, `tack look`
     pkgs.pahole # inspect/decode DWARF and BTF type info (dwarves suite)
     pkgs.pkgconf # pkg-config wrapper
+    pkgs.neg.ftlc # C23/C++23 compiler with its own runtime and standard library
     (onDemand {
       name = "scc";
       attr = "scc";
