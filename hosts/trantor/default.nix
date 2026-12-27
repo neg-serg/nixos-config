@@ -91,6 +91,7 @@
   features.cli.uutils.enable = true;
 
   features.web.vivaldi.enable = true;
+  features.web.yandexBrowser.enable = true;
   features.web.default = "vivaldi";
   features.mail.vdirsyncer.enable = false; # Disabled: no Google OAuth credentials (missing secrets/home/vdirsyncer/google.sops.yaml)
   features.mail.mbsync.enable = false;

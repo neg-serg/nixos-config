@@ -66,6 +66,13 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   workflow (no `--remote-allow-origins=*`); extensions force-installed via Chromium managed policies
   (SurfingKeys); Chromium policies applied: disabled password manager, blocked notifications, no
   metrics, standard safe browsing, disabled search suggestions, no sync, home button shown.
+- **Yandex Browser sandbox** (`features.web.yandexBrowser.enable`, default off): on-demand
+  package from the pinned `github:miuirussia/yandex-browser.nix` flake (nixpkgs dropped it in
+  2025) launched through bubblewrap with private HOME/profile at
+  `~/.local/share/yandex-browser-sandbox/home`, private `/tmp` and `/run`, and only
+  Wayland/PipeWire sockets, `/dev/dri`, read-only `/nix/store`, `/etc` and `/sys` exposed; no
+  DBus, SSH/GPG agents, keyrings, X11 or host home. Requires a Wayland session; it does not
+  change the default browser.
 - **Default browser** (`features.web.default`): the selected record is exposed at
   `config.lib.neg.web.defaultBrowser` with fields `{ name, pkg, bin, desktop, newTabArg }`;
   the full table is `config.lib.neg.web.browsers` (currently only `vivaldi`).

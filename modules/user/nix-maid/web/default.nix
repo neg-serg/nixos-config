@@ -5,6 +5,7 @@
     ./aria.nix
     ./browsing.nix
     ./vivaldi.nix
+    ./yandex-browser.nix
     ./yt-dlp.nix
   ];
 }

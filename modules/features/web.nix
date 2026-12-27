@@ -11,6 +11,8 @@
 
     vivaldi.enable = mkBool "enable Vivaldi browser" false;
 
+    yandexBrowser.enable = mkBool "enable Yandex Browser in an isolated bubblewrap sandbox" false;
+
     chat = {
       enable = mkBool "enable Telegram chat client (static binary, GTK-free)" true;
     };

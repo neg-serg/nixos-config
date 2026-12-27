@@ -334,5 +334,13 @@
     "rev": "f8315e99f0b52d7342dbba4a95048959f41b31aa",
     "narHash": "sha256-+cfNoc7COgFUrhK6cEjI74EoXBFZInsc9Vhy0AfKIbM=",
     "lastModified": 1796215250
+  },
+  "yandex-browser": {
+    "type": "github",
+    "owner": "miuirussia",
+    "repo": "yandex-browser.nix",
+    "rev": "e64f4f032d4465cc7c886bd58eba7f74ffdf2564",
+    "narHash": "sha256-a3TIEXJz+mK+ol4gWHMOE0AcvbvNCWEkkPwaV7OraYI=",
+    "lastModified": 1798175246
   }
 }

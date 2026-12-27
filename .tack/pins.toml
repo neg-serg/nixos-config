@@ -91,6 +91,11 @@ url = "github:Mic92/sops-nix"
 # Tracking the author's winetricks branch, not a release.
 url = "github:unazikx/steam-config-nix/feat/winetricks"
 
+[inputs.yandex-browser]
+# Yandex deletes old .deb releases, so keep this pin fresh (`just update
+# yandex-browser`); the recipe lives in the upstream flake.
+url = "github:miuirussia/yandex-browser.nix"
+
 [inputs.aurora]
 # Private repository: ssh is the transport that needs no forge token, and the
 # only pin root must never be able to fetch (see the Justfile's switch-sudo).

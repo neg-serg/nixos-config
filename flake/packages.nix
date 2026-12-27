@@ -145,6 +145,10 @@
   vivaldi = pkgs.vivaldi-fixed.overrideAttrs (old: {
     installPhase = builtins.replaceStrings [ " --remote-allow-origins=*" ] [ "" ] old.installPhase;
   });
+  # Proprietary Chromium build from github:miuirussia/yandex-browser.nix; the
+  # launcher in modules/user/nix-maid/web/yandex-browser.nix builds it on first
+  # use inside a bubblewrap sandbox.
+  yandex-browser = inputs.yandex-browser.packages.x86_64-linux.yandex-browser-stable;
   linux-firmware-minimal = pkgs.linux-firmware-minimal;
   difftastic = pkgs.difftastic;
   npins = pkgs.npins;
