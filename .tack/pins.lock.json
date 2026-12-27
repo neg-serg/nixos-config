@@ -43,9 +43,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/dsh-app",
     "ref": "HEAD",
-    "rev": "c74d909cd0b1ef4bf96e1b0c8f9440265bfc9246",
-    "narHash": "sha256-JSzYYAZ+BtoJ0uCf/xBm/wQ4q40954AngNRGtIxCcZY=",
-    "lastModified": 1796584621
+    "rev": "8bfa40f77c9e6627effd2cf0b3898a7463ffb57d",
+    "narHash": "sha256-zi1kQDdDkFc5MSW6sBKXwWXXr9MA9N/gFiJ5RpZDQec=",
+    "lastModified": 1798354691
   },
   "dsh-plugins": {
     "type": "git",
