@@ -88,6 +88,11 @@ let
   daemonNixConfig = trantor.systemd.services.nix-daemon.environment.NIX_CONFIG or "";
   trustedUsers = trantor.nix.settings.trusted-users or [ ];
   dshPkg = lib.findFirst (p: (p.name or "") == "dsh") null trantor.environment.systemPackages;
+  sshLines = builtins.filter builtins.isString (
+    builtins.split "\n" trantor.services.openssh.extraConfig
+  );
+  authKeyLines = builtins.filter (l: lib.hasInfix "AuthorizedKeysFile" l) sshLines;
+  permitOpenLines = builtins.filter (l: lib.hasInfix "PermitOpen" l) sshLines;
 
   checks = [
     {
@@ -166,6 +171,37 @@ let
       ok = dshPkg != null;
       msg = "dsh wrapper package must be present in environment.systemPackages";
     }
+    {
+      ok =
+        trantor.systemd.settings.Manager.DefaultLimitMEMLOCK == "4G"
+        && trantor.systemd.user.settings.Manager.DefaultLimitMEMLOCK == "4G";
+      msg = "systemd DefaultLimitMEMLOCK must stay 4G (4 GiB) in both system and user manager configs";
+    }
+    {
+      ok =
+        builtins.filter (
+          l: builtins.isAttrs l && (l.item or "") == "memlock" && toString (l.value or "") == "infinity"
+        ) trantor.security.pam.loginLimits == [ ];
+      msg = "PAM loginLimits must not grant memlock=infinity";
+    }
+    {
+      ok =
+        trantor.services.openssh.authorizedKeysInHomedir == false
+        && authKeyLines != [ ]
+        && lib.all (
+          l: lib.hasInfix "/etc/ssh/authorized_keys.d/" l && !(lib.hasInfix ".ssh/" l)
+        ) authKeyLines;
+      msg = "sshd must keep keys in /etc/ssh/authorized_keys.d only (AppArmor sshd blocks ~/.ssh)";
+    }
+    {
+      ok =
+        (ssh.AllowAgentForwarding or null) == false && (ssh.AllowStreamLocalForwarding or null) == false;
+      msg = "sshd agent and streamlocal forwarding must stay disabled";
+    }
+    {
+      ok = permitOpenLines == [ "PermitOpen 127.0.0.1:* [::1]:*" ];
+      msg = "ssh TCP forwarding destinations must stay pinned to loopback (PermitOpen 127.0.0.1:* [::1]:*)";
+    }
   ];
   failures = builtins.filter (c: !c.ok) checks;
 in
@@ -178,30 +214,36 @@ else
       pkgs.gnused # extract the store RUSTC_WRAPPER path from the dsh wrapper
     ]
     ''
-      fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+        fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
-      # Secret values must be referenced by path only: .value would inline the
-      # decrypted value into a Nix expression and therefore into /nix/store.
-      if grep -rE --include='*.nix' 'sops\.secrets\.[^;[:space:]]*\.value\b' \
-        ${self}/modules ${self}/hosts ${self}/lib ${self}/overlays; then
-        fail "sops.secrets.<name>.value found in Nix source (secret would enter /nix/store); use .path"
+        # Secret values must be referenced by path only: .value would inline the
+        # decrypted value into a Nix expression and therefore into /nix/store.
+        if grep -rE --include='*.nix' 'sops\.secrets\.[^;[:space:]]*\.value\b' \
+          ${self}/modules ${self}/hosts ${self}/lib ${self}/overlays; then
+          fail "sops.secrets.<name>.value found in Nix source (secret would enter /nix/store); use .path"
+        fi
+
+        # Model shells under dsh must get a direct RUSTC_WRAPPER so cargo never asks
+        # the unsandboxed shared sccache TCP server to compile outside the sandbox.
+        dsh_wrapper=${dshPkg}/bin/dsh
+        grep -q '^export RUSTC_WRAPPER=/nix/store/' "$dsh_wrapper" \
+          || fail "dsh wrapper does not export a store-path RUSTC_WRAPPER"
+        if grep -E '^export RUSTC_WRAPPER=.*sccache' "$dsh_wrapper" >/dev/null; then
+          fail "dsh RUSTC_WRAPPER still points to sccache"
+        fi
+        direct_wrapper=$(sed -n 's/^export RUSTC_WRAPPER=\(\/nix\/store\/[^ ]*\)$/\1/p' "$dsh_wrapper" | head -n 1)
+        [ -n "$direct_wrapper" ] && [ -x "$direct_wrapper" ] \
+          || fail "dsh RUSTC_WRAPPER script missing or not executable"
+        "$direct_wrapper" bash -c 'printf "%s" "$1" > "$2"' _ "arg with space" "$TMPDIR/wrapper-out" \
+          || fail "direct RUSTC_WRAPPER failed to exec the given compiler command"
+        [ "$(cat "$TMPDIR/wrapper-out")" = "arg with space" ] \
+          || fail "direct RUSTC_WRAPPER mangled arguments"
+
+        # Coupling with the check above: if sshd keys live in /etc/ssh/authorized_keys.d,
+      # the confined sshd profile must not widen back to ~/.ssh.
+      if grep -E '/(root|\*)/\.ssh/' ${self}/modules/security/apparmor-profiles.nix; then
+        fail "AppArmor sshd profile must not read ~/.ssh (keys belong in /etc/ssh/authorized_keys.d)"
       fi
 
-      # Model shells under dsh must get a direct RUSTC_WRAPPER so cargo never asks
-      # the unsandboxed shared sccache TCP server to compile outside the sandbox.
-      dsh_wrapper=${dshPkg}/bin/dsh
-      grep -q '^export RUSTC_WRAPPER=/nix/store/' "$dsh_wrapper" \
-        || fail "dsh wrapper does not export a store-path RUSTC_WRAPPER"
-      if grep -E '^export RUSTC_WRAPPER=.*sccache' "$dsh_wrapper" >/dev/null; then
-        fail "dsh RUSTC_WRAPPER still points to sccache"
-      fi
-      direct_wrapper=$(sed -n 's/^export RUSTC_WRAPPER=\(\/nix\/store\/[^ ]*\)$/\1/p' "$dsh_wrapper" | head -n 1)
-      [ -n "$direct_wrapper" ] && [ -x "$direct_wrapper" ] \
-        || fail "dsh RUSTC_WRAPPER script missing or not executable"
-      "$direct_wrapper" bash -c 'printf "%s" "$1" > "$2"' _ "arg with space" "$TMPDIR/wrapper-out" \
-        || fail "direct RUSTC_WRAPPER failed to exec the given compiler command"
-      [ "$(cat "$TMPDIR/wrapper-out")" = "arg with space" ] \
-        || fail "direct RUSTC_WRAPPER mangled arguments"
-
-      echo "check: ssh/nix/sudo/root-password/SOPS/dsh-wrapper invariants OK"
+      echo "check: ssh/nix/sudo/root-password/SOPS/dsh-wrapper/memlock invariants OK"
     ''
