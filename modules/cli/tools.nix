@@ -61,6 +61,11 @@ in
       attr = "terrascope";
     }) # interactive world map in the terminal (braille; live weather/aircraft/earthquakes)
 
+    (onDemand {
+      name = "periodic-table-cli";
+      attr = "periodic-table-cli";
+    }) # interactive Periodic Table of Elements in the terminal, built on first use
+
     # Python
     (pkgs.python3.withPackages (ps: [ ps.pexpect ])) # python3 with pexpect for expect-style automation
   ]
