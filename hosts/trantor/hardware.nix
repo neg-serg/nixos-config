@@ -212,7 +212,11 @@ in
   swapDevices = [
     {
       device = "/dev/disk/by-partuuid/4d2585cf-07cf-4ad8-aa52-3c62d780cd03";
-      randomEncryption = true;
+      # 512-bit XTS key = AES-256-XTS (default keySize null leaves cryptsetup at 256-bit = AES-128-XTS).
+      randomEncryption = {
+        enable = true;
+        keySize = 512;
+      };
     }
   ];
 
