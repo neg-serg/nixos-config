@@ -440,3 +440,21 @@ export function runVet(roots, options = {}) {
 		warnings
 	};
 }
+
+/**
+ * Compute a fresh official-package content-hash baseline from current roots.
+ * Used ONLY by the explicit human `/plugin-vet baseline-refresh` command; the
+ * model-facing `plugin_vet` tool never refreshes hashes on mismatch (tamper
+ * detection must not self-heal over a changed package). Deduplicates by name.
+ * @param roots - package-container directories.
+ * @returns { [name: string]: string } baseline map.
+ */
+export function computeOfficialBaseline(roots) {
+	const out = {};
+	for (const { name, dir } of discoverOfficialPackages(roots)) {
+		if (Object.hasOwn(out, name)) continue;
+		const hash = hashPackage(dir);
+		if (hash !== undefined) out[name] = hash;
+	}
+	return out;
+}

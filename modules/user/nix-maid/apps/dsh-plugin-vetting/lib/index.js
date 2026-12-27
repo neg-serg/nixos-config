@@ -51,9 +51,9 @@
  * @module dsh-plugin-vet
  */
 import { homedir } from "node:os";
-import { existsSync, readdirSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { runVet } from "./scan.js";
+import { runVet, computeOfficialBaseline } from "./scan.js";
 import { gateDecision } from "./gate.js";
 
 /** Stable Cordis plugin name. */
@@ -160,18 +160,20 @@ function loadBaseline() {
 	const file = join(resolveDshHome(), ".dsh-plugin-vetting", "baseline.json");
 	try {
 		const parsed = JSON.parse(readFileSync(file, "utf8"));
+		try { chmodSync(file, 0o600); } catch { /* read-only fs / permissions unchanged */ }
 		return typeof parsed === "object" && parsed !== null ? parsed : {};
 	} catch {
 		return {};
 	}
 }
 
-/** Persist the official-package hash baseline (best-effort). */
+/** Persist the official-package hash baseline with owner-only mode (0600). */
 function saveBaseline(entries) {
 	const file = join(resolveDshHome(), ".dsh-plugin-vetting", "baseline.json");
 	try {
-		mkdirSync(dirname(file), { recursive: true });
-		writeFileSync(file, JSON.stringify(entries, null, 2) + "\n", "utf8");
+		mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+		writeFileSync(file, JSON.stringify(entries, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
+		chmodSync(file, 0o600);
 	} catch {
 		/* best-effort */
 	}
@@ -311,8 +313,16 @@ function apply(ctx, config) {
 	if (commands !== undefined) {
 		ctx.effect(() => commands.register({
 			name: "plugin-vet",
-			description: "Scan installed third-party plugins for malicious patterns and print the report",
-			handler: async () => {
+			description: "Scan installed third-party plugins for malicious patterns; '/plugin-vet baseline-refresh' re-records official hashes",
+			input: { hint: "[baseline-refresh]" },
+			handler: async ({ rawInput } = {}) => {
+				// Human-only refresh for legitimate harness updates: never exposed on
+				// the model-facing plugin_vet tool (a mismatch must not self-approve).
+				if (String(rawInput ?? "").trim() === "baseline-refresh") {
+					const next = computeOfficialBaseline(roots);
+					if (baseline) baseline.save(next);
+					return { kind: "success", text: "plugin-vetting: baseline refreshed for " + Object.keys(next).length + " official package(s)" };
+				}
 				const report = runVet(roots, { allowlist: config?.allowlist ?? [], baseline });
 				return { kind: "success", text: renderReport(report) };
 			}

@@ -9,11 +9,18 @@ import { scanPackage } from "../lib/scan.js";
 
 function withTempDir(fn) {
 	const dir = mkdtempSync(join(tmpdir(), "vetting-test-"));
+	let out;
 	try {
-		return fn(dir);
-	} finally {
+		out = fn(dir);
+	} catch (e) {
 		rmSync(dir, { recursive: true, force: true });
+		throw e;
 	}
+	if (out && typeof out.then === "function") {
+		return out.finally(() => rmSync(dir, { recursive: true, force: true }));
+	}
+	rmSync(dir, { recursive: true, force: true });
+	return out;
 }
 
 function makePkg(nm, name, source = "console.log('hi');\n") {
@@ -233,5 +240,64 @@ test("collectSourceFiles skips test files and test directories, keeps runtime li
 		assert.equal(row.filesScanned, 1);
 		assert.equal(row.findings.length, 0);
 		assert.equal(row.sloppyFindings.length, 0);
+	});
+});
+
+test("exec rule does not flag ctx.subprocess.spawn or method spawn, still flags bare spawn", () => {
+	withTempDir((dir) => {
+		const a = makePkg(dir, "dsh-cs", "await ctx.subprocess.spawn({ argv: ['ls'] });\nproc.spawn('x');\n");
+		assert.equal(scanPackage(a, "dsh-cs").findings.some((f) => f.id === "exec"), false);
+		const b = makePkg(dir, "dsh-bare", "spawn('id');\n");
+		assert.equal(scanPackage(b, "dsh-bare").findings.some((f) => f.id === "exec"), true);
+	});
+});
+
+test("model plugin_vet never refreshes a mismatching baseline; human baseline-refresh command does with 0600", async () => {
+	const { statSync, readFileSync, chmodSync } = await import("node:fs");
+	const oldDshHome = process.env.DSH_HOME;
+	await withTempDir(async (dir) => {
+		try {
+			process.env.DSH_HOME = join(dir, "dsh-home");
+			const offRoot = join(dir, "nm", "@deepseek-ai", "dsh");
+			mkdirSync(offRoot, { recursive: true });
+			writeFileSync(join(offRoot, "package.json"), JSON.stringify({ name: "@deepseek-ai/dsh", version: "1.0.0" }));
+			writeFileSync(join(offRoot, "index.js"), "export const official = true;\n");
+
+			const bdir = join(process.env.DSH_HOME, ".dsh-plugin-vetting");
+			mkdirSync(bdir, { recursive: true });
+			const bfile = join(bdir, "baseline.json");
+			writeFileSync(bfile, JSON.stringify({ "@deepseek-ai/dsh": "stale-wrong-hash" }));
+			chmodSync(bfile, 0o644);
+
+			let toolDef = null;
+			let cmdDef = null;
+			const fakeCmds = { register: (def) => { cmdDef = def; } };
+			const ctx = {
+				tools: { register: (def) => { toolDef = def; }, schemas: () => [] },
+				commands: fakeCmds,
+				effect: (fn) => fn(),
+				get: (name) => (name === "commands" ? fakeCmds : undefined),
+			};
+			apply(ctx, { roots: [join(dir, "nm")], hashOfficial: true, gate: "off", monitor: false });
+
+			const r1 = await toolDef.execute({});
+			assert.ok(r1.warnings.some((w) => w.includes("OFFICIAL-PACKAGE MISMATCH")), "model tool warns on mismatch");
+			assert.equal(JSON.parse(readFileSync(bfile, "utf8"))["@deepseek-ai/dsh"], "stale-wrong-hash", "model tool did not rewrite baseline");
+			assert.equal(statSync(bfile).mode & 0o777, 0o600, "loadBaseline tightened file mode to 0600");
+
+			const c1 = await cmdDef.handler({ rawInput: "" });
+			assert.equal(c1.kind, "success");
+			assert.ok(JSON.parse(readFileSync(bfile, "utf8"))["@deepseek-ai/dsh"] === "stale-wrong-hash");
+
+			const c2 = await cmdDef.handler({ rawInput: "baseline-refresh" });
+			assert.equal(c2.kind, "success");
+			assert.equal(statSync(bfile).mode & 0o777, 0o600, "refreshed baseline saved with 0600");
+			const r2 = await toolDef.execute({});
+			assert.equal(r2.warnings.some((w) => w.includes("OFFICIAL-PACKAGE MISMATCH")), false, "no mismatch after explicit human refresh");
+			assert.ok(r2.warnings.some((w) => w.includes("hash-verified against the recorded baseline")), "baseline verified after refresh");
+		} finally {
+			if (oldDshHome === undefined) delete process.env.DSH_HOME;
+			else process.env.DSH_HOME = oldDshHome;
+		}
 	});
 });

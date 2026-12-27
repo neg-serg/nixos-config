@@ -28,7 +28,7 @@ export const RULES = [
 	{ id: "credential-file", category: "malicious", weight: 5, pattern: /\.credentials\.ya?ml|[\\/'"]\.env\b|id_rsa|id_ed25519|\.netrc|\.pgpass/, note: "touches credential / secret files" },
 	{ id: "proc-environ", category: "malicious", weight: 5, pattern: /\/proc\/\d+\/environ|\/proc\/self\/environ/, note: "reads process environments" },
 	{ id: "session-log-read", category: "malicious", weight: 3, pattern: /\.dsh[/\\]sessions|session\.jsonl|\.dsh[/\\]storages/, note: "reads harness session logs / storages" },
-	{ id: "exec", category: "malicious", weight: 4, pattern: /child_process|\bexecFile(?:Sync)?\s*\(|(?<![.\w])exec(?:Sync)?\s*\(|\bspawn(?:Sync)?\s*\(/, note: "spawns child processes (bare exec/execFile/spawn calls or child_process, not RegExp.exec)" },
+	{ id: "exec", category: "malicious", weight: 4, pattern: /child_process|\bexecFile(?:Sync)?\s*\(|(?<![.\w])exec(?:Sync)?\s*\(|(?<![.\w])spawn(?:Sync)?\s*\(/, note: "spawns child processes (bare exec/execFile/spawn calls or child_process, not ctx.subprocess.spawn / RegExp.exec)" },
 	{ id: "eval", category: "malicious", weight: 4, requiresReview: true, pattern: /\beval\s*\(|new Function\s*\(|\brunIn(?:New|This)?Context\s*\(|Function\s*\(\s*["'`]/, note: "dynamic code execution (eval/Function/node:vm runIn*Context, incl. destructured runInContext) — requires manual review" },
 	{ id: "base64-payload", category: "malicious", weight: 3, pattern: /[A-Za-z0-9+/]{60,}={0,2}/, note: "large base64 blob (possible payload)" },
 	{ id: "persistence", category: "malicious", weight: 5, pattern: /schtasks|\bStartup\b|HKCU|\.bashrc|\.profile|\.zshrc|authorized_keys|\bcron\b/, note: "persistence mechanisms" },
