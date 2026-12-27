@@ -89,11 +89,22 @@ let
       algorithm = "patience";
       colorMoved = "default";
     };
+    blame = {
+      coloring = "repeatedLines";
+      markIgnoredLines = true;
+      markUnblamables = true;
+    };
     alias = {
       ap = "add --patch";
+      assume = "update-index --assume-unchanged";
+      unassume = "update-index --no-assume-unchanged";
+      assumed = "!git ls-files -v | grep ^h | cut -c 3-";
       dts = "!delta --side-by-side --color-only";
       hub = "!gh";
       patch = "!git --no-pager diff --no-color";
+      pick = "log -p -G";
+      push-new = "!git push -u origin \"$(git branch | grep '^* ' | cut -f2- -d' ')\"";
+      root = "rev-parse --show-toplevel";
       subpull = "submodule foreach git pull";
       grbi = "!GIT_SEQUENCE_EDITOR=true git rebase -i";
       undo = "reset --soft @~";
