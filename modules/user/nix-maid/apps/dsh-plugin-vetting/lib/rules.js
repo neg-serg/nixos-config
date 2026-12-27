@@ -57,7 +57,9 @@ export function isOfficial(packageName) {
 /** Whether a directory name looks like a third-party dsh plugin package. */
 export function isPluginPackage(packageName) {
 	if (isOfficial(packageName)) return false;
-	if (packageName.startsWith("dsh-plugin-")) return true;
-	if (/^@.+\/dsh-plugin-/.test(packageName)) return true;
+	// Roster plugins are named dsh-*, not only the dsh-plugin-* forks; the bare
+	// `dsh` core package has no trailing hyphen and is not matched here.
+	if (packageName.startsWith("dsh-")) return true;
+	if (/^@.+\/dsh-/.test(packageName)) return true;
 	return false;
 }

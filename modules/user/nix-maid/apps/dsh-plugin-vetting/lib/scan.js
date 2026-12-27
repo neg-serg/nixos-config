@@ -77,13 +77,14 @@ export function matchFile(text, file, rules = RULES) {
 				break;
 			}
 		}
+		// Only plain JSON fields that match the plugin_vet output schema:
+		// noteZh is omitted (often undefined, which breaks lossless JSON).
 		findings.push({
 			id: rule.id,
 			category: rule.category ?? "malicious",
 			file,
 			line,
 			note: rule.note,
-			noteZh: rule.noteZh,
 			weight: rule.weight,
 			requiresReview: rule.requiresReview === true
 		});
