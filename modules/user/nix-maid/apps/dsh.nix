@@ -11,6 +11,12 @@ let
   # the repo; `free-llm-check` creates the template). NODE_USE_ENV_PROXY routes
   # Node's fetch through the local sing-box inbound; NO_PROXY keeps loopback and
   # DeepSeek direct, and the local routes only need dummy keys.
+  # Cargo RUSTC_WRAPPER target that execs the compiler directly: cargo passes
+  # `<compiler> <args...>` as "$@", so no sccache server is contacted at all.
+  rustcDirect = pkgs.writeShellScript "rustc-direct" ''
+    exec "$@"
+  '';
+
   dshWrapped = pkgs.writeShellScriptBin "dsh" ''
     export DEEPSEEK_API_KEY="''${DEEPSEEK_API_KEY:-$(cat /run/secrets/deepseek-api 2>/dev/null)}"
     if [ -r "$HOME/.config/dsh/free-llm.env" ]; then
@@ -19,6 +25,10 @@ let
       set +a
     fi
     export NODE_USE_ENV_PROXY=1
+    # dev.nix exports RUSTC_WRAPPER=sccache into the user session; its shared
+    # TCP server compiles outside caller sandboxes. Override it for DSH sessions
+    # only — user shells and CI runners keep the shared cache.
+    export RUSTC_WRAPPER=${rustcDirect}
     # HTTPS only: plain-http URLs stay direct, so LAN services reached from a
     # session's bash tool do not suddenly depend on the proxy being up.
     export HTTPS_PROXY="''${HTTPS_PROXY:-http://127.0.0.1:10812}"

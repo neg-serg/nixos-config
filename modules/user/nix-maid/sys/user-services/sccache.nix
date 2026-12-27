@@ -20,10 +20,10 @@ in
   # and the CI runner need no address of their own — CI dropped its private socket and directory
   # and shares this cache.
   #
-  # Tradeoff, deliberate: compilations the runner or an agent triggers now execute in this unit's
-  # unsandboxed cgroup. An agent that wants a write outside its workspace no longer needs a herdr
-  # pane for it; `SCCACHE_DISABLE=1` in the agent profile's environment is the switch that keeps
-  # its builds inside the sandbox again.
+  # Tradeoff: compilations that still use sccache execute in this unit's unsandboxed
+  # cgroup, outside the caller's file sandbox. sccache 0.19 has no SCCACHE_DISABLE
+  # env switch (checked in binary strings and by execution with an unreachable
+  # server port); dsh.nix overrides RUSTC_WRAPPER in dsh sessions instead.
   systemd.user.services.sccache = systemdUser.mkUserService {
     presets = [
       "defaultWanted"
