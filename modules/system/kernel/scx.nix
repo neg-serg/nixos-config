@@ -43,7 +43,7 @@ in
       }
     ];
 
-    # Ensure the BPF JIT is enabled.
+    # Disable BPF run-time stats accounting; BPF JIT stays on via BPF_JIT_DEFAULT_ON.
     boot.kernel.sysctl = {
       "kernel.bpf_stats_enabled" = false;
     };
@@ -52,8 +52,10 @@ in
       description = "SCX BPF scheduler (${cfg.scheduler})";
       documentation = [ "https://github.com/sched-ext/scx" ];
       presets = [ "restartOnFailure" ];
+      # Manual on-demand unit: deliberately no wantedBy/defaultWanted, so boot
+      # never starts it. Start with `sudo systemctl start scx`, stop with
+      # `sudo systemctl stop scx` (reverts to fair scheduling).
       after = [ "multi-user.target" ];
-      wants = [ "multi-user.target" ];
 
       serviceConfig = {
         Type = "simple";
