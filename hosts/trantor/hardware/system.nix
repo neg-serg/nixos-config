@@ -17,6 +17,7 @@ let
     runtimeEnv = {
       KEXEC_TRACE_BIN = "${kexecKmsgTrace}/bin/kexec-kmsg-trace";
       KEXEC_TRACE_DEVICE = kexecTraceDevice;
+      KEXEC_TRACE_OVERLAY = kexecInitrdOverlay;
     };
     runtimeInputs = [
       pkgs.coreutils # readlink for resolving the system profile symlink
@@ -24,6 +25,30 @@ let
     ];
     text = builtins.readFile ./scripts/kexec-load.sh;
   };
+  # Statically linked initramfs shim: snapshots new-kernel ring buffer to raw disk
+  # from inside initrd before exec'ing original /init (launched via rdinit).
+  kexecInitShim = pkgs.stdenv.mkDerivation {
+    pname = "kexec-init-shim";
+    version = "1";
+    src = ./scripts/kexec-init-shim.c;
+    dontUnpack = true;
+    buildInputs = [ pkgs.glibc.static ]; # static libc.a for self-contained initramfs binary
+    buildPhase = ''
+      $CC -static -O2 -s -o kexec-init-shim "$src"
+    '';
+    installPhase = ''
+      mkdir -p $out/bin
+      cp kexec-init-shim $out/bin/kexec-init-shim
+    '';
+  };
+  kexecInitrdOverlay =
+    pkgs.runCommand "kexec-init-shim-overlay"
+      {
+        nativeBuildInputs = [ pkgs.python3 ]; # cpio newc writer runtime
+      }
+      ''
+        python3 ${./scripts/make-shim-cpio.py} ${kexecInitShim}/bin/kexec-init-shim > $out
+      '';
   # Last 16 MiB of the random-key swap partition (same PARTUUID as swapDevices):
   # mkswap only touches the header page and swap never allocates 490+ GiB on 64 GiB
   # RAM, so a 64 KiB trace block there survives reset without touching filesystems.
@@ -37,7 +62,7 @@ let
 in
 {
   inherit kexecLoad;
-  inherit kexecKmsgTrace kexecTraceDevice;
+  inherit kexecKmsgTrace kexecTraceDevice kexecInitrdOverlay;
   # Rename NICs to stable names via systemd-networkd link files
   networkLinks = {
     "10-net0" = {

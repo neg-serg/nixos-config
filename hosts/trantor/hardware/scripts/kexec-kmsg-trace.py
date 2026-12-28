@@ -10,6 +10,8 @@ from collections import deque
 
 TRACE_MAGIC = b"KTRC02\n"
 STAT_MAGIC = b"KSTAT2\n"
+SHIM_MAGIC = b"NKTRC01\n"
+SHIM_SLOT_BYTES = 1024 * 1024
 DONE_MAGIC = b"DONE0000"
 BLOCK_SIZE = 65536
 TAIL_RESERVE = 16 * 1024 * 1024
@@ -258,22 +260,30 @@ def dump_trace(device):
     # and the trace must be printed even when marker cleanup is impossible.
     rfd = os.open(device, os.O_RDONLY)
     try:
+        size = os.lseek(rfd, 0, os.SEEK_END)
         offset = region_offset(rfd)
         trace_data = os.pread(rfd, BLOCK_SIZE, offset)
         stat_data = os.pread(rfd, BLOCK_SIZE, offset + BLOCK_SIZE)
+        shim_off = (size - 32 * 1024 * 1024) & ~4095
+        shim_data = (
+            os.pread(rfd, SHIM_SLOT_BYTES, shim_off) if shim_off > 0 else b""
+        )
     finally:
         os.close(rfd)
 
     out = []
-    for label, magic, data in (
-        ("trace", TRACE_MAGIC, trace_data),
-        ("status", STAT_MAGIC, stat_data),
+    clear_blocks = []
+    for label, magic, data, coff in (
+        ("trace", TRACE_MAGIC, trace_data, offset),
+        ("status", STAT_MAGIC, stat_data, offset + BLOCK_SIZE),
+        ("init-shim", SHIM_MAGIC, shim_data, shim_off),
     ):
         if data.startswith(magic):
             body = (
                 data[len(magic) :].rstrip(b"\x00").decode("utf-8", "replace")
             )
             out.append(f"=== kexec-kmsg-trace {label} ===\n{body}\n")
+            clear_blocks.append(coff)
 
     if out:
         sys.stdout.write("".join(out))
@@ -283,14 +293,8 @@ def dump_trace(device):
     try:
         wfd = os.open(device, os.O_WRONLY)
         try:
-            for data in (trace_data, stat_data):
-                if data.startswith((TRACE_MAGIC, STAT_MAGIC)):
-                    off = (
-                        offset
-                        if data.startswith(TRACE_MAGIC)
-                        else offset + BLOCK_SIZE
-                    )
-                    write_full_at(wfd, DONE_MAGIC, off)
+            for off in clear_blocks:
+                write_full_at(wfd, DONE_MAGIC, off)
             os.fsync(wfd)
         finally:
             os.close(wfd)

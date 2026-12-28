@@ -63,12 +63,34 @@ params+=(
   "nmi_watchdog=1,panic"
   softlockup_panic=1
   hung_task_panic=1
-  # AMD-Vi stays in Translated mode across kexec with old DMA domains in memory;
-  # identity passthrough avoids stale IOMMU state at new-kernel early init.
-  iommu=pt
   sysctl.kernel.watchdog=1
   sysctl.kernel.hung_task_timeout_secs=45
 )
+
+# Concatenate additive cpio overlay with /kexec-init-shim and run it via rdinit
+# before original /init. Shim snapshots new kernel's ring buffer to raw disk.
+initrd_file="$p/initrd"
+if [[ -n "${KEXEC_TRACE_OVERLAY:-}" ]] && [[ -f "${KEXEC_TRACE_OVERLAY:-}" ]]; then
+  if [[ "$kexec_loaded_file" == /sys/kernel/kexec_loaded ]] || [[ "${KEXEC_LOAD_TRACE_TEST:-0}" == 1 ]]; then
+    merged_initrd=${KEXEC_LOAD_TRACE_INITRD_OUT:-/run/kexec-initrd-trace.img}
+    if cat "$initrd_file" "$KEXEC_TRACE_OVERLAY" > "$merged_initrd" 2> /dev/null; then
+      initrd_file="$merged_initrd"
+      params+=("rdinit=/kexec-init-shim")
+      trace_base=${KEXEC_LOAD_TRACE_DEVICE:-${KEXEC_TRACE_DEVICE:-}}
+      raw_part=$(readlink -f "$trace_base")
+      bname=$(basename "$raw_part")
+      sectors=$(cat "/sys/class/block/$bname/size" 2> /dev/null || echo 0)
+      if [[ -n "${KEXEC_LOAD_TRACE_SECTORS:-}" ]]; then
+        sectors=$KEXEC_LOAD_TRACE_SECTORS
+      fi
+      if [[ "$sectors" =~ ^[0-9]+$ ]] && [[ "$sectors" -gt 131072 ]]; then
+        size_bytes=$((sectors * 512))
+        shim_off=$(((size_bytes - 33554432) & ~4095))
+        params+=("kexec_trace_dev=$raw_part" "kexec_trace_size=$size_bytes" "kexec_trace_offset=$shim_off")
+      fi
+    fi
+  fi
+fi
 cmdline=${params[*]}
 
 # Drop any foreign preload before loading so the jump target is deterministic.
@@ -76,7 +98,7 @@ if [[ "$(read_loaded)" == 1 ]]; then
   "$kexec_bin" --unload
 fi
 printf 'kexec-load: loading %s\n' "$p/kernel"
-"$kexec_bin" --load "$p/kernel" --initrd="$p/initrd" --append="$cmdline"
+"$kexec_bin" --load "$p/kernel" --initrd="$initrd_file" --append="$cmdline"
 if [[ "$(read_loaded)" != 1 ]]; then
   printf 'kexec-load: kexec_loaded is still 0 after load\n' >&2
   exit 1
