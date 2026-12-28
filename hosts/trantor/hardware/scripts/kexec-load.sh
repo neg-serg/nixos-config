@@ -1,5 +1,6 @@
 kexec_bin=${KEXEC_LOAD_BIN:-kexec}
 kexec_loaded_file=${KEXEC_LOAD_SYSFS:-/sys/kernel/kexec_loaded}
+kexec_printk_file=${KEXEC_LOAD_PRINTK_FILE:-/proc/sys/kernel/printk}
 
 read_loaded() {
   local v=""
@@ -12,6 +13,9 @@ read_loaded() {
 if [[ "${1:-}" == "--unload" ]]; then
   if [[ "$(read_loaded)" == 1 ]]; then
     "$kexec_bin" --unload
+  fi
+  if [[ -w "$kexec_printk_file" ]]; then
+    printf '2 4 1 7\n' > "$kexec_printk_file" || true
   fi
   exit 0
 fi
@@ -46,6 +50,7 @@ fi
 params+=(
   "init=$p/init"
   earlycon=efifb
+  console=tty0
   loglevel=7
   ignore_loglevel
   systemd.show_status=true
@@ -68,4 +73,11 @@ printf 'kexec-load: loading %s\n' "$p/kernel"
 if [[ "$(read_loaded)" != 1 ]]; then
   printf 'kexec-load: kexec_loaded is still 0 after load\n' >&2
   exit 1
+fi
+
+# Raise the current kernel's console_loglevel too: PID1 passes --log-target=kmsg
+# to systemd-shutdown, and kernel_kexec prints "Starting new kernel" at KERN_NOTICE
+# (level 5), both hidden on the physical screen while printk stays 2 4 1 7.
+if [[ -w "$kexec_printk_file" ]]; then
+  printf '7 4 1 7\n' > "$kexec_printk_file" || true
 fi
