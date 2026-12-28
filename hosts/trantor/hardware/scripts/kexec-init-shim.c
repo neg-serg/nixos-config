@@ -100,6 +100,16 @@ int main(int argc, char **argv)
     mount("devtmpfs", "/dev", "devtmpfs", 0, NULL);
     mount("sysfs", "/sys", "sysfs", 0, NULL);
 
+    int kmsgfd = open("/dev/kmsg", O_WRONLY);
+    if (kmsgfd >= 0) {
+        char note[256];
+        int n = snprintf(note, sizeof(note),
+            "kexec-init-shim: started pid=%d argc=%d dev=%s offs=%s\n",
+            (int)getpid(), argc, dev ? dev : "(null)", offs ? offs : "(null)");
+        write(kmsgfd, note, (size_t)n);
+        close(kmsgfd);
+    }
+
     if (!dev || !offs) {
         if (!noexec) {
             char *const init_argv[] = { "/init", NULL };

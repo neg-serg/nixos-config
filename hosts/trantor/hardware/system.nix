@@ -22,6 +22,7 @@ let
     runtimeInputs = [
       pkgs.coreutils # readlink for resolving the system profile symlink
       pkgs.kexec-tools # kexec --load / --unload
+      pkgs.util-linux # logger for pre-jump kexec load diagnostics in journal
     ];
     text = builtins.readFile ./scripts/kexec-load.sh;
   };

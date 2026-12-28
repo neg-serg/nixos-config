@@ -70,11 +70,13 @@ params+=(
 # Concatenate additive cpio overlay with /kexec-init-shim and run it via rdinit
 # before original /init. Shim snapshots new kernel's ring buffer to raw disk.
 initrd_file="$p/initrd"
+shim_used=0
 if [[ -n "${KEXEC_TRACE_OVERLAY:-}" ]] && [[ -f "${KEXEC_TRACE_OVERLAY:-}" ]]; then
   if [[ "$kexec_loaded_file" == /sys/kernel/kexec_loaded ]] || [[ "${KEXEC_LOAD_TRACE_TEST:-0}" == 1 ]]; then
     merged_initrd=${KEXEC_LOAD_TRACE_INITRD_OUT:-/run/kexec-initrd-trace.img}
     if cat "$initrd_file" "$KEXEC_TRACE_OVERLAY" > "$merged_initrd" 2> /dev/null; then
       initrd_file="$merged_initrd"
+      shim_used=1
       params+=("rdinit=/kexec-init-shim")
       trace_base=${KEXEC_LOAD_TRACE_DEVICE:-${KEXEC_TRACE_DEVICE:-}}
       raw_part=$(readlink -f "$trace_base")
@@ -98,7 +100,8 @@ if [[ "$(read_loaded)" == 1 ]]; then
   "$kexec_bin" --unload
 fi
 printf 'kexec-load: loading %s\n' "$p/kernel"
-"$kexec_bin" --load "$p/kernel" --initrd="$initrd_file" --append="$cmdline"
+logger -t kexec-load "loading via kexec_load(-c) kernel=$p/kernel initrd=$initrd_file shim=$shim_used" || true
+"$kexec_bin" --load "$p/kernel" --initrd="$initrd_file" --append="$cmdline" -c
 if [[ "$(read_loaded)" != 1 ]]; then
   printf 'kexec-load: kexec_loaded is still 0 after load\n' >&2
   exit 1
