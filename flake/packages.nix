@@ -209,6 +209,12 @@
   perf = pkgs.perf; # linux perf tooling (launcher in modules/monitoring/pkgs)
   worktrunk = pkgs.worktrunk; # git worktree manager `wt` (launcher in modules/cli/dev.nix)
 
+  # Network pentest on-demand set (launchers in modules/cli/pentest.nix).
+  bettercap = pkgs.bettercap; # MITM and network recon framework
+  mitmproxy = pkgs.mitmproxy; # HTTP/S intercepting proxy (mitmproxy, mitmdump, mitmweb)
+  responder = pkgs.responder; # LLMNR/NBT-NS/mDNS poisoner and rogue auth servers
+  thc-hydra = pkgs.thc-hydra; # online password brute-forcer (bin/hydra, pw-inspector)
+
   # Docling (PDF/DOCX → Markdown with layout/table models): the python env is
   # ~3.9 GiB, so the `docling` launcher in modules/cli/ocr.nix builds it on
   # first use instead of carrying it in every system generation.
