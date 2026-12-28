@@ -4,13 +4,15 @@ import select
 import signal
 import sys
 import time
+import traceback
 from collections import deque
 
-MAGIC = b"KTRC01\n"
-DONE_MAGIC = b"DONE01\n"
+TRACE_MAGIC = b"KTRC02\n"
+STAT_MAGIC = b"KSTAT2\n"
+DONE_MAGIC = b"DONE0000"
 BLOCK_SIZE = 65536
 TAIL_RESERVE = 16 * 1024 * 1024
-MAX_TEXT_BYTES = BLOCK_SIZE - len(MAGIC) - 16
+MAX_TEXT_BYTES = BLOCK_SIZE - len(TRACE_MAGIC) - 16
 MAX_RECORD_SECS = 300
 
 
@@ -56,60 +58,145 @@ def run_record(device):
     signal.signal(signal.SIGTERM, stop_handler)
     signal.signal(signal.SIGINT, stop_handler)
 
-    dfd = os.open(device, os.O_RDWR)
-    kfd = os.open(kmsg_path, os.O_RDONLY | os.O_NONBLOCK)
+    dfd = None
+    kfd = None
     try:
+        dfd = os.open(device, os.O_WRONLY)
+        trace_off = region_offset(dfd)
+    except Exception:
+        # Best-effort stderr log into /dev/kmsg before giving up (captured by journald if alive).
+        tb = traceback.format_exc()
+        try:
+            kerr = os.open("/dev/kmsg", os.O_WRONLY)
+            try:
+                for line in (
+                    "kexec-trace: recorder open failed:\n" + tb
+                ).splitlines(True):
+                    os.write(
+                        kerr,
+                        ("3,0,0,-;kexec-trace: " + line).encode(
+                            "utf-8", "replace"
+                        ),
+                    )
+            finally:
+                os.close(kerr)
+        except OSError:
+            pass
+        raise
+
+    try:
+        offset = trace_off
+        stat_off = trace_off + BLOCK_SIZE
+        kfd = os.open(kmsg_path, os.O_RDONLY | os.O_NONBLOCK)
         try:
             os.lseek(kfd, 0, os.SEEK_END)
         except OSError:
             pass
-        offset = region_offset(dfd)
-        lines = deque(["kexec-kmsg-trace: recording started\n"])
-        total = len(lines[0].encode("utf-8"))
 
-        def flush():
-            nonlocal total
+        stat_lines = deque(
+            [
+                f"kexec-trace: recorder started device={device} offset={offset} pid={os.getpid()}\n"
+            ]
+        )
+        lines = deque(["kexec-kmsg-trace: recording started\n"])
+        total = sum(len(x.encode("utf-8")) for x in lines)
+        stat_total = sum(len(x.encode("utf-8")) for x in stat_lines)
+        flushes = 0
+        flush_errors = 0
+        last_flush_ok = False
+        dirty = True
+
+        def note_stat(msg):
+            nonlocal stat_total
+            line = f"[{time.monotonic():.3f}] {msg}\n"
+            stat_lines.append(line)
+            stat_total += len(line.encode("utf-8"))
+
+        def flush_stat():
+            nonlocal stat_total
+            while stat_total > MAX_TEXT_BYTES and len(stat_lines) > 1:
+                removed = stat_lines.popleft()
+                stat_total -= len(removed.encode("utf-8"))
+            body = "".join(stat_lines).encode("utf-8", "replace")[
+                -MAX_TEXT_BYTES:
+            ]
+            chunk = STAT_MAGIC + body
+            chunk += b"\x00" * (BLOCK_SIZE - len(chunk))
+            try:
+                write_full_at(dfd, chunk, stat_off)
+                os.fsync(dfd)
+            except OSError as exc:
+                note_stat(
+                    f"stat slot write error: errno={exc.errno} {exc.strerror}"
+                )
+
+        def flush_trace():
+            nonlocal total, flushes, flush_errors, last_flush_ok, dirty
             while total > MAX_TEXT_BYTES and len(lines) > 1:
                 removed = lines.popleft()
                 total -= len(removed.encode("utf-8"))
             body = "".join(lines).encode("utf-8", "replace")[-MAX_TEXT_BYTES:]
-            chunk = MAGIC + body
-            if len(chunk) < BLOCK_SIZE:
-                chunk += b"\x00" * (BLOCK_SIZE - len(chunk))
-            write_full_at(dfd, chunk, offset)
-            os.fsync(dfd)
+            chunk = TRACE_MAGIC + body
+            chunk += b"\x00" * (BLOCK_SIZE - len(chunk))
+            try:
+                write_full_at(dfd, chunk, offset)
+                os.fsync(dfd)
+                flushes += 1
+                last_flush_ok = True
+                dirty = False
+            except OSError as exc:
+                flush_errors += 1
+                last_flush_ok = False
+                note_stat(
+                    f"trace flush failed #{flush_errors}: errno={exc.errno} {exc.strerror} (will retry)"
+                )
+                dirty = True
 
-        flush()
+        flush_trace()
+        flush_stat()
         while time.monotonic() < deadline:
-            ready, _, _ = select.select([kfd], [], [], 0.25)
-            if not ready:
-                continue
-            batch = []
-            while True:
-                try:
-                    raw = os.read(kfd, 65536)
-                except BlockingIOError:
-                    break
-                except OSError as exc:
-                    if exc.errno == errno.EAGAIN:
+            ready, _, _ = select.select([kfd], [], [], 0.5)
+            if ready:
+                batch = []
+                while True:
+                    try:
+                        raw = os.read(kfd, 65536)
+                    except BlockingIOError:
                         break
-                    raise
-                if not raw:
-                    break
-                batch.extend(format_record(raw))
-                try:
-                    extra = select.select([kfd], [], [], 0)[0]
-                except OSError:
-                    break
-                if not extra:
-                    break
-            if batch:
-                lines.extend(batch)
-                total += sum(len(x.encode("utf-8")) for x in batch)
-                flush()
+                    except OSError as exc:
+                        if exc.errno == errno.EAGAIN:
+                            break
+                        raise
+                    if not raw:
+                        break
+                    batch.extend(format_record(raw))
+                if batch:
+                    lines.extend(batch)
+                    total += sum(len(x.encode("utf-8")) for x in batch)
+                    dirty = True
+            if dirty or flush_errors > 0:
+                # Retry periodically until swap is off and raw pwrite succeeds.
+                flush_trace()
+            if flushes % 4 == 1 or not last_flush_ok:
+                note_stat(
+                    f"heartbeat flushes={flushes} flush_errors={flush_errors} lines={len(lines)}"
+                )
+                flush_stat()
+    except SystemExit:
+        raise
+    except BaseException:
+        tb = traceback.format_exc()
+        try:
+            note_stat("FATAL EXCEPTION:\n" + tb)
+            flush_stat()
+        except Exception:
+            pass
+        raise
     finally:
-        os.close(kfd)
-        os.close(dfd)
+        if kfd is not None:
+            os.close(kfd)
+        if dfd is not None:
+            os.close(dfd)
 
 
 def start_daemon(device):
@@ -129,11 +216,21 @@ def start_daemon(device):
         return 0
     os.setsid()
     devnull = os.open(os.devnull, os.O_RDWR)
-    for fd in (0, 1, 2):
-        try:
-            os.dup2(devnull, fd)
-        except OSError:
-            pass
+    try:
+        os.dup2(devnull, 0)
+        os.dup2(devnull, 1)
+        # Keep stderr attached to a tmpfs file so daemon startup errors are never lost silently.
+        err_path = os.environ.get(
+            "KEXEC_TRACE_ERRLOG", "/run/kexec-kmsg-trace.stderr"
+        )
+        errfd = os.open(
+            err_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600
+        )
+        os.dup2(errfd, 2)
+        if errfd > 2:
+            os.close(errfd)
+    except OSError:
+        pass
     if devnull > 2:
         os.close(devnull)
     try:
@@ -148,9 +245,6 @@ def start_daemon(device):
             f.write(str(os.getpid()))
     except OSError:
         pass
-    # systemd-shutdown's killall skips root processes with argv[0][0] == '@'
-    # (ignore_proc -> argv_has_at in killall.c). fork() alone keeps python's
-    # argv[0], so execve is required to actually survive the final SIGKILL.
     os.execve(
         sys.executable,
         ["@kexec-kmsg-trace", os.path.abspath(__file__), "record", device],
@@ -159,24 +253,48 @@ def start_daemon(device):
 
 
 def dump_trace(device):
-    dfd = os.open(device, os.O_RDWR)
+    # Open read-only first: swap activation on next boot may block O_RDWR writes,
+    # and the trace must be printed even when marker cleanup is impossible.
+    rfd = os.open(device, os.O_RDONLY)
     try:
-        offset = region_offset(dfd)
-        data = os.pread(dfd, BLOCK_SIZE, offset)
+        offset = region_offset(rfd)
+        trace_data = os.pread(rfd, BLOCK_SIZE, offset)
+        stat_data = os.pread(rfd, BLOCK_SIZE, offset + BLOCK_SIZE)
     finally:
-        os.close(dfd)
-    if not data.startswith(MAGIC):
-        return 0
-    # Clear marker before printing so a restart never replays the same trace.
-    dfd = os.open(device, os.O_WRONLY)
+        os.close(rfd)
+
+    out = []
+    for label, magic, data in (
+        ("trace", TRACE_MAGIC, trace_data),
+        ("status", STAT_MAGIC, stat_data),
+    ):
+        if data.startswith(magic):
+            body = (
+                data[len(magic) :].rstrip(b"\x00").decode("utf-8", "replace")
+            )
+            out.append(f"=== kexec-kmsg-trace {label} ===\n{body}\n")
+
+    if out:
+        sys.stdout.write("".join(out))
+        sys.stdout.flush()
+
+    # Best-effort marker clear after printing; never fail the dump on ETXTBSY/EPERM.
     try:
-        write_full_at(dfd, DONE_MAGIC, offset)
-        os.fsync(dfd)
-    finally:
-        os.close(dfd)
-    body = data[len(MAGIC) :].rstrip(b"\x00").decode("utf-8", "replace")
-    sys.stdout.write(body)
-    sys.stdout.flush()
+        wfd = os.open(device, os.O_WRONLY)
+        try:
+            for data in (trace_data, stat_data):
+                if data.startswith((TRACE_MAGIC, STAT_MAGIC)):
+                    off = (
+                        offset
+                        if data.startswith(TRACE_MAGIC)
+                        else offset + BLOCK_SIZE
+                    )
+                    write_full_at(wfd, DONE_MAGIC, off)
+            os.fsync(wfd)
+        finally:
+            os.close(wfd)
+    except OSError:
+        pass
     return 0
 
 
