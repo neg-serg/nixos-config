@@ -3,9 +3,9 @@
     "type": "git",
     "url": "ssh://git@github.com/neg-serg/aurora",
     "ref": "HEAD",
-    "rev": "4a3d29de36b541b9ec2f3822b55887a43747fc6d",
-    "narHash": "sha256-ZtbdAPJDrJaAo1V8+i7TXZhXRB9Cp3CSpBL0b2N8+AU=",
-    "lastModified": 1798453016
+    "rev": "b226cb706dadd429679817ec04f7bb80a8b6362a",
+    "narHash": "sha256-xeNC69MGCMCvk1yKZ1w6rYwTAjeALqXuaHa3X7h5X7g=",
+    "lastModified": 1798459109
   },
   "aurora-plugins": {
     "type": "git",
@@ -219,9 +219,9 @@
     "type": "git",
     "url": "file:///home/neg/.local/src/pleamar-config",
     "ref": "HEAD",
-    "rev": "ef365a58247eba29ca3ffb1fc10f40e1775450b4",
-    "narHash": "sha256-w83DHk9sFAqivGfv4cRY4smOsTcM/hxDUMrCX/CE4Fc=",
-    "lastModified": 1798443514
+    "rev": "c3ad21b764f7a9835d5f15b884a105b7e20f3b61",
+    "narHash": "sha256-HDnT+YODWUxf6B9VOlXCd0N2VSX5Z7It+U1ZD95CL54=",
+    "lastModified": 1798457022
   },
   "rag-search": {
     "type": "git",
