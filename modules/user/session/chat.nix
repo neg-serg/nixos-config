@@ -133,14 +133,20 @@ lib.mkIf (config.lib.neg.enabled "web.chat") {
     })
 
     telegram
+    # Without %U GAppInfo drops URI arguments, so tg:// links only raised the window.
     (pkgs.makeDesktopItem {
       name = "org.telegram.desktop";
       desktopName = "Telegram";
-      exec = "telegram-desktop";
+      exec = "telegram-desktop -- %U";
       icon = "telegram";
       categories = [
         "Network"
         "InstantMessaging"
+      ];
+      mimeTypes = [
+        "x-scheme-handler/tg"
+        "x-scheme-handler/tonsite"
+        "x-scheme-handler/ton"
       ];
     })
   ]
