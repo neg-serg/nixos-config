@@ -116,8 +116,8 @@
       })
     ];
   };
-  # kexec protection: disable kexec entirely. Nothing here uses it (boots go
-  # through systemd-boot), and it removes the "load a kernel, then reboot into it"
-  # primitive that bypasses the boot chain and measured boot.
-  boot.kernel.sysctl."kernel.kexec_load_disabled" = lib.mkDefault 1;
+  # kexec is used by kexec-rebuild / systemctl kexec. kernel.kexec_load_disabled
+  # is a one-way 0->1 latch in the kernel (omit it so next boot defaults to 0;
+  # never write 0 to it on live switch). Pin boot.kexec.enable explicitly.
+  boot.kexec.enable = true;
 }

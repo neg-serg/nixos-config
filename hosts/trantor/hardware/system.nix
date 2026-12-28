@@ -19,46 +19,70 @@
     };
   };
 
-  # Export non-root ZFS pools before kexec so the new kernel imports
-  # them cleanly (without -f). Skip pools that still have mounted
-  # datasets (common for gamez during gameplay).
+  # Export non-root ZFS pools before kexec so the new kernel imports them cleanly.
+  # Runs after umount.target (see prepare-kexec in hardware.nix); zpool is a store
+  # path because prepare-kexec's PATH only carries kexec-tools and coreutils.
   kexecPrepareZfs = pkgs.writeShellScript "kexec-prepare-zfs" ''
     for pool in gamez zero; do
-      if zpool status "$pool" >/dev/null 2>&1; then
-        mounted="$(zfs list -H -o mounted "$pool" 2>/dev/null | grep -c yes || true)"
-        if [ "$mounted" -eq 0 ]; then
-          zpool export "$pool" 2>/dev/null || true
-        fi
+      if ${config.boot.zfs.package}/sbin/zpool list "$pool" >/dev/null 2>&1; then
+        ${config.boot.zfs.package}/sbin/zpool export "$pool" 2>/dev/null || true
       fi
     done
   '';
 
-  # Unbind discrete GPU (Radeon RX 9070 XT, Navi 48) from amdgpu
-  # before kexec to force clean re-initialisation in the new kernel.
-  # Without this, amdgpu may fail to reset GPU firmware/VRAM state
-  # on kexec, causing lockup during initrd module load.
+  # Unbind discrete GPU (Radeon RX 9070 XT at 03:00.0) from amdgpu before kexec so
+  # firmware/VRAM re-init cleanly in the new kernel (lockup in initrd otherwise).
+  # The 610M iGPU (7c:00.0) belongs to vfio-pci, not amdgpu. Never fail the unit.
   kexecPrepareGpu = pkgs.writeShellScript "kexec-prepare-gpu" ''
-    for slot in 0000:03:00.0 0000:7c:00.0; do
-      path="/sys/bus/pci/drivers/amdgpu/$slot"
-      if [ -e "$path" ]; then
-        echo "$slot" > /sys/bus/pci/drivers/amdgpu/unbind 2>/dev/null || true
-      fi
-    done
+    slot=0000:03:00.0
+    if [ -e "/sys/bus/pci/drivers/amdgpu/$slot" ]; then
+      echo "$slot" > /sys/bus/pci/drivers/amdgpu/unbind 2>/dev/null || true
+    fi
   '';
 
-  kexecRebuild = pkgs.writeShellScriptBin "kexec-rebuild" ''
-    set -eu
-    # Atomically rebuild the system and kexec into the new generation.
-    # Passes any extra arguments (e.g. --flake, --use-remote-sudo) through.
-    if [ "$${EUID:-}" -ne 0 ] && [ "$${UID:-}" -ne 0 ]; then
-      echo "kexec-rebuild: must be run as root" >&2
-      exit 1
-    fi
-    echo "=== Rebuilding NixOS ==="
-    nixos-rebuild switch "$@"
-    echo "=== kexec'ing into new generation ==="
-    systemctl kexec
-  '';
+  # Build as the invoking user (private aurora pin is git+ssh), set profile and
+  # bootloader entries without switching live units, then systemctl kexec.
+  kexecRebuild = pkgs.writeShellApplication {
+    name = "kexec-rebuild";
+    runtimeInputs = [
+      pkgs.bash # interpreter for build-toplevel.sh
+      pkgs.coreutils # id and readlink
+    ];
+    text = ''
+      # Re-exec as the desktop user when called via sudo so git+ssh fetches work.
+      if [ "$(id -u)" -eq 0 ]; then
+        if [ -z "''${SUDO_USER:-}" ] || [ "$SUDO_USER" = root ]; then
+          echo "kexec-rebuild: run from a user session (or via sudo from it)" >&2
+          exit 1
+        fi
+        exec /run/wrappers/bin/sudo -u "$SUDO_USER" -- "$0" "$@"
+      fi
+
+      build_args=""
+      if [ "''${1:-}" = "--verbose" ]; then
+        build_args="--verbose"
+        shift
+      fi
+      if [ "$#" -gt 0 ]; then
+        echo "usage: kexec-rebuild [--verbose]" >&2
+        exit 2
+      fi
+
+      export PATH="/run/current-system/sw/bin:$PATH"
+      repo=/etc/nixos
+      cd "$repo"
+      echo "=== Building trantor toplevel ==="
+      bash "$repo/tooling/scripts/build-toplevel.sh" "$repo" trantor "$build_args"
+      out="$(readlink -f "$repo/result")"
+
+      echo "=== Setting boot profile to $out (no live unit switch) ==="
+      /run/wrappers/bin/sudo ${config.nix.package}/bin/nix-env -p /nix/var/nix/profiles/system --set "$out"
+      /run/wrappers/bin/sudo env NIXOS_INSTALL_BOOTLOADER=1 "$out/bin/switch-to-configuration" boot
+
+      echo "=== Kexec'ing into new generation ==="
+      exec /run/wrappers/bin/sudo ${config.systemd.package}/bin/systemctl kexec
+    '';
+  };
 
   # The Genelec GLM adapter intermittently fails USB enumeration with error -71
   # and disappears until its physical port is power-cycled. Poll the VID/PID

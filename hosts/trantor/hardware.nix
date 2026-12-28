@@ -108,9 +108,8 @@ in
     };
   };
 
-  # forceImportRoot needed for kexec: ZFS pools aren't cleanly exported
-  # during systemctl kexec (no orderly pool export on kexec reboot).
-  # Without -f the new kernel's initrd would fail to import tank.
+  # Root pool stays mounted on / across kexec (cannot be exported) and after
+  # unclean shutdowns; -f import lets initrd import tank in both cases.
   boot.zfs.forceImportRoot = true;
 
   # Host-specific kernel parameters and boot tuning
@@ -173,12 +172,22 @@ in
     kernel.autofdo.enable = false;
   };
 
-  # kexec preparation hooks
-  systemd.services.prepare-kexec = {
-    serviceConfig.ExecStartPre = [
-      systemData.kexecPrepareZfs
-      systemData.kexecPrepareGpu
-    ];
+  # kexec hooks: run after final.target (shutdown.target + umount.target done,
+  # user session and filesystem mounts gone); nixpkgs already sets
+  # Before=systemd-kexec.service. Without After=final.target, DefaultDependencies=false
+  # lets ExecStartPre race filesystem unmounts.
+  systemd.services = {
+    prepare-kexec = {
+      after = [ "final.target" ];
+      serviceConfig.ExecStartPre = [
+        systemData.kexecPrepareZfs
+        systemData.kexecPrepareGpu
+      ];
+    };
+    # Single-host NVMe pools: if a busy pool could not be exported before kexec,
+    # plain zpool import without -f refuses it in the new kernel.
+    "zfs-import-gamez".environment.ZFS_FORCE = lib.mkForce "-f";
+    "zfs-import-zero".environment.ZFS_FORCE = lib.mkForce "-f";
   };
 
   # mt7925e: pin the chip out of runtime PM ("doze") and deep sleep — waking
