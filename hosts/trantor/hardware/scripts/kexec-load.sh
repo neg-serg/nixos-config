@@ -81,3 +81,12 @@ fi
 if [[ -w "$kexec_printk_file" ]]; then
   printf '7 4 1 7\n' > "$kexec_printk_file" || true
 fi
+
+# Record kmsg past journald death (and past screen-off) to raw swap tail; the
+# boot dump unit replays it to journalctl -t kexec-trace on the next boot.
+trace_device=${KEXEC_LOAD_TRACE_DEVICE:-${KEXEC_TRACE_DEVICE:-}}
+if [[ -n "${KEXEC_TRACE_BIN:-}" ]] && [[ -n "$trace_device" ]]; then
+  if [[ "$kexec_loaded_file" == /sys/kernel/kexec_loaded ]] || [[ "${KEXEC_LOAD_TRACE_TEST:-0}" == 1 ]]; then
+    "$KEXEC_TRACE_BIN" start "$trace_device" || true
+  fi
+fi

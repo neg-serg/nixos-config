@@ -14,15 +14,29 @@ let
   # the old 41 s flip-timeout unbind (kexec-prepare-gpu) after final.target.
   kexecLoad = pkgs.writeShellApplication {
     name = "kexec-load";
+    runtimeEnv = {
+      KEXEC_TRACE_BIN = "${kexecKmsgTrace}/bin/kexec-kmsg-trace";
+    };
     runtimeInputs = [
       pkgs.coreutils # readlink for resolving the system profile symlink
       pkgs.kexec-tools # kexec --load / --unload
     ];
     text = builtins.readFile ./scripts/kexec-load.sh;
   };
+  # Last 16 MiB of the random-key swap partition (same PARTUUID as swapDevices):
+  # mkswap only touches the header page and swap never allocates 490+ GiB on 64 GiB
+  # RAM, so a 64 KiB trace block there survives reset without touching filesystems.
+  kexecTraceDevice = "/dev/disk/by-partuuid/4d2585cf-07cf-4ad8-aa52-3c62d780cd03";
+  kexecKmsgTrace = pkgs.writeTextFile {
+    name = "kexec-kmsg-trace";
+    executable = true;
+    destination = "/bin/kexec-kmsg-trace";
+    text = "#!${pkgs.python3}/bin/python3\n" + builtins.readFile ./scripts/kexec-kmsg-trace.py;
+  };
 in
 {
   inherit kexecLoad;
+  inherit kexecKmsgTrace kexecTraceDevice;
   # Rename NICs to stable names via systemd-networkd link files
   networkLinks = {
     "10-net0" = {

@@ -183,6 +183,19 @@ in
         systemData.kexecPrepareZfs
       ];
     };
+    # Replays any kexec kmsg trace captured before journald died into journald on
+    # next boot (readable via journalctl -t kexec-trace; marker cleared on read).
+    "kexec-kmsg-trace-dump" = {
+      description = "Replay pre-jump kexec kmsg trace into journal";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "systemd-journald.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        SyslogIdentifier = "kexec-trace";
+        ExecStart = "${systemData.kexecKmsgTrace}/bin/kexec-kmsg-trace dump ${systemData.kexecTraceDevice}";
+      };
+    };
     # Single-host NVMe pools: if a busy pool could not be exported before kexec,
     # plain zpool import without -f refuses it in the new kernel.
     "zfs-import-gamez".environment.ZFS_FORCE = lib.mkForce "-f";
