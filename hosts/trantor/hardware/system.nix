@@ -76,7 +76,7 @@ in
     ];
     text = ''
       if [ "$(id -u)" -ne 0 ] && [ -z "''${KEXEC_PROBE_SKIP_SYSCTL:-}" ]; then
-        echo "usage: sudo kexec-probe-noinitrd" >&2
+        echo "usage: sudo kexec-probe-noinitrd [KERNEL_BZIMAGE]" >&2
         exit 1
       fi
       prof_src="''${KEXEC_PROBE_PROFILE:-/nix/var/nix/profiles/system}"
@@ -84,6 +84,7 @@ in
       sysctl_bin="''${KEXEC_PROBE_SYSTEMCTL:-${config.systemd.package}/bin/systemctl}"
       loaded_file="''${KEXEC_PROBE_LOADED_FILE:-/sys/kernel/kexec_loaded}"
       p=$(readlink -f "$prof_src")
+      kpath="''${1:-$p/kernel}"
       raw_params=()
       read -r -a raw_params < "$p/kernel-params" || true
       params=()
@@ -106,7 +107,7 @@ in
         "$kexec_bin" --unload
       fi
       # No --initrd: forces VFS root-mount panic after all device initcalls run.
-      "$kexec_bin" --load "$p/kernel" --append="$cmdline"
+      "$kexec_bin" --load "$kpath" --append="$cmdline"
       if [ "$(<"$loaded_file")" != 1 ]; then
         echo "kexec-probe-noinitrd: kernel failed to load into kexec" >&2
         exit 1
@@ -117,7 +118,7 @@ in
         printf 'Y\n' > /sys/module/printk/parameters/always_kmsg_dump || true
         printf '7 4 1 7\n' > /proc/sys/kernel/printk || true
       fi
-      logger -t kexec-probe "no-initrd probe loaded for kernel=$p/kernel, calling systemctl kexec"
+      logger -t kexec-probe "no-initrd probe loaded for kernel=$kpath, calling systemctl kexec"
       exec "$sysctl_bin" kexec
     '';
   };
