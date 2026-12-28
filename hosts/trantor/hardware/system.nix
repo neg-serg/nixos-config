@@ -64,6 +64,63 @@ in
 {
   inherit kexecLoad;
   inherit kexecKmsgTrace kexecTraceDevice kexecInitrdOverlay;
+  # Controlled diagnostic probe: kexec the profile kernel with NO initrd so it
+  # must panic at VFS mount after efi_pstore is registered; panic=10 reboots into
+  # UEFI automatically, and panic kmsg lands in EFI pstore for next-boot replay.
+  kexecProbeNoInitrd = pkgs.writeShellApplication {
+    name = "kexec-probe-noinitrd";
+    runtimeInputs = [
+      pkgs.coreutils # readlink and id
+      pkgs.kexec-tools # kexec --load / --unload
+      pkgs.util-linux # logger for probe journal trail
+    ];
+    text = ''
+      if [ "$(id -u)" -ne 0 ] && [ -z "''${KEXEC_PROBE_SKIP_SYSCTL:-}" ]; then
+        echo "usage: sudo kexec-probe-noinitrd" >&2
+        exit 1
+      fi
+      prof_src="''${KEXEC_PROBE_PROFILE:-/nix/var/nix/profiles/system}"
+      kexec_bin="''${KEXEC_PROBE_KEXEC:-kexec}"
+      sysctl_bin="''${KEXEC_PROBE_SYSTEMCTL:-${config.systemd.package}/bin/systemctl}"
+      loaded_file="''${KEXEC_PROBE_LOADED_FILE:-/sys/kernel/kexec_loaded}"
+      p=$(readlink -f "$prof_src")
+      raw_params=()
+      read -r -a raw_params < "$p/kernel-params" || true
+      params=()
+      for w in "''${raw_params[@]}"; do
+        case "$w" in
+          quiet | loglevel=* | systemd.show_status=false | rd.systemd.show_status=false) ;;
+          *) params+=("$w") ;;
+        esac
+      done
+      params+=(
+        "init=/nonexistent-probe-init"
+        loglevel=7
+        ignore_loglevel
+        earlycon=efifb
+        console=tty0
+        panic=10
+      )
+      cmdline="''${params[*]}"
+      if [ "$(<"$loaded_file")" = 1 ]; then
+        "$kexec_bin" --unload
+      fi
+      # No --initrd: forces VFS root-mount panic after all device initcalls run.
+      "$kexec_bin" --load "$p/kernel" --append="$cmdline"
+      if [ "$(<"$loaded_file")" != 1 ]; then
+        echo "kexec-probe-noinitrd: kernel failed to load into kexec" >&2
+        exit 1
+      fi
+      if [ -n "''${KEXEC_PROBE_SKIP_SYSCTL:-}" ]; then
+        : # test mode skips live sysctl writes
+      else
+        printf 'Y\n' > /sys/module/printk/parameters/always_kmsg_dump || true
+        printf '7 4 1 7\n' > /proc/sys/kernel/printk || true
+      fi
+      logger -t kexec-probe "no-initrd probe loaded for kernel=$p/kernel, calling systemctl kexec"
+      exec "$sysctl_bin" kexec
+    '';
+  };
   # Rename NICs to stable names via systemd-networkd link files
   networkLinks = {
     "10-net0" = {

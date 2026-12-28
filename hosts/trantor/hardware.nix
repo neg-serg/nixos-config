@@ -268,6 +268,7 @@ in
   environment.systemPackages = [
     systemData.kexecRebuild # kexec-rebuild helper
     systemData.kexecClose # kexec-close helper (graceful window close + kexec/reboot)
+    systemData.kexecProbeNoInitrd # no-initrd controlled kexec panic probe (temporary diagnostic)
   ];
 
   # Skip unnecessary boot-time services (~1s saved)
