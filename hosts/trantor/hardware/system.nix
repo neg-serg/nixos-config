@@ -41,7 +41,8 @@
   '';
 
   # Build as the invoking user (private aurora pin is git+ssh), set profile and
-  # bootloader entries without switching live units, then systemctl kexec.
+  # bootloader entries without switching live units, then systemctl kexec
+  # (--no-kexec stops right before the jump, for kexec-close --rebuild).
   kexecRebuild = pkgs.writeShellApplication {
     name = "kexec-rebuild";
     runtimeInputs = [
@@ -49,6 +50,21 @@
       pkgs.coreutils # id and readlink
     ];
     text = ''
+      usage="usage: kexec-rebuild [--verbose] [--no-kexec]"
+      for arg in "$@"; do
+        case "$arg" in
+          --verbose|--no-kexec) ;;
+          -h|--help)
+            echo "$usage"
+            exit 0
+            ;;
+          *)
+            echo "$usage" >&2
+            exit 2
+            ;;
+        esac
+      done
+
       # Re-exec as the desktop user when called via sudo so git+ssh fetches work.
       if [ "$(id -u)" -eq 0 ]; then
         if [ -z "''${SUDO_USER:-}" ] || [ "$SUDO_USER" = root ]; then
@@ -59,14 +75,13 @@
       fi
 
       build_args=""
-      if [ "''${1:-}" = "--verbose" ]; then
-        build_args="--verbose"
-        shift
-      fi
-      if [ "$#" -gt 0 ]; then
-        echo "usage: kexec-rebuild [--verbose]" >&2
-        exit 2
-      fi
+      do_kexec=1
+      for arg in "$@"; do
+        case "$arg" in
+          --verbose) build_args="--verbose" ;;
+          --no-kexec) do_kexec=0 ;;
+        esac
+      done
 
       export PATH="/run/current-system/sw/bin:$PATH"
       repo=/etc/nixos
@@ -79,10 +94,180 @@
       /run/wrappers/bin/sudo ${config.nix.package}/bin/nix-env -p /nix/var/nix/profiles/system --set "$out"
       /run/wrappers/bin/sudo env NIXOS_INSTALL_BOOTLOADER=1 "$out/bin/switch-to-configuration" boot
 
+      if [ "$do_kexec" -eq 0 ]; then
+        exit 0
+      fi
       echo "=== Kexec'ing into new generation ==="
       exec /run/wrappers/bin/sudo ${config.systemd.package}/bin/systemctl kexec
     '';
   };
+
+  # Close GUI windows gracefully before kexec/reboot (apps get their normal close
+  # request, not SIGKILL). Aborts if any window stays open past --timeout unless
+  # --force. A root helper started over a FIFO before closing survives terminal
+  # close and needs no further sudo once windows are gone.
+  kexecClose =
+    let
+      finishHelper = pkgs.writeShellScript "kexec-close-finish" ''
+        trap "" HUP
+        action="''${1:-}"
+        if [ "$action" != kexec ] && [ "$action" != reboot ]; then
+          exit 2
+        fi
+        # Bound the read so a killed caller never leaves a stuck root process.
+        IFS= read -r -t 300 cmd || exit 1
+        if [ "$cmd" != go ]; then
+          exit 0
+        fi
+        exec ${config.systemd.package}/bin/systemctl "$action"
+      '';
+    in
+    pkgs.writeShellApplication {
+      name = "kexec-close";
+      runtimeInputs = [
+        pkgs.coreutils # id, mktemp, mkfifo, sleep, rm, rmdir
+        pkgs.jq # filter hyprctl clients JSON and track remaining windows
+        pkgs.libnotify # notify-send on abort when the terminal window closed
+        pkgs.util-linux # logger into systemd journal
+      ];
+      text = ''
+        hyprctl_bin="${config.programs.hyprland.package}/bin/hyprctl"
+        usage="usage: kexec-close [--reboot] [--rebuild] [--force] [--all] [--timeout SEC] [--verbose]"
+        action=kexec
+        rebuild=0
+        force=0
+        all_workspaces=0
+        timeout_sec=15
+        verbose=0
+
+        while [ "$#" -gt 0 ]; do
+          case "$1" in
+            --reboot) action=reboot ;;
+            --rebuild) rebuild=1 ;;
+            --force) force=1 ;;
+            --all) all_workspaces=1 ;;
+            --verbose) verbose=1 ;;
+            --timeout)
+              if [ "$#" -lt 2 ]; then
+                echo "$usage" >&2
+                exit 2
+              fi
+              timeout_sec="$2"
+              shift
+              ;;
+            -h|--help)
+              echo "$usage"
+              exit 0
+              ;;
+            *)
+              echo "$usage" >&2
+              exit 2
+              ;;
+          esac
+          shift
+        done
+
+        case "$timeout_sec" in
+          ""|*[!0-9]*|0)
+            echo "kexec-close: --timeout must be a positive integer (seconds)" >&2
+            exit 2
+            ;;
+        esac
+
+        if [ "$(id -u)" -eq 0 ]; then
+          echo "kexec-close: run from your desktop user shell (it calls sudo itself)" >&2
+          exit 1
+        fi
+
+        # Build and set the boot profile before closing anything so a failed
+        # build never leaves the user with a closed desktop and no switch.
+        if [ "$rebuild" -eq 1 ]; then
+          echo "=== Building and setting boot profile before closing windows ==="
+          if [ "$verbose" -eq 1 ]; then
+            kexec-rebuild --no-kexec --verbose
+          else
+            kexec-rebuild --no-kexec
+          fi
+        fi
+
+        # Authenticate sudo while the terminal is still open for a password prompt.
+        /run/wrappers/bin/sudo -v
+
+        work_dir="$(mktemp -d /tmp/kexec-close.XXXXXX)"
+        fifo="$work_dir/fifo"
+        mkfifo "$fifo"
+        log_file="$(mktemp /tmp/kexec-close.XXXXXX.log)"
+        # Open read-write so neither side blocks on FIFO open.
+        exec 3<>"$fifo"
+        /run/wrappers/bin/sudo -n "${finishHelper}" "$action" <&3 &
+        helper_pid=$!
+        if ! kill -0 "$helper_pid" 2>/dev/null; then
+          echo "kexec-close: failed to start privileged helper" >&2
+          exec 3>&- 2>/dev/null || true
+          rm -f "$fifo"
+          rmdir "$work_dir" 2>/dev/null || true
+          exit 1
+        fi
+
+        printf 'kexec-close: log file is %s\n' "$log_file"
+        trap "" HUP
+        exec </dev/null >>"$log_file" 2>&1
+        cleanup() {
+          exec 3>&- 2>/dev/null || true
+          rm -f "$fifo"
+          rmdir "$work_dir" 2>/dev/null || true
+        }
+        logger -t kexec-close "starting action=$action rebuild=$rebuild force=$force timeout=$timeout_sec log=$log_file"
+
+        if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -x "$hyprctl_bin" ]; then
+          if [ "$all_workspaces" -eq 1 ]; then
+            all_json=true
+          else
+            all_json=false
+          fi
+          clients_json="$("$hyprctl_bin" clients -j 2>/dev/null || echo '[]')"
+          targets_json="$(jq -c --argjson all "$all_json" '[.[] | select(.mapped == true) | select($all or (.workspace.name | startswith("special:") | not)) | .address]' <<< "$clients_json")"
+          mapfile -t addrs < <(jq -r '.[]' <<< "$targets_json")
+          if [ "''${#addrs[@]}" -gt 0 ]; then
+            echo "Closing ''${#addrs[@]} window(s), timeout ''${timeout_sec}s..."
+            for addr in "''${addrs[@]}"; do
+              "$hyprctl_bin" dispatch closewindow "address:$addr" >/dev/null 2>&1 || true
+            done
+            steps=$((timeout_sec * 2))
+            remaining_json="[]"
+            for ((step = 0; step < steps; step++)); do
+              remaining_json="$("$hyprctl_bin" clients -j 2>/dev/null | jq -c --argjson targets "$targets_json" '[.[] | select(.address as $a | $targets | index($a)) | {address, class, title, workspace: .workspace.name}]' 2>/dev/null || echo '[]')"
+              if [ "$(jq 'length' <<< "$remaining_json")" -eq 0 ]; then
+                break
+              fi
+              sleep 0.5
+            done
+            remaining_count="$(jq 'length' <<< "$remaining_json")"
+            if [ "$remaining_count" -ne 0 ]; then
+              open_list="$(jq -r '.[] | "- \(.class) [\(.workspace)]: \(.title)"' <<< "$remaining_json")"
+              if [ "$force" -eq 0 ]; then
+                echo "Aborted without reboot/kexec: $remaining_count window(s) still open:" >&2
+                echo "$open_list" >&2
+                echo "Close them (or answer their save prompts) and re-run, or pass --force." >&2
+                logger -t kexec-close "aborted: $remaining_count windows still open"
+                notify-send -u critical "kexec-close: aborted, $remaining_count window(s) still open" "$open_list" 2>/dev/null || true
+                printf 'abort\n' >&3 2>/dev/null || true
+                cleanup
+                exit 1
+              fi
+              echo "Warning: continuing with $remaining_count window(s) still open (--force)" >&2
+            fi
+          fi
+        else
+          echo "No Hyprland session detected, skipping window close"
+        fi
+
+        logger -t kexec-close "sending go for $action"
+        printf 'go\n' >&3 2>/dev/null || true
+        cleanup
+        exit 0
+      '';
+    };
 
   # The Genelec GLM adapter intermittently fails USB enumeration with error -71
   # and disappears until its physical port is power-cycled. Poll the VID/PID

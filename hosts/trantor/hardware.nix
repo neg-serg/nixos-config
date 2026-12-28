@@ -253,7 +253,10 @@ in
     ${config.lib.neg.readFile "files/hardware/udev/trantor-host.rules"}
     SUBSYSTEM=="vfio", GROUP="kvm", MODE="0660"
   '';
-  environment.systemPackages = [ systemData.kexecRebuild ];
+  environment.systemPackages = [
+    systemData.kexecRebuild # kexec-rebuild helper
+    systemData.kexecClose # kexec-close helper (graceful window close + kexec/reboot)
+  ];
 
   # Skip unnecessary boot-time services (~1s saved)
   systemd.timers."fwupd-refresh".enable = false; # fwupdmgr refresh timer — manual refresh still works
