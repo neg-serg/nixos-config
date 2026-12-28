@@ -381,6 +381,45 @@ def dump_trace(device):
                     f.write(h + "\n")
         except OSError:
             pass
+
+    # Read legacy VGA text buffers from physical memory via /dev/mem to see
+    # compressed-boot __putstr() output ("early console in extract_kernel", error
+    # messages, do_pf_error CR2/RIP) even when UEFI GOP display is inactive.
+    devmem_path = os.environ.get("KEXEC_TRACE_DEVMEM", "/dev/mem")
+    try:
+        mfd = os.open(devmem_path, os.O_RDONLY)
+        try:
+            for base in (0xB8000, 0xB0000):
+                try:
+                    raw = os.pread(mfd, 16384, base)
+                except OSError as exc:
+                    sys.stdout.write(
+                        f"=== VGA buffer 0x{base:x} pread error errno={exc.errno} ({exc.strerror}) ===\n"
+                    )
+                    continue
+                text_lines = []
+                chars = raw[0::2]
+                for row in range(0, len(chars) - 80, 80):
+                    s = (
+                        chars[row : row + 80]
+                        .decode("ascii", "replace")
+                        .replace("\x00", "")
+                        .rstrip()
+                    )
+                    if len(s) >= 3 and all(32 <= ord(c) <= 126 for c in s):
+                        text_lines.append(s)
+                sys.stdout.write(
+                    f"=== VGA buffer 0x{base:x} ({len(raw)} bytes, nonempty rows={len(text_lines)}) ===\n"
+                )
+                if text_lines:
+                    sys.stdout.write("\n".join(text_lines) + "\n")
+        finally:
+            os.close(mfd)
+    except OSError as exc:
+        sys.stdout.write(
+            f"=== VGA /dev/mem open failed errno={exc.errno} ({exc.strerror}) ===\n"
+        )
+    sys.stdout.flush()
     return 0
 
 
