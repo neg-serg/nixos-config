@@ -6,122 +6,7 @@
   pkgs,
   config,
 }:
-let
-  # Load the NixOS profile into kexec from helpers before systemctl kexec runs:
-  # systemd 262's systemctl preloads an ESP default entry itself, which makes
-  # nixpkgs' prepare-kexec skip its own kexec --load. Leaves amdgpu bound so
-  # kernel_kexec() -> device_shutdown() runs amdgpu_pci_shutdown() instead of
-  # the old 41 s flip-timeout unbind (kexec-prepare-gpu) after final.target.
-  kexecLoad = pkgs.writeShellApplication {
-    name = "kexec-load";
-    runtimeEnv = {
-      KEXEC_TRACE_BIN = "${kexecKmsgTrace}/bin/kexec-kmsg-trace";
-      KEXEC_TRACE_DEVICE = kexecTraceDevice;
-      KEXEC_TRACE_OVERLAY = kexecInitrdOverlay;
-    };
-    runtimeInputs = [
-      pkgs.coreutils # readlink for resolving the system profile symlink
-      pkgs.kexec-tools # kexec --load / --unload
-      pkgs.util-linux # logger for pre-jump kexec load diagnostics in journal
-    ];
-    text = builtins.readFile ./scripts/kexec-load.sh;
-  };
-  # Statically linked initramfs shim: snapshots new-kernel ring buffer to raw disk
-  # from inside initrd before exec'ing original /init (launched via rdinit).
-  kexecInitShim = pkgs.stdenv.mkDerivation {
-    pname = "kexec-init-shim";
-    version = "1";
-    src = ./scripts/kexec-init-shim.c;
-    dontUnpack = true;
-    buildInputs = [ pkgs.glibc.static ]; # static libc.a for self-contained initramfs binary
-    buildPhase = ''
-      $CC -static -O2 -s -o kexec-init-shim "$src"
-    '';
-    installPhase = ''
-      mkdir -p $out/bin
-      cp kexec-init-shim $out/bin/kexec-init-shim
-    '';
-  };
-  kexecInitrdOverlay =
-    pkgs.runCommand "kexec-init-shim-overlay"
-      {
-        nativeBuildInputs = [ pkgs.python3 ]; # cpio newc writer runtime
-      }
-      ''
-        python3 ${./scripts/make-shim-cpio.py} ${kexecInitShim}/bin/kexec-init-shim > $out
-      '';
-  # Last 16 MiB of the random-key swap partition (same PARTUUID as swapDevices):
-  # mkswap only touches the header page and swap never allocates 490+ GiB on 64 GiB
-  # RAM, so a 64 KiB trace block there survives reset without touching filesystems.
-  kexecTraceDevice = "/dev/disk/by-partuuid/4d2585cf-07cf-4ad8-aa52-3c62d780cd03";
-  kexecKmsgTrace = pkgs.writeTextFile {
-    name = "kexec-kmsg-trace";
-    executable = true;
-    destination = "/bin/kexec-kmsg-trace";
-    text = "#!${pkgs.python3}/bin/python3\n" + builtins.readFile ./scripts/kexec-kmsg-trace.py;
-  };
-in
 {
-  inherit kexecLoad;
-  inherit kexecKmsgTrace kexecTraceDevice kexecInitrdOverlay;
-  # Controlled diagnostic probe: kexec the profile kernel with NO initrd so it
-  # must panic at VFS mount after efi_pstore is registered; panic=10 reboots into
-  # UEFI automatically, and panic kmsg lands in EFI pstore for next-boot replay.
-  kexecProbeNoInitrd = pkgs.writeShellApplication {
-    name = "kexec-probe-noinitrd";
-    runtimeInputs = [
-      pkgs.coreutils # readlink and id
-      pkgs.kexec-tools # kexec --load / --unload
-      pkgs.util-linux # logger for probe journal trail
-    ];
-    text = ''
-      if [ "$(id -u)" -ne 0 ] && [ -z "''${KEXEC_PROBE_SKIP_SYSCTL:-}" ]; then
-        echo "usage: sudo kexec-probe-noinitrd [KERNEL_BZIMAGE]" >&2
-        exit 1
-      fi
-      prof_src="''${KEXEC_PROBE_PROFILE:-/nix/var/nix/profiles/system}"
-      kexec_bin="''${KEXEC_PROBE_KEXEC:-kexec}"
-      sysctl_bin="''${KEXEC_PROBE_SYSTEMCTL:-${config.systemd.package}/bin/systemctl}"
-      loaded_file="''${KEXEC_PROBE_LOADED_FILE:-/sys/kernel/kexec_loaded}"
-      p=$(readlink -f "$prof_src")
-      kpath="''${1:-$p/kernel}"
-      raw_params=()
-      read -r -a raw_params < "$p/kernel-params" || true
-      params=()
-      for w in "''${raw_params[@]}"; do
-        case "$w" in
-          quiet | loglevel=* | systemd.show_status=false | rd.systemd.show_status=false) ;;
-          *) params+=("$w") ;;
-        esac
-      done
-      params+=(
-        "init=/nonexistent-probe-init"
-        loglevel=7
-        ignore_loglevel
-        earlycon=efifb
-        console=tty0
-        panic=10
-      )
-      cmdline="''${params[*]}"
-      if [ "$(<"$loaded_file")" = 1 ]; then
-        "$kexec_bin" --unload
-      fi
-      # No --initrd: forces VFS root-mount panic after all device initcalls run.
-      "$kexec_bin" --load "$kpath" --append="$cmdline"
-      if [ "$(<"$loaded_file")" != 1 ]; then
-        echo "kexec-probe-noinitrd: kernel failed to load into kexec" >&2
-        exit 1
-      fi
-      if [ -n "''${KEXEC_PROBE_SKIP_SYSCTL:-}" ]; then
-        : # test mode skips live sysctl writes
-      else
-        printf 'Y\n' > /sys/module/printk/parameters/always_kmsg_dump || true
-        printf '7 4 1 7\n' > /proc/sys/kernel/printk || true
-      fi
-      logger -t kexec-probe "no-initrd probe loaded for kernel=$kpath, calling systemctl kexec"
-      exec "$sysctl_bin" kexec
-    '';
-  };
   # Rename NICs to stable names via systemd-networkd link files
   networkLinks = {
     "10-net0" = {
@@ -146,8 +31,8 @@ in
   '';
 
   # Build as the invoking user (private aurora pin is git+ssh), set profile and
-  # bootloader entries without switching live units, then preload kexec and run
-  # systemctl kexec (--no-kexec stops after setting profile, for kexec-close).
+  # bootloader entries without switching live units, then systemctl kexec
+  # (--no-kexec stops right before the jump, for kexec-close --rebuild).
   kexecRebuild = pkgs.writeShellApplication {
     name = "kexec-rebuild";
     runtimeInputs = [
@@ -202,8 +87,6 @@ in
       if [ "$do_kexec" -eq 0 ]; then
         exit 0
       fi
-      echo "=== Preloading kexec kernel from $out ==="
-      /run/wrappers/bin/sudo ${kexecLoad}/bin/kexec-load "$out"
       echo "=== Kexec'ing into new generation ==="
       exec /run/wrappers/bin/sudo ${config.systemd.package}/bin/systemctl kexec
     '';
@@ -226,23 +109,7 @@ in
         if [ "$cmd" != go ]; then
           exit 0
         fi
-        # Preload only after window close (abort leaves no image in kexec) and
-        # before systemctl; log to journal because terminal may be closing.
-        if [ "$action" = kexec ]; then
-          ${pkgs.util-linux}/bin/logger -t kexec-close "loading kexec image from system profile"
-          if ! ${kexecLoad}/bin/kexec-load; then
-            ${pkgs.util-linux}/bin/logger -t kexec-close "kexec load failed; system left running"
-            exit 1
-          fi
-          ${pkgs.util-linux}/bin/logger -t kexec-close "kexec image loaded; running systemctl kexec"
-        fi
-        ${config.systemd.package}/bin/systemctl "$action"
-        rc=$?
-        if [ "$rc" -ne 0 ] && [ "$action" = kexec ]; then
-          ${kexecLoad}/bin/kexec-load --unload || true
-          ${pkgs.util-linux}/bin/logger -t kexec-close "systemctl kexec failed; unloaded kexec image"
-        fi
-        exit "$rc"
+        exec ${config.systemd.package}/bin/systemctl "$action"
       '';
     in
     pkgs.writeShellApplication {
