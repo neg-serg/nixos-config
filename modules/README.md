@@ -43,7 +43,7 @@ lint gate fails when it drifts from the directories.
 | `servers`       | Services — AdGuard Home, Unbound, Koito, SearXNG, MPD, OpenSSH, Avahi                         |
 | `shell`         | Shell — Zsh with plugins, aliases, env vars                                                   |
 | `system`        | Core system — boot (systemd-boot), kernel, networking, systemd, users, virtualisation         |
-| `text`          | Text — readers/OCR, jq/yq manipulation, notes (zk), WordCraft                                 |
+| `text`          | Text — readers/OCR, jq/yq manipulation, notes (zk)                                            |
 | `tools`         | Nix tooling — formatters, evaluators, TUIs, custom wraps                                      |
 | `torrent`       | BitTorrent — Transmission daemon, rustmission, stig TUI                                       |
 | `user`          | User-level via nix-maid — session (Hyprland), apps, CLI, games, GUI, web                      |

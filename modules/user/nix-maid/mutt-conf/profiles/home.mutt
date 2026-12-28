@@ -11,7 +11,8 @@ set record = "+gmail/[Gmail]/Sent Mail"
 set trash = "+gmail/[Gmail]/Trash"
 
 set move=no # gmail does that
-set sendmail="/usr/bin/msmtp -a gmail"
+# Account comes from `account default` in ~/.config/msmtp/config; /usr/bin/msmtp does not exist on NixOS.
+set sendmail="/run/current-system/sw/bin/msmtp"
 
 folder-hook . 'unset trash'
 folder-hook imaps://imap.gmail.com 'set trash="=[Gmail]/Trash"'

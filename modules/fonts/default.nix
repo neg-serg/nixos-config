@@ -22,7 +22,7 @@ let
   # local package (same pattern as alkano-aio in the gui domain).
   outfit = pkgs.callPackage ./outfit.nix { };
 
-  # Document fonts for WordCraft and Russian office files: GOST type A/B plus
+  # Document fonts for Russian office and technical files: GOST type A/B plus
   # ISOCPEUR, and Segoe UI for Word-like layout. Both are non-free (all rights
   # reserved), which the system-wide allowUnfree policy already permits.
   gost = pkgs.callPackage ./gost.nix { };

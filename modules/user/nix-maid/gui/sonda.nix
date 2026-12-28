@@ -34,7 +34,7 @@ in
       (pkgs.makeDesktopItem {
         name = "sonda";
         desktopName = "Sonda";
-        exec = "sonda";
+        exec = "sonda %f";
         icon = "system-file-manager";
         categories = [
           "System"

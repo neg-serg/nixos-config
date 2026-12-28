@@ -7,6 +7,14 @@
 let
   enabled = config.lib.neg.enabled "mail";
   onDemand = config.lib.neg.onDemand pkgs;
+  mailtoNeomutt = pkgs.writeShellApplication {
+    name = "mailto-neomutt";
+    text = ''
+      export XDG_CONFIG_HOME="''${XDG_CONFIG_HOME:-$HOME/.config}"
+      unset LD_LIBRARY_PATH LD_PRELOAD NIX_LD NIX_LD_LIBRARY_PATH
+      exec ${lib.getExe pkgs.kitty} --class neomutt --title "Compose email (neomutt)" -e /run/current-system/sw/bin/neomutt "$@"
+    '';
+  };
 in
 {
   # Core mail CLI clients install at the system level so they are available
@@ -28,6 +36,15 @@ in
         attr = "neomutt";
       }) # terminal mail client for full-screen workflows, built on first use
       pkgs.vdirsyncer # Cal/CardDAV sync to keep contacts/calendars local
+      mailtoNeomutt # mailto: compose handler launching neomutt in a kitty window
+      (pkgs.makeDesktopItem {
+        name = "mailto-neomutt";
+        desktopName = "Compose email (neomutt)";
+        exec = "${lib.getExe mailtoNeomutt} %u";
+        icon = "mail-send";
+        terminal = false;
+        mimeTypes = [ "x-scheme-handler/mailto" ];
+      }) # desktop registration for x-scheme-handler/mailto
     ];
   };
 }

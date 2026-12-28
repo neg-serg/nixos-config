@@ -7,15 +7,18 @@
 }:
 let
   # Browser/App Definitions
-  # No browser installed; MIME associations use xdg-open fallback
-  browser = "xdg-open.desktop";
+  # Point at real, installed desktop files: mimeapps.list ignores missing desktop
+  # IDs and does not support `*` wildcard MIME keys.
+  browser = "vivaldi-stable.desktop";
   pdfreader = "sioyek.desktop";
   telegram = "org.telegram.desktop.desktop";
-  torrent = "org.transmissionbt.Transmission.desktop";
+  torrent = "transmission-add-torrent.desktop";
   video = "mpv.desktop";
-  image = "swayimg.desktop;mpv.desktop";
+  audio = "mpv.desktop";
+  image = "swayimg.desktop";
+  officeNotice = "office-doc-notice.desktop";
+  mailto = "mailto-neomutt.desktop";
   editor = "nvim.desktop";
-  wordprocessor = "ai.storyteller.wordcraft.desktop";
 
   associations = {
     # --- Browsing ---
@@ -24,27 +27,63 @@ let
     "x-scheme-handler/http" = browser;
     "x-scheme-handler/https" = browser;
     "x-scheme-handler/about" = browser;
-    "x-scheme-handler/unknown" = browser;
 
-    # --- Media ---
-    "audio/*" = video;
-    "video/*" = video;
-    "image/*" = image;
+    # --- Images ---
+    "image/png" = image;
+    "image/jpeg" = image;
+    "image/gif" = image;
+    "image/webp" = image;
+    "image/bmp" = image;
+    "image/x-bmp" = image;
+    "image/tiff" = image;
+    "image/x-tiff" = image;
     "image/svg+xml" = image;
+
+    # --- Video ---
+    "video/mp4" = video;
+    "video/x-matroska" = video;
+    "video/webm" = video;
+    "video/quicktime" = video;
+    "video/x-msvideo" = video;
+    "video/x-flv" = video;
+    "video/mpeg" = video;
+    "video/ogg" = video;
+    "video/mp2t" = video;
+    "video/3gpp" = video;
+    "video/3gpp2" = video;
+    "video/x-m4v" = video;
+    "video/x-ms-wmv" = video;
+
+    # --- Audio ---
+    "audio/mpeg" = audio;
+    "audio/mp4" = audio;
+    "audio/x-m4a" = audio;
+    "audio/flac" = audio;
+    "audio/x-flac" = audio;
+    "audio/ogg" = audio;
+    "audio/opus" = audio;
+    "audio/wav" = audio;
+    "audio/x-wav" = audio;
+    "audio/aac" = audio;
+    "audio/aiff" = audio;
+    "audio/x-aiff" = audio;
+    "audio/x-ms-wma" = audio;
 
     # --- Documents ---
     "application/pdf" = pdfreader;
-    # Word/ODF/RTF documents go to WordCraft (the office suite on this host;
-    # LibreOffice is not installed). Plain/markdown/tex/html stay with the editor.
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document" = wordprocessor;
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.template" = wordprocessor;
-    "application/vnd.ms-word.document.macroEnabled.12" = wordprocessor;
-    "application/vnd.ms-word.template.macroEnabled.12" = wordprocessor;
-    "application/msword" = wordprocessor;
-    "application/msword-template" = wordprocessor;
-    "application/vnd.oasis.opendocument.text" = wordprocessor;
-    "application/rtf" = wordprocessor;
-    "text/rtf" = wordprocessor;
+    # No office suite is installed (WordCraft module removed). Keep explicit
+    # entries so .docx/.odt do not fall back to their parent type application/zip
+    # (nvim) and .rtf to text/plain (nvim).
+    "application/msword" = officeNotice;
+    "application/msword-template" = officeNotice;
+    "application/rtf" = officeNotice;
+    "text/rtf" = officeNotice;
+    "application/vnd.ms-word.document.macroEnabled.12" = officeNotice;
+    "application/vnd.ms-word.template.macroEnabled.12" = officeNotice;
+    "application/vnd.oasis.opendocument.text" = officeNotice;
+    "application/vnd.oasis.opendocument.text-template" = officeNotice;
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document" = officeNotice;
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.template" = officeNotice;
     "application/epub+zip" = pdfreader;
     "image/vnd.djvu" = pdfreader;
     "application/postscript" = pdfreader;
@@ -63,7 +102,6 @@ let
 
     # --- Misc ---
     "x-scheme-handler/tg" = telegram;
-    "x-scheme-handler/magnet" = torrent;
 
     # --- Archives ---
     "application/zip" = editor;
@@ -117,6 +155,13 @@ let
     "application/typescript" = editor;
     "text/x-sql" = editor;
     "application/sql" = editor;
+  }
+  // lib.optionalAttrs (config.lib.neg.enabled "torrent") {
+    "x-scheme-handler/magnet" = torrent;
+    "application/x-bittorrent" = torrent;
+  }
+  // lib.optionalAttrs (config.lib.neg.enabled "mail") {
+    "x-scheme-handler/mailto" = mailto;
   };
 
   mimeAppsList = lib.generators.toINI { } {
