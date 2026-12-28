@@ -37,7 +37,7 @@ let
     };
     opener.edit = [
       {
-        run = ''nvim "$@"'';
+        run = "nvim %s";
         block = true;
       }
     ];
@@ -47,13 +47,6 @@ let
     mgr = {
       cwd = {
         fg = "#367bbf";
-      };
-      hovered = {
-        fg = "#367bbf";
-        bg = "#000000";
-      };
-      preview_hovered = {
-        underline = true;
       };
       find_keyword = {
         fg = "#FFFF7D";
@@ -76,41 +69,69 @@ let
         fg = "#367bbf";
         bg = "#367bbf";
       }; # Blue
-      tab_active = {
-        fg = "#000000";
-        bg = "#367bbf";
-      };
-      tab_inactive = {
-        fg = "#6C7E96";
-        bg = "#000000";
-      };
       border_style = {
         fg = "#3D3D3D";
       };
       border_symbol = "│";
     };
-    status = {
-      separator_open = "";
-      separator_close = "";
-      separator_style = {
+    tabs = {
+      active = {
         fg = "#000000";
+        bg = "#367bbf";
+      };
+      inactive = {
+        fg = "#6C7E96";
         bg = "#000000";
       };
-      mode_normal = {
+    };
+    mode = {
+      normal_main = {
         fg = "#000000";
         bg = "#367bbf";
         bold = true;
       }; # Blue
-      mode_select = {
+      normal_alt = {
+        fg = "#367bbf";
+        bg = "#000000";
+      };
+      select_main = {
         fg = "#000000";
         bg = "#98d3cb";
         bold = true;
       }; # Teal
-      mode_unset = {
+      select_alt = {
+        fg = "#98d3cb";
+        bg = "#000000";
+      };
+      unset_main = {
         fg = "#000000";
         bg = "#f274bc";
         bold = true;
       }; # Pink
+      unset_alt = {
+        fg = "#f274bc";
+        bg = "#000000";
+      };
+    };
+    indicator = {
+      current = {
+        fg = "#367bbf";
+        bg = "#000000";
+        reversed = false;
+      };
+      preview = {
+        underline = true;
+      };
+    };
+    status = {
+      sep_left = {
+        open = "";
+        close = "";
+      };
+      sep_right = {
+        open = "";
+        close = "";
+      };
       progress_label = {
         fg = "#ffffff";
         bold = true;
@@ -123,21 +144,18 @@ let
         fg = "#CF4F88";
         bg = "#000000";
       };
-      permissions_t = {
+      perm_type = {
         fg = "#367bbf";
       };
-      permissions_r = {
+      perm_read = {
         fg = "#FFFF7D";
       }; # Yellow
-      permissions_w = {
+      perm_write = {
         fg = "#CF4F88";
       }; # Red
-      permissions_x = {
+      perm_exec = {
         fg = "#7DFF7E";
       }; # Green
-      permissions_s = {
-        fg = "#98d3cb";
-      }; # Teal
     };
     input = {
       border = {
@@ -151,7 +169,7 @@ let
         bg = "#000000";
       };
     };
-    select = {
+    pick = {
       border = {
         fg = "#98d3cb";
       };
@@ -206,22 +224,15 @@ let
       icon_error = "ZE ";
     };
     help = {
-      on = {
+      chord = {
         fg = "#367bbf";
       };
-      exec = {
-        fg = "#98d3cb";
-      };
-      desc = {
+      action = {
         fg = "#6C7E96";
       };
       hovered = {
         bg = "#000000";
         bold = true;
-      };
-      footer = {
-        fg = "#6C7E96";
-        bg = "#000000";
       };
     };
   };
@@ -245,12 +256,15 @@ let
       (yaziBind [ "g" "f" ] "filter --smart" "Filter files")
       (yaziBind [ "p" ] "plugin smart-paste" "Paste (into the hovered directory)")
       (yaziBind [ "g" "p" ] "plugin paste-to-select" "Reveal the file on the clipboard")
+      (yaziBind [ "l" ] "plugin smart-enter" "Enter directory or open file (smart-enter)")
+      (yaziBind [ "F" ] "plugin smart-filter" "Filter with auto-enter on a unique directory")
       (yaziBind [ "<C-q>" ] "close" "Close the current tab")
       # --- Emacs-style additions on keys stock yazi leaves free in the manager ---
       # Ctrl binds are layout-independent, so no RU duplicates are needed.
       (yaziBind [ "<C-n>" ] "arrow next" "Next file (emacs C-n)")
       (yaziBind [ "<C-p>" ] "arrow prev" "Previous file (emacs C-p)")
       (yaziBind [ "<C-e>" ] "arrow bottom" "Last file (emacs C-e)")
+      (yaziBind [ "<C-y>" ] "plugin wl-clipboard" "Copy files to Wayland clipboard as file URIs")
       # --- Russian layout duplicates (ЙЦУКЕН) -------------------------------------
       # yazi matches keys by the produced char; latin-letter binds break under the
       # ru layout. Lowercase Cyrillic only (uppercase implies SHIFT, which the RU
@@ -260,7 +274,7 @@ let
       (yaziBindNoDesc (ruKeys.mkRuKeys [ "j" ]) "arrow next")
       (yaziBindNoDesc (ruKeys.mkRuKeys [ "k" ]) "arrow prev")
       (yaziBindNoDesc (ruKeys.mkRuKeys [ "h" ]) "leave")
-      (yaziBindNoDesc (ruKeys.mkRuKeys [ "l" ]) "enter")
+      (yaziBindNoDesc (ruKeys.mkRuKeys [ "l" ]) "plugin smart-enter")
       (yaziBindNoDesc (ruKeys.mkRuKeys [
         "g"
         "g"
@@ -280,20 +294,27 @@ let
 
   paste-to-select-plugin = ''
     local function entry()
-    local output_file = "/tmp/yazi_clip_content"
-    os.execute("wl-paste > " .. output_file)
-    local file = io.open(output_file, "r")
-    if not file then return end
-    local path = file:read("*all")
-    file:close()
-    if path then
-      path = path:gsub("[\n\r]", "")
-      if path ~= "" then
-        ya.manager_emit("reveal", { path })
-        ya.manager_emit("open", { hovered = true })
+      local runtime_dir = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
+      local tmp_path = runtime_dir .. "/yazi-paste-to-select.txt"
+      os.execute("wl-paste --no-newline > " .. tmp_path)
+
+      local file = io.open(tmp_path, "r")
+      if not file then return end
+      local raw = file:read("*a")
+      file:close()
+      os.remove(tmp_path)
+
+      local line = raw:match("^[^\r\n]+")
+      if not line or line == "" then return end
+
+      if line:sub(1, 7) == "file://" then
+        line = tostring(ya.percent_decode(line:sub(8)))
       end
+
+      ya.emit("reveal", { Url(line) })
+      ya.emit("open", { hovered = true })
     end
-    end
+
     return { entry = entry }
   '';
 
@@ -304,12 +325,23 @@ let
     sha256 = "00a8frnvc815qbwf4afsn1ysmwlvqkikk6b7qa54x6l59vq37agr";
   };
 
-  torrent-preview-plugin = pkgs.fetchFromGitHub {
+  torrent-preview-src = pkgs.fetchFromGitHub {
     owner = "kirasok";
     repo = "torrent-preview.yazi";
     rev = "f46528243c458de3ffce38c44607d5a0cde67559";
     hash = "sha256-VhJvNRKHxVla4v2JJeSnP0MOMBFSm4k7gfqjrHOMVlo=";
   };
+
+  # torrent-preview calls the removed ya.manager_emit when scrolling previews
+  # (upstream main still has it); rewrite it to ya.emit at build time. init.lua
+  # is a symlink to main.lua, so patch only the real file once.
+  torrent-preview-plugin = pkgs.runCommand "torrent-preview-yazi-patched" { } ''
+    mkdir -p $out
+    cp -r ${torrent-preview-src}/. $out/
+    chmod -R u+w $out
+    substituteInPlace $out/main.lua \
+      --replace-fail 'ya.manager_emit' 'ya.emit'
+  '';
 
   djvu-view-plugin = pkgs.fetchFromGitHub {
     owner = "Shallow-Seek";
@@ -370,6 +402,7 @@ lib.mkIf (config.lib.neg.enabled "cli.yazi") (
       ".config/yazi/yazi.toml".source = tomlFormat.generate "yazi.toml" settings;
       ".config/yazi/theme.toml".source = tomlFormat.generate "theme.toml" theme;
       ".config/yazi/keymap.toml".source = tomlFormat.generate "keymap.toml" keymap;
+      ".config/yazi/init.lua".text = ''require("smart-enter"):setup({ open_multi = true })'';
       ".config/yazi/plugins/torrent-preview.yazi".source = torrent-preview-plugin;
       ".config/yazi/plugins/djvu-view.yazi".source = djvu-view-plugin;
       ".config/yazi/plugins/comicthumb.yazi".source = comicthumb-plugin;
@@ -378,6 +411,8 @@ lib.mkIf (config.lib.neg.enabled "cli.yazi") (
       ".config/yazi/plugins/yatline.yazi".source = yatline-plugin;
       ".config/yazi/plugins/wl-clipboard.yazi".source = wl-clipboard-plugin;
       ".config/yazi/plugins/smart-paste.yazi".source = "${yazi-plugins}/smart-paste.yazi";
+      ".config/yazi/plugins/smart-enter.yazi".source = "${yazi-plugins}/smart-enter.yazi";
+      ".config/yazi/plugins/smart-filter.yazi".source = "${yazi-plugins}/smart-filter.yazi";
       ".config/yazi/plugins/paste-to-select.yazi/main.lua".text = paste-to-select-plugin;
     })
   ]
