@@ -1,4 +1,5 @@
 import errno
+import hashlib
 import os
 import select
 import signal
@@ -302,8 +303,20 @@ def dump_trace(device):
     archive_dir = os.environ.get(
         "KEXEC_TRACE_ARCHIVE_DIR", "/var/lib/systemd/pstore"
     )
-    btime = read_btime()
+    seen_file = os.environ.get(
+        "KEXEC_TRACE_SEEN_FILE", "/var/lib/kexec-kmsg-trace-seen"
+    )
     seen = set()
+    seen_order = []
+    try:
+        with open(seen_file, "r") as f:
+            for line in f:
+                h = line.strip()
+                if h and h not in seen:
+                    seen.add(h)
+                    seen_order.append(h)
+    except OSError:
+        pass
     pstore_texts = []
 
     def collect_file(path, label):
@@ -314,10 +327,11 @@ def dump_trace(device):
             return
         if not body:
             return
-        key = body
+        key = hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()
         if key in seen:
             return
         seen.add(key)
+        seen_order.append(key)
         pstore_texts.append(f"=== EFI pstore record {label} ===\n{body}\n")
 
     try:
@@ -328,41 +342,42 @@ def dump_trace(device):
     except OSError:
         pass
 
-    if btime is not None:
-        try:
-            for name in sorted(os.listdir(archive_dir)):
-                if name.isdigit() and int(name) >= btime - 5:
-                    sub = os.path.join(archive_dir, name)
-                    if not os.path.isdir(sub):
-                        continue
-                    for fname in sorted(os.listdir(sub)):
-                        fpath = os.path.join(sub, fname)
-                        if os.path.isfile(fpath):
-                            collect_file(fpath, f"{name}/{fname}")
-        except OSError:
-            pass
+    now = time.time()
+    try:
+        for name in sorted(os.listdir(archive_dir)):
+            sub = os.path.join(archive_dir, name)
+            if not os.path.isdir(sub):
+                continue
+            try:
+                if now - os.stat(sub).st_mtime > 7200:
+                    continue
+            except OSError:
+                continue
+            combined = []
+            parts = []
+            for root, _, files in os.walk(sub):
+                for fname in sorted(files):
+                    fpath = os.path.join(root, fname)
+                    if fname == "dmesg.txt":
+                        combined.append(fpath)
+                    elif os.path.isfile(fpath):
+                        parts.append(fpath)
+            for fpath in (combined if combined else parts):
+                rel = os.path.relpath(fpath, archive_dir)
+                collect_file(fpath, rel)
+    except OSError:
+        pass
 
     if pstore_texts:
         sys.stdout.write("".join(pstore_texts))
         sys.stdout.flush()
-    return 0
-
-
-def read_btime():
-    override = os.environ.get("KEXEC_TRACE_BTIME")
-    if override is not None:
         try:
-            return int(override)
-        except ValueError:
-            return None
-    try:
-        with open("/proc/stat", "r") as f:
-            for line in f:
-                if line.startswith("btime "):
-                    return int(line.split()[1])
-    except (OSError, ValueError, IndexError):
-        pass
-    return None
+            with open(seen_file, "w") as f:
+                for h in seen_order[-200:]:
+                    f.write(h + "\n")
+        except OSError:
+            pass
+    return 0
 
 
 def main():
