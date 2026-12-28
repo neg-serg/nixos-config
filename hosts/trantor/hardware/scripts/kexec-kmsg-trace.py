@@ -295,7 +295,74 @@ def dump_trace(device):
             os.close(wfd)
     except OSError:
         pass
+
+    # Also replay EFI pstore records (decompressed by pstorefs; systemd-pstore
+    # archives and erases them into /var/lib/systemd/pstore/<epoch>/ early at boot).
+    pstore_dir = os.environ.get("KEXEC_TRACE_PSTORE_DIR", "/sys/fs/pstore")
+    archive_dir = os.environ.get(
+        "KEXEC_TRACE_ARCHIVE_DIR", "/var/lib/systemd/pstore"
+    )
+    btime = read_btime()
+    seen = set()
+    pstore_texts = []
+
+    def collect_file(path, label):
+        try:
+            with open(path, "r", errors="replace") as f:
+                body = f.read()
+        except OSError:
+            return
+        if not body:
+            return
+        key = body
+        if key in seen:
+            return
+        seen.add(key)
+        pstore_texts.append(f"=== EFI pstore record {label} ===\n{body}\n")
+
+    try:
+        for name in sorted(os.listdir(pstore_dir)):
+            full = os.path.join(pstore_dir, name)
+            if os.path.isfile(full):
+                collect_file(full, f"pstorefs/{name}")
+    except OSError:
+        pass
+
+    if btime is not None:
+        try:
+            for name in sorted(os.listdir(archive_dir)):
+                if name.isdigit() and int(name) >= btime - 5:
+                    sub = os.path.join(archive_dir, name)
+                    if not os.path.isdir(sub):
+                        continue
+                    for fname in sorted(os.listdir(sub)):
+                        fpath = os.path.join(sub, fname)
+                        if os.path.isfile(fpath):
+                            collect_file(fpath, f"{name}/{fname}")
+        except OSError:
+            pass
+
+    if pstore_texts:
+        sys.stdout.write("".join(pstore_texts))
+        sys.stdout.flush()
     return 0
+
+
+def read_btime():
+    override = os.environ.get("KEXEC_TRACE_BTIME")
+    if override is not None:
+        try:
+            return int(override)
+        except ValueError:
+            return None
+    try:
+        with open("/proc/stat", "r") as f:
+            for line in f:
+                if line.startswith("btime "):
+                    return int(line.split()[1])
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
 
 
 def main():

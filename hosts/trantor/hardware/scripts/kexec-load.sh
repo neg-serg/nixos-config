@@ -1,6 +1,7 @@
 kexec_bin=${KEXEC_LOAD_BIN:-kexec}
 kexec_loaded_file=${KEXEC_LOAD_SYSFS:-/sys/kernel/kexec_loaded}
 kexec_printk_file=${KEXEC_LOAD_PRINTK_FILE:-/proc/sys/kernel/printk}
+kexec_kmsg_always_file=${KEXEC_LOAD_KMSG_ALWAYS_FILE:-/sys/module/printk/parameters/always_kmsg_dump}
 
 read_loaded() {
   local v=""
@@ -16,6 +17,9 @@ if [[ "${1:-}" == "--unload" ]]; then
   fi
   if [[ -w "$kexec_printk_file" ]]; then
     printf '2 4 1 7\n' > "$kexec_printk_file" || true
+  fi
+  if [[ -w "$kexec_kmsg_always_file" ]]; then
+    printf 'N\n' > "$kexec_kmsg_always_file" || true
   fi
   exit 0
 fi
@@ -80,6 +84,14 @@ fi
 # (level 5), both hidden on the physical screen while printk stays 2 4 1 7.
 if [[ -w "$kexec_printk_file" ]]; then
   printf '7 4 1 7\n' > "$kexec_printk_file" || true
+fi
+
+# kernel_kexec() calls kmsg_dump(KMSG_DUMP_SHUTDOWN) right before machine_kexec,
+# but kmsg_dump_desc filters SHUTDOWN out for pstore unless always_kmsg_dump=Y.
+# Enabling it lets efi_pstore write the ring-buffer tail to EFI NVRAM (survives
+# reset without NVMe or screen) — even after device_shutdown stops the disks.
+if [[ -w "$kexec_kmsg_always_file" ]]; then
+  printf 'Y\n' > "$kexec_kmsg_always_file" || true
 fi
 
 # Record kmsg past journald death (and past screen-off) to raw swap tail; the
