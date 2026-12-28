@@ -55,6 +55,11 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
 
 ## Notable Behaviors
 
+- **nix-index / nix-locate** (`features.nix.nixIndex.enable`, default on): installs the
+  `nix-index`/`nix-locate` wrapper pointed at a pinned prebuilt `/bin`-only database from
+  `nix-community/nix-index-database` and enables zsh/bash missing-command suggestions via
+  `programs.nix-index` (`modules/nix/nix-index.nix`). No `nixindex` timer/service, no `.tack`
+  pin, and no automatic package run/install (`NIX_AUTO_RUN` stays unset).
 - **Joern** (`features.dev.joern.enable`, default on): puts on-demand launchers for `joern` and its
   companion CLIs on PATH (`modules/dev/joern.nix`); the closure is built on first use and pinned
   under `~/.local/state/nix-apps/joern` instead of entering `system-path` (replaces the bare

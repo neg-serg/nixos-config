@@ -11,6 +11,8 @@
     # exists yet; the module header records what was already ruled out.
     remoteBuilder.enable = mkBool "send builds to a remote x86_64 builder over SSH" false;
 
+    nixIndex.enable = mkBool "enable nix-locate and missing-command hints from a prebuilt small database (no nixindex timer)" true;
+
     # PGO build of Determinate Nix (github:neg-serg/nix-optimized): the same 3.23.3
     # source the host already runs, rebuilt with a profile trained on this
     # repo's own evaluation plus the five eval-speedup patches it accepts.
