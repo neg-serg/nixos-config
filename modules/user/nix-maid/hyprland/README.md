@@ -316,13 +316,14 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
   `set: true`, and one capture wrote an owner-only PNG (3840x2160, mode 600) into `~/pic/shots` with
   the plugin's filename template. Check a new session the same way: `hyprctl plugin list`, the
   option, then a capture.
-- **Binds**: none. `SUPER+SHIFT+R` (fullscreen) and `SUPER+SHIFT+CTRL+R` (region) are back on the
-  grim flow — `grim -l 0` for the fastest PNG compression, no cursor (`-c` is what includes it;
-  HyprCapture saves its frozen frame with the pointer baked in and `include_cursor` is already
-  false, so there is nothing to turn off there), `slurp` for the region. The plugin stays loaded and
-  usable for the flows the plain binds do not cover: `open_editor(mode)` (annotation toolbar),
-  `record_toggle()` (recording, though the record binds use `screenrec`) and scrolling capture,
-  reachable from `hyprctl eval 'hl.plugin.hyprcapture.open_editor("region")'`.
+- **Binds**: `SUPER+SHIFT+PRINT` calls `open_editor("region")` and `SUPER+CTRL+PRINT` calls
+  `open_editor("window")` (annotation toolbar), both through lazy Lua functions that check
+  `hl.plugin.hyprcapture` at press time. `SUPER+SHIFT+R` (fullscreen) and `SUPER+SHIFT+CTRL+R`
+  (region) stay on the grim flow — `grim -l 0` for the fastest PNG compression, no cursor (`-c` is
+  what includes it; HyprCapture saves its frozen frame with the pointer baked in and
+  `include_cursor` is already false), `slurp` for the region. Recording stays on `screenrec`
+  (`SUPER+SHIFT+V` / `SUPER+SHIFT+CTRL+V`); `record_toggle()` remains reachable from `hyprctl eval`
+  if needed.
 - **Configured keys**: the output directories (`save_dir` → `$XDG_PICTURES_DIR/shots`,
   `record_save_dir` → `$XDG_VIDEOS_DIR/recordings`) plus `screenshot_notification = false` and
   `show_thumbnail = false`. The directories keep the grim/screenrec paths and the `pic-*` helpers

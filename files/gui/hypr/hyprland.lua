@@ -503,8 +503,7 @@ hl.bind(M4 .. "+" .. SH .. "+m", hl.dsp.exec_cmd("menu-search"), { locked = true
 -- Screenshots are the grim flow: `-l 0` is the fastest PNG compression (the file is on disk at
 -- once) and grim captures no pointer unless `-c` is passed (the HyprCapture overlay bakes the
 -- cursor into its frozen frame). The toast is not fired from here: screenshot-toast.path sees the
--- new file and runs pic-info, one producer instead of two racing. HyprCapture stays loaded for its
--- editor/scrolling capture and recording (hl.plugin.hyprcapture.open_editor/record_toggle).
+-- new file and runs pic-info, one producer instead of two racing.
 hl.bind(M4 .. "+" .. SH .. "+r", hl.dsp.exec_cmd('shot="$HOME/pic/shots/Screenshot-$(date \'+%Y-%m-%d-%H%M%S\').png"; grim -l 0 "$shot"'))
 -- The region capture saves the same way and opens no window: slurp picks the area, grim
 -- writes the file, and the screenshot-toast watcher above announces it like any other
@@ -512,6 +511,21 @@ hl.bind(M4 .. "+" .. SH .. "+r", hl.dsp.exec_cmd('shot="$HOME/pic/shots/Screensh
 hl.bind(M4 .. "+" .. SH .. "+" .. C .. "+r", hl.dsp.exec_cmd('shot="$HOME/pic/shots/Screenshot-$(date \'+%Y-%m-%d-%H%M%S\').png"; grim -l 0 -g "$(slurp)" "$shot"'))
 hl.bind(M4 .. "+" .. SH .. "+v", hl.dsp.exec_cmd("~/.local/bin/screenrec screen"))
 hl.bind(M4 .. "+" .. SH .. "+" .. C .. "+v", hl.dsp.exec_cmd("~/.local/bin/screenrec area"))
+-- Color picker on bare Print: copies hex via wl-copy and notifies through pleamar.
+-- hyprpicker is already installed and has its noanim-hyprpicker layer rule above.
+hl.bind("Print", hl.dsp.exec_cmd("hyprpicker -a -n"))
+-- HyprCapture in-place editor (annotation toolbar) on region / window. The plugin
+-- unit loads it after hyprland.lua parses, so resolve hl.plugin at press time.
+hl.bind(M4 .. "+" .. SH .. "+Print", function()
+  if hl.plugin and hl.plugin.hyprcapture then
+    hl.plugin.hyprcapture.open_editor("region")
+  end
+end)
+hl.bind(M4 .. "+" .. C .. "+Print", function()
+  if hl.plugin and hl.plugin.hyprcapture then
+    hl.plugin.hyprcapture.open_editor("window")
+  end
+end)
 -- Screen annotation overlay (wayscriber): toggle the resident drawing layer
 hl.bind(M4 .. "+" .. SH .. "+z", hl.dsp.exec_cmd("wayscriber --daemon-toggle"), { locked = true })
 -- Synths: run-or-raise via the `synth` launcher (modules/user/nix-maid/cli/local-bin.nix)
