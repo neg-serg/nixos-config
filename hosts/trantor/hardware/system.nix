@@ -16,6 +16,7 @@ let
     name = "kexec-load";
     runtimeEnv = {
       KEXEC_TRACE_BIN = "${kexecKmsgTrace}/bin/kexec-kmsg-trace";
+      KEXEC_TRACE_DEVICE = kexecTraceDevice;
     };
     runtimeInputs = [
       pkgs.coreutils # readlink for resolving the system profile symlink
