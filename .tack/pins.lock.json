@@ -127,6 +127,14 @@
     "narHash": "sha256-jBt1j+treW+Fg+h3ECLpeF6KAsisNs0tTmkroR4KUU0=",
     "lastModified": 1796408690
   },
+  "microvm": {
+    "type": "github",
+    "owner": "microvm-nix",
+    "repo": "microvm.nix",
+    "rev": "2439516f8a0021296b2ffc10d5cd67f984263ae8",
+    "narHash": "sha256-GwexaK7LLtI1jiKCI2K31xhmishSUhwZUXqPcvJS9ng=",
+    "lastModified": 1798140963
+  },
   "multiverse": {
     "type": "github",
     "owner": "fzakaria",

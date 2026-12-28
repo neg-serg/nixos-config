@@ -71,6 +71,10 @@ dir = "bootvine"
 [inputs.import-tree]
 url = "github:vic/import-tree"
 
+[inputs.microvm]
+# No tagged releases; upstream recommends consuming the default branch.
+url = "github:microvm-nix/microvm.nix"
+
 [inputs.neovim-nightly]
 # Pinned at 937ca6d9: 45f0074e added libghostty-vt 1.x to Neovim while the
 # pinned nixpkgs still ships 0.1.0, so the build fails on the renamed API.
