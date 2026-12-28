@@ -214,6 +214,10 @@
   mitmproxy = pkgs.mitmproxy; # HTTP/S intercepting proxy (mitmproxy, mitmdump, mitmweb)
   responder = pkgs.responder; # LLMNR/NBT-NS/mDNS poisoner and rogue auth servers
   thc-hydra = pkgs.thc-hydra; # online password brute-forcer (bin/hydra, pw-inspector)
+  # Stock nixpkgs (legacyPackages, no repo overlays): pkgs.networkminer inherits
+  # overlaid mono/msbuild whose .drv hashes miss cache.nixos.org and pull ~60
+  # source builds (mono + source-built dotnet SDK); stock substitutes prebuilt.
+  networkminer = inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.networkminer;
 
   # Docling (PDF/DOCX → Markdown with layout/table models): the python env is
   # ~3.9 GiB, so the `docling` launcher in modules/cli/ocr.nix builds it on
