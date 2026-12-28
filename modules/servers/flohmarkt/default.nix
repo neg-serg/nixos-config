@@ -147,6 +147,9 @@ in
         volumes = [ "${cfg.dataDir}:/var/lib/flohmarkt" ];
         extraOptions = [
           "--network=host" # uvicorn binds ${cfg.bindAddress}:${toString cfg.port} itself
+          # Bounds podman stop and the libpod scope TimeoutStopUSec (default 10s
+          # otherwise overrides the outer service timeout and eats 10s on reboot).
+          "--stop-timeout=4"
           # Not a bare --cap-drop=ALL: measured 2026-12-05, with every
           # capability dropped the config generator leaves no usable
           # /etc/flohmarkt/flohmarkt.conf and the app dies with
@@ -201,6 +204,9 @@ in
     systemd.services.podman-flohmarkt = {
       after = [ "flohmarkt-initdb.service" ];
       wants = [ "flohmarkt-initdb.service" ];
+      # New --stop-timeout applies when the container starts (next reboot/kexec);
+      # do not restart the live board on switch only for this timeout.
+      restartIfChanged = false;
       # The image's web process flushes its background queues with plain
       # `print()` (ActivityPub jobs every 30 s, mail every 60 s, LDAP cleanup
       # every 60 s) and exposes no log-level knob, so the journal is the only
