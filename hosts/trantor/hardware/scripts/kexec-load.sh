@@ -63,6 +63,9 @@ params+=(
   "nmi_watchdog=1,panic"
   softlockup_panic=1
   hung_task_panic=1
+  # AMD-Vi stays in Translated mode across kexec with old DMA domains in memory;
+  # identity passthrough avoids stale IOMMU state at new-kernel early init.
+  iommu=pt
   sysctl.kernel.watchdog=1
   sysctl.kernel.hung_task_timeout_secs=45
 )
