@@ -153,9 +153,9 @@ let
         WorkingDirectory = root;
         ExecStart = runnerBin;
         RestartSec = 10;
-        # Broker session delete can hang during shutdown; 10s is the measured cap
-        # already used by these runners (a missed delete is harmless on reconnect).
-        TimeoutStopSec = "10s";
+        # Broker session delete can hang during shutdown; 4s bounds the stop
+        # deadline (a missed delete is harmless on reconnect).
+        TimeoutStopSec = "4s";
         UMask = "0077";
 
         NoNewPrivileges = true;
@@ -192,7 +192,10 @@ else
 
     # Old neg-owned user unit definitions are simply absent here, so NixOS removes
     # their /etc/systemd/user links on switch; migration stops running instances.
-    systemd.services = builtins.mapAttrs mkRunner runners;
+    # TimeoutStopSec applies via daemon-reload; don't bounce runners on live switch.
+    systemd.services = lib.mapAttrs (_: svc: svc // { restartIfChanged = false; }) (
+      builtins.mapAttrs mkRunner runners
+    );
 
     system.activationScripts.auroraCiRunnerMigration = lib.stringAfter [ "users" ] ''
       if [ -d /run/current-system ]; then
