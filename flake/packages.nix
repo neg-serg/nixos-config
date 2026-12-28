@@ -71,6 +71,33 @@
   hyprshell = pkgs.hyprshell; # GTK4 window switcher + app launcher, built on first use
   terrascope = pkgs.neg.terrascope; # interactive terminal world map, built on first use
   periodic-table-cli = pkgs.neg.periodic-table-cli; # interactive Periodic Table of Elements CLI, built on first use
+
+  # Sandbox NixOS microVM runner (guest-only microvm.nix module: nothing added to
+  # host services). Wrapper pins a stable state dir because microvm-run writes
+  # <hostName>.sock relative to the current working directory.
+  microvm-sandbox =
+    let
+      runner =
+        (inputs.nixpkgs.lib.nixosSystem {
+          inherit pkgs;
+          modules = [
+            inputs.microvm.nixosModules.microvm
+            ./microvms/sandbox.nix
+          ];
+        }).config.microvm.declaredRunner;
+    in
+    pkgs.writeShellApplication {
+      name = "microvm-sandbox";
+      runtimeInputs = [
+        pkgs.coreutils # mkdir for the per-user state directory
+      ];
+      text = ''
+        stateDir="''${XDG_STATE_HOME:-$HOME/.local/state}/microvm-sandbox"
+        mkdir -p "$stateDir"
+        cd "$stateDir"
+        exec ${runner}/bin/microvm-run "$@"
+      '';
+    };
   pnpm = pkgs.pnpm; # package manager for `dsh plugin`
   ast-grep = pkgs.ast-grep; # structural search for the dsh-ast-grep plugin
   sops = pkgs.sops; # secrets editor (sops-nix uses its own binary)
