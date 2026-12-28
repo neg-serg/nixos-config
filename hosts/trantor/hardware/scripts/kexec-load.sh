@@ -63,6 +63,8 @@ params+=(
   "nmi_watchdog=1,panic"
   softlockup_panic=1
   hung_task_panic=1
+  # Bisect early_initcall(smp_init): runs before khungtaskd, efi_pstore and watchdogs.
+  maxcpus=1
   sysctl.kernel.watchdog=1
   sysctl.kernel.hung_task_timeout_secs=45
 )
