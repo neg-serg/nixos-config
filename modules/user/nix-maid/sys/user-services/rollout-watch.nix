@@ -148,6 +148,8 @@ let
       pkgs.systemd # systemctl: trigger and wait for the rollout
       pkgs.gnugrep # grep -E for the risky-path filter
       pkgs.coreutils # readlink, seq, sleep, tail, cut
+      pkgs.openssh # ssh for git+ssh flake inputs after GC (systemd PATH has none)
+      pkgs.netcat # nc for the ~/.ssh/config ProxyCommand SOCKS hop
       reportScript # renders the plain and HTML report bodies
     ];
     text = ''

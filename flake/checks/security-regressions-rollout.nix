@@ -45,6 +45,12 @@ if enabled then
     grep -A 5 'git_repo()' ${agentSwitch} | grep -q 'core.fsmonitor=false' \
       || fail "agent-switch git_repo does not disable core.fsmonitor"
 
+    # Git+ssh flake pins fetch over ssh with an `nc` ProxyCommand; the unit's
+    # own PATH has neither unless watchScript pins them in runtimeInputs.
+    wpath=$(grep -m1 '^export PATH=' ${watcher} | sed -e 's/^export PATH="//' -e 's/:\$PATH"$//')
+    PATH="$wpath" command -v ssh > /dev/null || fail "watcher PATH cannot find ssh"
+    PATH="$wpath" command -v nc > /dev/null || fail "watcher PATH cannot find nc (ProxyCommand)"
+
     mkdir -p "$TMPDIR/git-check"
     git -C "$TMPDIR/git-check" init -q -b main
     git -C "$TMPDIR/git-check" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
