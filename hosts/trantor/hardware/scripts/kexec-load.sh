@@ -1,0 +1,71 @@
+kexec_bin=${KEXEC_LOAD_BIN:-kexec}
+kexec_loaded_file=${KEXEC_LOAD_SYSFS:-/sys/kernel/kexec_loaded}
+
+read_loaded() {
+  local v=""
+  if [[ -r "$kexec_loaded_file" ]]; then
+    read -r v < "$kexec_loaded_file" || true
+  fi
+  printf '%s' "${v:-0}"
+}
+
+if [[ "${1:-}" == "--unload" ]]; then
+  if [[ "$(read_loaded)" == 1 ]]; then
+    "$kexec_bin" --unload
+  fi
+  exit 0
+fi
+
+profile=${1:-/nix/var/nix/profiles/system}
+p=$(readlink -f "$profile")
+for f in "$p/kernel" "$p/initrd" "$p/kernel-params" "$p/init"; do
+  if [[ ! -e "$f" ]]; then
+    printf 'kexec-load: missing %s\n' "$f" >&2
+    exit 1
+  fi
+done
+
+raw_params=()
+# kernel-params is written without a trailing newline: tolerate read's rc 1.
+read -r -a raw_params < "$p/kernel-params" || true
+params=()
+for w in "${raw_params[@]}"; do
+  case "$w" in
+    quiet | loglevel=* | systemd.show_status=false | rd.systemd.show_status=false) ;;
+    *) params+=("$w") ;;
+  esac
+done
+if [[ ${#params[@]} -eq 0 ]]; then
+  printf 'kexec-load: kernel-params is empty in %s\n' "$p" >&2
+  exit 1
+fi
+
+# Verbose EFI early console plus bounded self-recovery: panics and lockups dump
+# kmsg to EFI pstore (CONFIG_EFI_VARS_PSTORE=y) and emergency-reboot into UEFI
+# after 20 s. sysctl.kernel.watchdog re-enables detectors after nowatchdog.
+params+=(
+  "init=$p/init"
+  earlycon=efifb
+  loglevel=7
+  ignore_loglevel
+  systemd.show_status=true
+  rd.systemd.show_status=true
+  panic=20
+  "nmi_watchdog=1,panic"
+  softlockup_panic=1
+  hung_task_panic=1
+  sysctl.kernel.watchdog=1
+  sysctl.kernel.hung_task_timeout_secs=45
+)
+cmdline=${params[*]}
+
+# Drop any foreign preload before loading so the jump target is deterministic.
+if [[ "$(read_loaded)" == 1 ]]; then
+  "$kexec_bin" --unload
+fi
+printf 'kexec-load: loading %s\n' "$p/kernel"
+"$kexec_bin" --load "$p/kernel" --initrd="$p/initrd" --append="$cmdline"
+if [[ "$(read_loaded)" != 1 ]]; then
+  printf 'kexec-load: kexec_loaded is still 0 after load\n' >&2
+  exit 1
+fi

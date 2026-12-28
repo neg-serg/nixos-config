@@ -172,16 +172,15 @@ in
     kernel.autofdo.enable = false;
   };
 
-  # kexec hooks: run after final.target (shutdown.target + umount.target done,
-  # user session and filesystem mounts gone); nixpkgs already sets
-  # Before=systemd-kexec.service. Without After=final.target, DefaultDependencies=false
-  # lets ExecStartPre race filesystem unmounts.
+  # kexec ZFS pool export runs after final.target (umount.target done, before
+  # systemd-kexec.service); nixpkgs sets Before=systemd-kexec.service. GPU stays
+  # bound so kernel 7.3's kernel_kexec() -> device_shutdown() runs amdgpu's PM
+  # shutdown instead of unbinding an active CRTC after final.target.
   systemd.services = {
     prepare-kexec = {
       after = [ "final.target" ];
       serviceConfig.ExecStartPre = [
         systemData.kexecPrepareZfs
-        systemData.kexecPrepareGpu
       ];
     };
     # Single-host NVMe pools: if a busy pool could not be exported before kexec,

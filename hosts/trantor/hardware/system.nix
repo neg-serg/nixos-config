@@ -6,7 +6,23 @@
   pkgs,
   config,
 }:
+let
+  # Load the NixOS profile into kexec from helpers before systemctl kexec runs:
+  # systemd 262's systemctl preloads an ESP default entry itself, which makes
+  # nixpkgs' prepare-kexec skip its own kexec --load. Leaves amdgpu bound so
+  # kernel_kexec() -> device_shutdown() runs amdgpu_pci_shutdown() instead of
+  # the old 41 s flip-timeout unbind (kexec-prepare-gpu) after final.target.
+  kexecLoad = pkgs.writeShellApplication {
+    name = "kexec-load";
+    runtimeInputs = [
+      pkgs.coreutils # readlink for resolving the system profile symlink
+      pkgs.kexec-tools # kexec --load / --unload
+    ];
+    text = builtins.readFile ./scripts/kexec-load.sh;
+  };
+in
 {
+  inherit kexecLoad;
   # Rename NICs to stable names via systemd-networkd link files
   networkLinks = {
     "10-net0" = {
@@ -30,19 +46,9 @@
     done
   '';
 
-  # Unbind discrete GPU (Radeon RX 9070 XT at 03:00.0) from amdgpu before kexec so
-  # firmware/VRAM re-init cleanly in the new kernel (lockup in initrd otherwise).
-  # The 610M iGPU (7c:00.0) belongs to vfio-pci, not amdgpu. Never fail the unit.
-  kexecPrepareGpu = pkgs.writeShellScript "kexec-prepare-gpu" ''
-    slot=0000:03:00.0
-    if [ -e "/sys/bus/pci/drivers/amdgpu/$slot" ]; then
-      echo "$slot" > /sys/bus/pci/drivers/amdgpu/unbind 2>/dev/null || true
-    fi
-  '';
-
   # Build as the invoking user (private aurora pin is git+ssh), set profile and
-  # bootloader entries without switching live units, then systemctl kexec
-  # (--no-kexec stops right before the jump, for kexec-close --rebuild).
+  # bootloader entries without switching live units, then preload kexec and run
+  # systemctl kexec (--no-kexec stops after setting profile, for kexec-close).
   kexecRebuild = pkgs.writeShellApplication {
     name = "kexec-rebuild";
     runtimeInputs = [
@@ -97,6 +103,8 @@
       if [ "$do_kexec" -eq 0 ]; then
         exit 0
       fi
+      echo "=== Preloading kexec kernel from $out ==="
+      /run/wrappers/bin/sudo ${kexecLoad}/bin/kexec-load "$out"
       echo "=== Kexec'ing into new generation ==="
       exec /run/wrappers/bin/sudo ${config.systemd.package}/bin/systemctl kexec
     '';
@@ -119,7 +127,23 @@
         if [ "$cmd" != go ]; then
           exit 0
         fi
-        exec ${config.systemd.package}/bin/systemctl "$action"
+        # Preload only after window close (abort leaves no image in kexec) and
+        # before systemctl; log to journal because terminal may be closing.
+        if [ "$action" = kexec ]; then
+          ${pkgs.util-linux}/bin/logger -t kexec-close "loading kexec image from system profile"
+          if ! ${kexecLoad}/bin/kexec-load; then
+            ${pkgs.util-linux}/bin/logger -t kexec-close "kexec load failed; system left running"
+            exit 1
+          fi
+          ${pkgs.util-linux}/bin/logger -t kexec-close "kexec image loaded; running systemctl kexec"
+        fi
+        ${config.systemd.package}/bin/systemctl "$action"
+        rc=$?
+        if [ "$rc" -ne 0 ] && [ "$action" = kexec ]; then
+          ${kexecLoad}/bin/kexec-load --unload || true
+          ${pkgs.util-linux}/bin/logger -t kexec-close "systemctl kexec failed; unloaded kexec image"
+        fi
+        exit "$rc"
       '';
     in
     pkgs.writeShellApplication {
