@@ -172,19 +172,32 @@ in
     kernel.autofdo.enable = false;
   };
 
-  # kexec ZFS pool export runs after final.target (umount.target done, before
-  # systemd-kexec.service); nixpkgs sets Before=systemd-kexec.service. GPU stays
-  # bound so kernel 7.3's kernel_kexec() -> device_shutdown() runs amdgpu's PM
-  # shutdown instead of unbinding an active CRTC after final.target.
+  # kexec-only workarounds appended by prepare-kexec (UEFI boots stay unchanged):
+  # IO-APIC IRQ0 is undelivered after kexec -> no_timer_check + intremap=off; AMD-Vi
+  # re-init hangs -> amd_iommu=off; HPET reads 0xffffffff -> hpet=off; the built-in
+  # amd_pstate_ut test toggles CPPC modes and hangs -> blacklist its initcall.
   systemd.services = {
     prepare-kexec = {
       after = [ "final.target" ];
       serviceConfig.ExecStartPre = [
         systemData.kexecPrepareZfs
       ];
+      script = lib.mkForce ''
+        if [[ 1 = "$(</sys/kernel/kexec_loaded)" ]] ; then
+          echo "kexec kernel has already been loaded, prepare-kexec skipped"
+          exit 0
+        fi
+
+        p=$(readlink -f /nix/var/nix/profiles/system)
+        if ! [[ -d $p ]]; then
+          echo "Could not find system profile for prepare-kexec"
+          exit 1
+        fi
+
+        echo "Loading NixOS system via kexec with kexec timer/IOMMU workarounds."
+        exec kexec --load "$p/kernel" --initrd="$p/initrd" --append="$(cat "$p/kernel-params") init=$p/init intremap=off amd_iommu=off no_timer_check hpet=off initcall_blacklist=amd_pstate_ut_init"
+      '';
     };
-    # Replays any kexec kmsg trace captured before journald died into journald on
-    # next boot (readable via journalctl -t kexec-trace; marker cleared on read).
     # Single-host NVMe pools: if a busy pool could not be exported before kexec,
     # plain zpool import without -f refuses it in the new kernel.
     "zfs-import-gamez".environment.ZFS_FORCE = lib.mkForce "-f";
