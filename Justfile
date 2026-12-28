@@ -514,6 +514,11 @@ music-moss-models *ARGS: music-ops-check
 hdspe-reset:
     bash "{{repo_root}}/modules/hardware/audio/hdspe/reset-dma.sh"
 
+# Read-only check to run before hdspe-reset: live MMIO DMA vs IRQ vs ALSA hw_ptr.
+# Exit 0 healthy/idle, 1 stall fault (save the output before resetting), 2 no card.
+hdspe-diag *ARGS:
+    hdspe-diag {{ARGS}}
+
 # Install chordotomy (beat-aligned chords, key changes, Roman numerals from a
 # recording) as a uv tool plus its Beat This! weights; --check/--dry-run are
 # read-only. It lives in ~/.local, so no rebuild is needed to use it.

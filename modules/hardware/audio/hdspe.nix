@@ -34,6 +34,12 @@ let
   # Output choice (an/aes/spdif/phones) per files/media/hdspe-routing.yaml.
   routingYaml = config.lib.neg.path "files/media/hdspe-routing.yaml";
 
+  # Read-only /proc check: distinguishes frozen FPGA DMA vs stopped IRQs vs stuck
+  # ALSA hw_ptr (state RUNNING is not enough). Run before `just hdspe-reset`.
+  hdspeDiag = pkgs.writeShellScriptBin "hdspe-diag" ''
+    exec ${pkgs.python3}/bin/python3 ${./hdspe/diag.py} "$@"
+  '';
+
   # Gotcha: a live graph rebuild can wedge the playback DMA for good — ALSA still
   # reports RUNNING while hw_ptr and BUF_PTR/BUF_ID stay frozen, replaying the last
   # buffer. Reloading snd_hdspe does not clear it; only `just hdspe-reset`
@@ -52,6 +58,7 @@ in
     # Install pwroute binary
     environment.systemPackages = [
       pkgs.pwroute # PipeWire audio routing tool
+      hdspeDiag # hdspe-diag: read-only DMA/IRQ/ALSA hw_ptr stall check
     ];
 
     # Symlink routing.yaml for pwroute
