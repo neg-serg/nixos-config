@@ -19,6 +19,7 @@
         default = [
           "term" # plain shell (kitty --class term)
           "nwim" # nvim wrapper (kitty --class nwim)
+          "crt" # retro phosphor terminal (kitty-crt, Super+Ctrl+R)
           "teardown" # btop + dmesg/lazytail tabs (M4+d)
           "torrment" # rustmission (M4+t)
           "rebuild" # nixos-rebuild switch (M4+S+n)

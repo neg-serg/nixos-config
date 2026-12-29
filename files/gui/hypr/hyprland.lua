@@ -433,6 +433,8 @@ end)
 hl.bind(M4 .. "+w", hl.dsp.exec_cmd('raise --match "class:regex=' .. m.browser .. '" --launch ' .. browser))
 hl.bind(M4 .. "+x", hl.dsp.exec_cmd('raise --match "class:regex=^term$" --launch "kitty --class term"'))
 hl.bind(M4 .. "+q", hl.dsp.exec_cmd('raise --match "class:regex=^nwim$" --launch "kitty --class nwim -e /home/neg/.local/bin/v"'))
+-- Retro phosphor CRT window (Consoleet Terminus + amber/green/VGA presets, Ctrl+Alt+1/2/3 inside).
+hl.bind(M4 .. "+" .. C .. "+r", hl.dsp.exec_cmd('raise --match "class:regex=^crt$" --launch "kitty-crt"'))
 hl.bind(M4 .. "+b", hl.dsp.exec_cmd('raise --match "class:regex=^mpv$" --launch "~/.local/bin/pl video"'))
 hl.bind(M4 .. "+" .. C .. "+c", hl.dsp.exec_cmd('raise --match "class:regex=^swayimg(_[0-9]+)?$" --launch "swayimg ~/dw"'))
 -- Wallpaper shuffle: a random image from the pool, painted on every output. The
@@ -1013,6 +1015,8 @@ hl.window_rule({ name = "player-no-anim", match = { class = "^(player)$" }, no_a
 
 -- Terminal columns start narrow (other windows use the 0.6 default)
 hl.window_rule({ name = "scrolling-term-width", match = { class = "^(term|nwim)$" }, scrolling_width = 0.5 })
+-- Retro CRT monitor floats and centers at kitty's native cell size (crt.conf sizes it in whole cells).
+hl.window_rule({ name = "retro-crt-float", match = { class = "^(crt)$" }, float = true, center = true })
 -- Per-app column widths: video/pictures/DAW/VDI only read well at full width, chats
 -- want a narrow strip and the browser a bit under the default. Matchers come from cls.
 hl.window_rule({ name = "scrolling-video-width",  match = { class = cls.vid },    scrolling_width = 1.0 })

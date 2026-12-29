@@ -47,6 +47,12 @@
     sonda = {
       enable = mkBool "enable sonda (file manager searching files by content)" false;
     };
+    # Retro phosphor kitty class `--class crt` (Consoleet Terminus, kitty-crt
+    # launcher, Super+Ctrl+R). Installs font/config/launcher only; nothing opens
+    # a window until invoked. Implemented in modules/user/nix-maid/gui/retro-term.nix.
+    retroTerm = {
+      enable = mkBool "enable the retro phosphor kitty window class (crt / kitty-crt)" true;
+    };
     iconTheme = mkOpt lib.types.str "kora-pgrey" "Icon theme to apply system-wide (GTK + Qt).";
     gtkTheme = mkOpt (lib.types.enum [
       "neg-gtk"
