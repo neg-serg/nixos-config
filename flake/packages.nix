@@ -208,6 +208,7 @@
   neomutt = pkgs.neomutt; # terminal mail client (launcher in modules/user/mail.nix)
   perf = pkgs.perf; # linux perf tooling (launcher in modules/monitoring/pkgs)
   worktrunk = pkgs.worktrunk; # git worktree manager `wt` (launcher in modules/cli/dev.nix)
+  browser-use = pkgs.neg.browser-use; # browser automation agent CLI (launcher in modules/cli/browser-use.nix)
 
   # Network pentest on-demand set (launchers in modules/cli/pentest.nix).
   bettercap = pkgs.bettercap; # MITM and network recon framework
