@@ -209,6 +209,7 @@
   perf = pkgs.perf; # linux perf tooling (launcher in modules/monitoring/pkgs)
   worktrunk = pkgs.worktrunk; # git worktree manager `wt` (launcher in modules/cli/dev.nix)
   browser-use = pkgs.neg.browser-use; # browser automation agent CLI (launcher in modules/cli/browser-use.nix)
+  barnes-hut = pkgs.neg.barnes-hut; # Barnes-Hut gravity simulation GUI (launcher in modules/user/nix-maid/apps/gui-apps.nix)
 
   # Network pentest on-demand set (launchers in modules/cli/pentest.nix).
   bettercap = pkgs.bettercap; # MITM and network recon framework

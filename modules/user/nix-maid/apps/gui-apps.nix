@@ -177,6 +177,25 @@ in
           mimeTypes = [ "x-scheme-handler/murglar" ];
           startupWMClass = "com-badmanners-murglar-client-desktop-MainKt";
         })
+
+        # Barnes-Hut N-body gravity simulation on wgpu/Vulkan (github:neg-serg/nixos-pkgs).
+        # ~79 MiB closure stays behind the on-demand root; upstream has no icon.
+        (onDemand {
+          name = "barnes-hut";
+          attr = "barnes-hut";
+        })
+        (pkgs.makeDesktopItem {
+          name = "barnes-hut";
+          desktopName = "Barnes-Hut N-Body";
+          genericName = "Gravity Simulation";
+          comment = "Interactive N-body gravity simulation on Barnes-Hut trees";
+          exec = "barnes-hut";
+          icon = "applications-games";
+          categories = [
+            "Game"
+            "Simulation"
+          ];
+        })
       ];
 
       # Receiving is handled by files/net/firewall-extra.sh rather than
