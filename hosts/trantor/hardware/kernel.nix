@@ -15,8 +15,9 @@ let
   # into `modules.cer` — `neg.signKernelModule` produces it (lib/neg-helpers.nix).
   # Driver IRQ fix: mainline interruptConfirmation for audio+MIDI, hardirq
   # handler (no IRQF_ONESHOT thread masking level INTx), IE_AUDIO re-arm on
-  # prepare. Patch lives with the audio module; package recipe stays in
-  # nixos-pkgs and is only extended with an extra patch here.
+  # prepare, plus review-fixes (control bounds, mixer OOB, teardown/timer
+  # ordering, IRQ sync on release). Patches live next to this file; the package
+  # recipe stays in nixos-pkgs and is only extended here.
   snd-hdspe = neg.signKernelModule pkgs (
     (pkgs.snd-hdspe.override {
       kernel = config.boot.kernelPackages.kernel;
@@ -25,6 +26,12 @@ let
         patches = (old.patches or [ ]) ++ [
           ./snd-hdspe-irq-handshake.patch
         ];
+        # Must run after the recipe's postPatch (del_timer -> timer_delete and
+        # from_timer replacements): patchPhase alone still sees pre-substitution
+        # lines, while this patch's context uses the substituted text.
+        postPatch = (old.postPatch or "") + ''
+          patch -p1 --batch --fuzz=0 < ${./snd-hdspe-review-fixes.patch}
+        '';
       })
   );
 in
