@@ -33,6 +33,7 @@ USER_START=(
 
 GRAPH_STOPPED=0
 DSP_WAS_ACTIVE=no
+AURORA_WAS_ACTIVE=no
 
 log() { printf 'hdspe-reset: %s\n' "$*"; }
 warn() { printf 'hdspe-reset: %s\n' "$*" >&2; }
@@ -93,6 +94,11 @@ start_graph() {
   # use); this only puts back one that was running before the reset.
   if [ "$DSP_WAS_ACTIVE" = yes ]; then
     systemctl --user start camilladsp.service || warn "camilladsp did not start; its router retries"
+  fi
+  # aurora-daemon has Requires=pipewire.service: stopping the graph stops it,
+  # and starting pipewire alone leaves it stopped.
+  if [ "$AURORA_WAS_ACTIVE" = yes ]; then
+    systemctl --user start aurora-daemon.service || warn "aurora-daemon did not start"
   fi
   systemctl --user is-active --quiet pipewire.service wireplumber.service
 }
@@ -317,6 +323,9 @@ main() {
 
   if systemctl --user is-active --quiet camilladsp.service 2> /dev/null; then
     DSP_WAS_ACTIVE=yes
+  fi
+  if systemctl --user is-active --quiet aurora-daemon.service 2> /dev/null; then
+    AURORA_WAS_ACTIVE=yes
   fi
 
   GRAPH_STOPPED=1
