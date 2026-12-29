@@ -63,6 +63,14 @@
     "narHash": "sha256-VCookU2QGck52SKByElhqHY2ZoxSVGSuavEiChalyMo=",
     "lastModified": 1796591109
   },
+  "fast-nix-gc": {
+    "type": "github",
+    "owner": "Mic92",
+    "repo": "fast-nix-gc",
+    "rev": "5d552a66cc7bf355a5381696c133248cb2d6a24e",
+    "narHash": "sha256-WAp8aaPEaaFMOWQHl/Z52kaxgN6hGRp6KniGzMKQmjE=",
+    "lastModified": 1797511410
+  },
   "flake-parts": {
     "type": "github",
     "owner": "hercules-ci",

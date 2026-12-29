@@ -86,6 +86,9 @@
   # the way back is `nixos-rebuild switch --rollback` from a TTY.
   features.nix.pgoNix.enable = true;
 
+  # Manual-run GC and store dedup (no timers); binaries + oneshot units only.
+  features.nix.fastGc.enable = true;
+
   # PATH-level Rust coreutils (experiment; tradeoffs and rollback note live in
   # modules/cli/tools.nix). Set false to get the GNU binaries back.
   features.cli.uutils.enable = true;

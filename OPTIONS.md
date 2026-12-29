@@ -60,6 +60,12 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   `nix-community/nix-index-database` and enables zsh/bash missing-command suggestions via
   `programs.nix-index` (`modules/nix/nix-index.nix`). No `nixindex` timer/service, no `.tack`
   pin, and no automatic package run/install (`NIX_AUTO_RUN` stays unset).
+- **fast-nix-gc** (`features.nix.fastGc.enable`, default off, on for trantor): installs
+  Mic92's `fast-nix-gc` and `fast-nix-optimise` (`pkgs.neg.fast-nix-gc`, tack pin
+  `fast-nix-gc`) and imports upstream's `services.fast-nix-gc` / `services.fast-nix-optimise`
+  units with `automatic = false` (`modules/nix/fast-gc.nix`). No timers: GC and dedup are
+  run by hand (`sudo fast-nix-gc ...`, `sudo fast-nix-optimise ...` or `systemctl start`).
+
 - **Joern** (`features.dev.joern.enable`, default on): puts on-demand launchers for `joern` and its
   companion CLIs on PATH (`modules/dev/joern.nix`); the closure is built on first use and pinned
   under `~/.local/state/nix-apps/joern` instead of entering `system-path` (replaces the bare

@@ -117,6 +117,8 @@ in
     music-ai = callPkg (inputs.music-stack + "/libs/package.nix") { }; # Music-AI payloads (embeddings, CLAP tagging, MTG heads, captioning)
     # Extracted to github:neg-serg/genlc, which owns the crate and its packaging.
     genlc = inputs.genlc.packages.${prev.stdenv.hostPlatform.system}.default; # Genelec SAM monitor control over the GLM USB adapter
+    # Mic92's GC/optimise replacement; callPackage builds its recipe against this package set.
+    fast-nix-gc = final.callPackage (inputs.fast-nix-gc + "/nix/package.nix") { }; # faster nix-collect-garbage and nix-store --optimise
     # Extracted to github:neg-serg/telegram-notify, which owns the build and its tests.
     telegram-notify = inputs.telegram-notify.packages.${prev.stdenv.hostPlatform.system}.default; # Rust Telegram notification binaries (calendar, pill, bot, alert scanner/bridge, zfs watch)
     # Extracted to github:neg-serg/sing-box-proxy, which owns the build. The host

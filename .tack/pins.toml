@@ -28,6 +28,9 @@ url = "github:DeterminateSystems/determinate?rev=5f516660eb6faa93f5cb83ef4933459
 [inputs.determinate.follows]
 nix = "nix-src"
 
+[inputs.fast-nix-gc]
+url = "github:Mic92/fast-nix-gc?rev=5d552a66cc7bf355a5381696c133248cb2d6a24e"
+
 [inputs.flake-parts]
 url = "github:hercules-ci/flake-parts?rev=ea2630b7470978622c7689a1ff75d2b389175399"
 

@@ -13,6 +13,8 @@
 
     nixIndex.enable = mkBool "enable nix-locate and missing-command hints from a prebuilt small database (no nixindex timer)" true;
 
+    fastGc.enable = mkBool "install fast-nix-gc / fast-nix-optimise CLIs and manual oneshot units (no timers)" false;
+
     # PGO build of Determinate Nix (github:neg-serg/nix-optimized): the same 3.23.3
     # source the host already runs, rebuilt with a profile trained on this
     # repo's own evaluation plus the five eval-speedup patches it accepts.

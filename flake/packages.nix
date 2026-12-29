@@ -27,6 +27,7 @@
   neru = pkgs.neg.neru; # Desktop keyboard navigation: hints, grids, vim-style modes (upstream main)
 
   tint = pkgs.neg.tint; # colouriser for CLI output (scanners + per-tool rulesets)
+  fast-nix-gc = pkgs.neg.fast-nix-gc; # faster nix-collect-garbage and nix-store --optimise
   llm-proxy = pkgs.neg.llm-proxy; # OpenAI-compatible guard in front of llama-swap (context budget + tool protocol)
   # Install with `nix profile install .#omniroute` or run with `nix run
   # .#omniroute`; this attr alone does not add the gateway to the NixOS closure.
