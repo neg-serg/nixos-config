@@ -365,13 +365,13 @@ main() {
     rc=1
   }
 
-  # The controls are MIXER name 'Chn', index N — `cget "Chn 3"` and
-  # `cget "Chn,3"` are both wrong (control vs simple-control syntax); only the
-  # sget/sset comma form reads and writes them.
+  # The controls are MIXER name 'Chn', matrix index N (AES = Chn,9 on AIO Pro) —
+  # `cget "Chn 9"` and `cget "Chn,9"` are both wrong (control vs simple-control
+  # syntax); only the sget/sset comma form reads and writes them.
   if command -v amixer > /dev/null 2>&1; then
-    mixer_value=$(amixer -c "$card" sget "Chn,3" 2> /dev/null || true)
+    mixer_value=$(amixer -c "$card" sget "Chn,9" 2> /dev/null || true)
     if [[ $mixer_value == *"100%"* ]]; then
-      log "mixer verified: Chn,3 is at unity"
+      log "mixer verified: Chn,9 is at unity"
     else
       warn "the mixer is not at unity; run: sudo systemctl restart hdspe-init-mixer"
       rc=1

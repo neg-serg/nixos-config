@@ -35,9 +35,10 @@ if [ "$ok" -eq 0 ]; then
   exit 1
 fi
 
-# The monitors hang on the AES pair (ports.out: 3=AES.L, 4=AES.R); claim the
-# run only when both read back at unity.
-for chn in 3 4; do
+# The monitors hang on the AES pair. 'Chn,N' indexes matrix cell (N-1, N-1) by
+# hardware/DMA channel, where AES is 8/9 on AIO Pro (ports.out 3=AES.L is a
+# logical port index, not the Chn index); claim only when Chn,9/10 read at unity.
+for chn in 9 10; do
   value=$("$amixer_bin" -c "$card" sget "Chn,$chn" 2> /dev/null || true)
   if [[ $value != *"100%"* ]]; then
     echo "hdspe-init-mixer: AES channel Chn,$chn is not at unity on card $card" >&2
