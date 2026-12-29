@@ -191,6 +191,9 @@ in
           lib.optionals perfEnabled perf_params
           ++ game_affinity_params
           ++ extra_security
+          # page_poison takes precedence over init_on_alloc/init_on_free in
+          # mm/mm_init.c (mem_debugging_and_hardening_init), disabling heap zeroing
+          # from extra_security and logging "will take precedence" in dmesg.
           ++ lib.optionals (config.profiles.security.enable or false) [ "page_poison=1" ];
       };
     }
