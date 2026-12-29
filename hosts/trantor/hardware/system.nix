@@ -6,6 +6,11 @@
   pkgs,
   config,
 }:
+let
+  # Appended to the booted BLS entry's options by `systemctl kexec --kernel-cmdline=`
+  # (uses kernel's kexec_file_load). Same kexec-only workarounds as prepare-kexec.
+  kexecWorkaroundParams = "intremap=off amd_iommu=off no_timer_check hpet=off initcall_blacklist=amd_pstate_ut_init";
+in
 {
   # Rename NICs to stable names via systemd-networkd link files
   networkLinks = {
@@ -88,7 +93,7 @@
         exit 0
       fi
       echo "=== Kexec'ing into new generation ==="
-      exec /run/wrappers/bin/sudo ${config.systemd.package}/bin/systemctl kexec
+      exec /run/wrappers/bin/sudo ${config.systemd.package}/bin/systemctl kexec --kernel-cmdline='${kexecWorkaroundParams}'
     '';
   };
 
@@ -108,6 +113,9 @@
         IFS= read -r -t 300 cmd || exit 1
         if [ "$cmd" != go ]; then
           exit 0
+        fi
+        if [ "$action" = kexec ]; then
+          exec ${config.systemd.package}/bin/systemctl kexec --kernel-cmdline='${kexecWorkaroundParams}'
         fi
         exec ${config.systemd.package}/bin/systemctl "$action"
       '';
