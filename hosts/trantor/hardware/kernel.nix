@@ -13,10 +13,19 @@ let
   # snd-hdspe's installPhase is a bare `install *.ko`, which skips kbuild's
   # `modules_install` and therefore the module certificate nixpkgs concatenates
   # into `modules.cer` — `neg.signKernelModule` produces it (lib/neg-helpers.nix).
+  # Driver IRQ fix: mainline interruptConfirmation for audio+MIDI, hardirq
+  # handler (no IRQF_ONESHOT thread masking level INTx), IE_AUDIO re-arm on
+  # prepare. Patch lives with the audio module; package recipe stays in
+  # nixos-pkgs and is only extended with an extra patch here.
   snd-hdspe = neg.signKernelModule pkgs (
-    pkgs.snd-hdspe.override {
+    (pkgs.snd-hdspe.override {
       kernel = config.boot.kernelPackages.kernel;
-    }
+    }).overrideAttrs
+      (old: {
+        patches = (old.patches or [ ]) ++ [
+          ./snd-hdspe-irq-handshake.patch
+        ];
+      })
   );
 in
 {

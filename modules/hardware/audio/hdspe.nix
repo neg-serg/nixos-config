@@ -60,11 +60,10 @@ let
     )
   );
 
-  # Gotcha: a live graph rebuild or IRQ-thread stall can wedge audio delivery —
-  # ALSA reports RUNNING and DMA advances, but IRQs stop (FAULT_IRQ) or BUF_PTR
-  # freezes. trigger/prepare never re-assert IE_AUDIO; hdspe-watchdog detects a
-  # sustained stall in RUNNING PCM and starts hdspe-reset-card.service (PCIe
-  # reset + mixer init) without a password. Manual fallback: `just hdspe-reset`.
+  # Watchdog is now a backup: snd-hdspe-irq-handshake.patch (applied to
+  # boot.extraModulePackages in hosts/trantor/hardware/kernel.nix) moves IRQs to
+  # hardirq and re-arms IE_AUDIO in prepare. If a stall still escapes both, a
+  # sustained RUNNING-PCM stall in hdspe-watchdog starts hdspe-reset-card.service.
 in
 {
   options.hardware.audio.hdspe = {
@@ -200,13 +199,16 @@ in
           ACTION=="add|bind", SUBSYSTEM=="pci", ENV{PCI_ID}=="1D18:3FC6", TAG+="systemd", ENV{SYSTEMD_WANTS}+="hdspe-irq-tune.service"
         '';
 
-        # Same narrow polkit boundary as agent-switch.nix: one unit, verb start only.
-        # The unit only resets this PCI function and restarts its fixed mixer unit.
+        # Same narrow polkit boundary as agent-switch.nix: two fixed units, verb
+        # start only. One resets the PCI function, the other reloads its module.
         security.polkit.extraConfig = ''
           polkit.addRule(function(action, subject) {
             if (
               action.id == "org.freedesktop.systemd1.manage-units" &&
-              action.lookup("unit") == "hdspe-reset-card.service" &&
+              (
+                action.lookup("unit") == "hdspe-reset-card.service" ||
+                action.lookup("unit") == "hdspe-module-reload.service"
+              ) &&
               action.lookup("verb") == "start" &&
               subject.user == "${config.lib.neg.mainUser}"
             ) {
@@ -215,6 +217,46 @@ in
           });
         '';
       }
+
+      (
+        let
+          modDir = config.boot.kernelPackages.kernel.modDirVersion;
+          koRel = "lib/modules/${modDir}/kernel/sound/pci/hdsp/snd-hdspe.ko";
+          curPkg = lib.findFirst (p: (p.pname or "") == "snd-hdspe") null config.boot.extraModulePackages;
+          prevSigned = neg.signKernelModule pkgs (
+            pkgs.snd-hdspe # RME HDSPe driver (unpatched fallback module)
+            .override
+              { kernel = config.boot.kernelPackages.kernel; }
+          );
+          reloadModuleScript = pkgs.writeShellScript "hdspe-module-reload" (
+            builtins.readFile (
+              pkgs.replaceVars ./hdspe/reload-module-root.sh {
+                newKo = if curPkg != null then "${curPkg}/${koRel}" else "/nonexistent-snd-hdspe.ko";
+                prevKo = "${prevSigned}/${koRel}";
+              }
+            )
+          );
+        in
+        {
+          systemd.services.hdspe-module-reload = systemdUser.mkSystemService {
+            description = "Reload patched snd-hdspe module in place (caller stops user graph)";
+            presets = [ "oneshot" ];
+            unitConfig.StartLimitIntervalSec = 0;
+            serviceConfig = {
+              ExecStart = "${reloadModuleScript}";
+              TimeoutStartSec = "60s";
+              Environment = "PATH=${
+                lib.makeBinPath [
+                  pkgs.kmod # insmod, rmmod multicall binaries
+                  pkgs.coreutils # cat, basic utilities
+                  pkgs.systemd # systemctl restart/start mixer and IRQ tune units
+                  pkgs.bash # unit script interpreter support
+                ]
+              }";
+            };
+          };
+        }
+      )
 
       (systemdUser.mkUserTimer {
         name = "hdspe-watchdog";

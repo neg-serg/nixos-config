@@ -1,8 +1,7 @@
 set -euo pipefail
 
-# Keep snd_hdspe's threaded IRQ above userspace RT audio threads (PipeWire FIFO
-# 20, CamillaDSP FIFO 19) on one thread-0 CPU. With `threadirqs` on a level IO-APIC
-# pin, a starved IRQ thread leaves the pin masked until the thread runs.
+# Pin snd_hdspe IRQ delivery to one thread-0 CPU; if a threaded IRQ thread exists
+# (non-hardirq module builds), also lift it above PipeWire/CamillaDSP RT threads.
 slot=""
 for dev in /sys/bus/pci/devices/*; do
   [ -r "$dev/vendor" ] || continue
