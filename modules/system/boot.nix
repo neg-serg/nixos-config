@@ -18,7 +18,9 @@
       # picked one and keeps random-seed / boot-counting state. Its menu is the
       # only one now — no second-stage menu in front of it.
       systemd-boot = {
-        enable = true;
+        # mkDefault lets Lanzaboote (boot/lanzaboote.nix) turn this off with
+        # priority 100 without mkForce; external.nix also uses mkDefault.
+        enable = lib.mkDefault true;
         configurationLimit = 25; # Keep at most 25 generations in boot menu
         # Fix the GOP mode once, as early as the firmware allows: systemd-boot
         # hands its framebuffer to the kernel, simpledrm inherits it, and the

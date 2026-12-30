@@ -264,6 +264,9 @@
   # are kmodigest-signed and trusted from modules.cer embedded in the boot image.
   # Flipping off drops module.sig_enforce=1 and restores the plain kernel image.
   features.security.moduleSigEnforce.enable = true;
+  # Lanzaboote Secure Boot UKIs signed with /var/lib/sbctl keys. Stage 1: Secure Boot
+  # in UEFI stays off until key enrollment in Setup Mode is done on the host.
+  features.security.lanzaboote.enable = true;
 
   # nixpkgs 26.05: service users need explicit isSystemUser + group.
   # Defined at host level because server modules gate behind mkIf cfg.enable,

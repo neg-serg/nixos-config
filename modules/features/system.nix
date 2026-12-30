@@ -143,6 +143,7 @@
     "modules/servers/openssh/"
     "modules/security/"
     "modules/system/users.nix"
+    "modules/system/boot/"
     "modules/features/system.nix"
     "modules/features/security.nix"
     "modules/user/nix-maid/sys/secrets.nix"

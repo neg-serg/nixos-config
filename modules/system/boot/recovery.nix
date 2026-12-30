@@ -184,6 +184,7 @@ let
   osRelease = pkgs.writeText "recovery-os-release" ''
     NAME="NixOS Recovery"
     PRETTY_NAME="NixOS Recovery"
+    SORT_KEY=zz-recovery
     ID=nixos
     ID_LIKE=nixos
     VERSION="recovery"
@@ -201,48 +202,51 @@ let
       --output $out
   '';
 in
-lib.mkIf (cfg.enable && config.boot.loader.systemd-boot.enable) {
-  system.build.recoveryImage = image;
+lib.mkMerge [
+  (lib.mkIf cfg.enable {
+    system.build.recoveryImage = image;
+  })
+  (lib.mkIf (cfg.enable && config.boot.loader.systemd-boot.enable) {
+    # Outside /EFI/Linux on purpose: systemd-boot auto-discovers files there as
+    # Type #2 entries, which would duplicate recovery.conf and leave its menu
+    # position to the sorting rules; the firmware entry points at this path too.
+    boot.loader.systemd-boot.extraFiles = {
+      "EFI/recovery/nixos-recovery.efi" = image;
+    };
 
-  # Outside /EFI/Linux on purpose: systemd-boot auto-discovers files there as
-  # Type #2 entries, which would duplicate recovery.conf and leave its menu
-  # position to the sorting rules; the firmware entry points at this path too.
-  boot.loader.systemd-boot.extraFiles = {
-    "EFI/recovery/nixos-recovery.efi" = image;
-  };
+    boot.loader.systemd-boot.extraEntries = {
+      "recovery.conf" = ''
+        title NixOS Recovery
+        efi /EFI/recovery/nixos-recovery.efi
+        sort-key zz-recovery
+      '';
+    };
 
-  boot.loader.systemd-boot.extraEntries = {
-    "recovery.conf" = ''
-      title NixOS Recovery
-      efi /EFI/recovery/nixos-recovery.efi
-      sort-key zz-recovery
-    '';
-  };
-
-  # Register the firmware boot entry once. `extraInstallCommands` runs as root
-  # from the systemd-boot installer on every switch; the label check keeps it
-  # idempotent, and every failure is non-fatal (a missing NVRAM entry must not
-  # abort an activation).
-  boot.loader.systemd-boot.extraInstallCommands = ''
-    # /boot can sit on a mount stack (systemd's autofs unit above the vfat
-    # mount), so findmnt prints one source per layer: take the innermost line,
-    # and keep each lsblk probe non-fatal — extraInstallCommands runs under
-    # `set -eu` and must never abort an activation.
-    rec_src=$(${pkgs.util-linux}/bin/findmnt -no SOURCE ${config.boot.loader.efi.efiSysMountPoint} 2>/dev/null | ${pkgs.coreutils}/bin/tail -n1) || rec_src=""
-    if [ -n "$rec_src" ]; then
-      rec_disk=$(${pkgs.util-linux}/bin/lsblk -no PKNAME "$rec_src" 2>/dev/null) || rec_disk=""
-      rec_part=$(${pkgs.util-linux}/bin/lsblk -no PARTN "$rec_src" 2>/dev/null) || rec_part=""
-      if [ -n "$rec_disk" ] && [ -n "$rec_part" ] && [ -b "/dev/$rec_disk" ]; then
-        if ! ${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null \
-          | ${pkgs.gnugrep}/bin/grep -q 'NixOS Recovery'; then
-          ${pkgs.efibootmgr}/bin/efibootmgr -q -c \
-            -d "/dev/$rec_disk" -p "$rec_part" \
-            -L 'NixOS Recovery' -l '\EFI\recovery\nixos-recovery.efi' \
-            || echo "recovery: unable to register the UEFI boot entry" >&2
+    # Register the firmware boot entry once. `extraInstallCommands` runs as root
+    # from the systemd-boot installer on every switch; the label check keeps it
+    # idempotent, and every failure is non-fatal (a missing NVRAM entry must not
+    # abort an activation).
+    boot.loader.systemd-boot.extraInstallCommands = ''
+      # /boot can sit on a mount stack (systemd's autofs unit above the vfat
+      # mount), so findmnt prints one source per layer: take the innermost line,
+      # and keep each lsblk probe non-fatal — extraInstallCommands runs under
+      # `set -eu` and must never abort an activation.
+      rec_src=$(${pkgs.util-linux}/bin/findmnt -no SOURCE ${config.boot.loader.efi.efiSysMountPoint} 2>/dev/null | ${pkgs.coreutils}/bin/tail -n1) || rec_src=""
+      if [ -n "$rec_src" ]; then
+        rec_disk=$(${pkgs.util-linux}/bin/lsblk -no PKNAME "$rec_src" 2>/dev/null) || rec_disk=""
+        rec_part=$(${pkgs.util-linux}/bin/lsblk -no PARTN "$rec_src" 2>/dev/null) || rec_part=""
+        if [ -n "$rec_disk" ] && [ -n "$rec_part" ] && [ -b "/dev/$rec_disk" ]; then
+          if ! ${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null \
+            | ${pkgs.gnugrep}/bin/grep -q 'NixOS Recovery'; then
+            ${pkgs.efibootmgr}/bin/efibootmgr -q -c \
+              -d "/dev/$rec_disk" -p "$rec_part" \
+              -L 'NixOS Recovery' -l '\EFI\recovery\nixos-recovery.efi' \
+              || echo "recovery: unable to register the UEFI boot entry" >&2
+          fi
+        else
+          echo "recovery: cannot derive a disk/partition from $rec_src" >&2
         fi
-      else
-        echo "recovery: cannot derive a disk/partition from $rec_src" >&2
       fi
-    fi
-  '';
-}
+    '';
+  })
+]
