@@ -173,10 +173,9 @@ in
     # nixpkgs ZFS module contributes `boot.kernelPackages.zfs_2_4` itself
     # (nixos/modules/tasks/filesystems/zfs.nix), so signing at the source covers
     # that entry too — and adding our own copy on top is what produced two
-    # zfs-kernel drvs in the list. asus-ec-sensors is signed the same way, so
-    # every consumer of these attributes gets the cert-bearing build.
+    # zfs-kernel drvs in the list.
     kernelPackages.extend (
-      _self: super: {
+      _self: _super: {
         zfs_2_4 = neg.signKernelModule pkgs (
           pkgs.callPackage zfsGeneric {
             configFile = "kernel";
@@ -197,7 +196,6 @@ in
             ];
           } zfsArgs
         );
-        asus-ec-sensors = neg.signKernelModule pkgs super.asus-ec-sensors;
       }
     )
   );

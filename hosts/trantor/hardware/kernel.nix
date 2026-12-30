@@ -69,10 +69,9 @@ in
     "zfs.zfs_arc_max=17179869184" # Cap ARC at 16GB on 64GB system (default: ~32GB auto)
   ];
 
-  # Load ASUS EC sensor driver for detailed telemetry + OpenRGB access
+  # Preloaded drivers and hardware helper modules.
   kernelModules = [
     "ec_sys"
-    "asus_ec_sensors"
     "mt7925e" # MT7927 WiFi, in-tree since 7.3 (CONFIG_MT7925E, overlay.config H22) — preloaded before lockKernelModules
     "snd-hdspe" # RME HDSPe driver (replaces in-tree snd-hdspm)
     "hid-playstation" # PlayStation controllers (DS4, DualSense, Edge) — pre-loaded before lockKernelModules
@@ -98,11 +97,8 @@ in
     "exfat"
     "udf"
     "nls_utf8"
-    # snd-usb-audio is NOT pre-loaded: with features.security.lockKernelModules
-    # off, modalias autoload brings it in for real gear (the Osmose), while a
-    # preload makes systemd-modules-load wait for the onboard ASUS "USB Audio"
-    # (0b05:1b7c) — 2026-10-01: the device showed up 2 m 18 s into the boot, so
-    # the unit sat there for ~2.5 min. Autoload does the same job in background.
+    # snd-usb-audio is left to modalias autoload (webcam mics, USB MIDI) so
+    # systemd-modules-load does not block on USB audio probing.
   ];
 
   # amneziawg disabled — incompatible with certain kernel versions (ipv6_stub removed).
@@ -110,21 +106,12 @@ in
   # `boot.kernelPackages.zfs_2_4` itself (nixos/modules/tasks/filesystems/zfs.nix),
   # and that attribute is already signed in modules/system/kernel/localmodconfig.nix —
   # listing it again was what put two zfs-kernel drvs into the closure.
-  # The signing of asus-ec-sensors lives there too.
-  extraModulePackages =
-    lib.optional (builtins.hasAttr "asus-ec-sensors" config.boot.kernelPackages)
-      config.boot.kernelPackages."asus-ec-sensors"
-    ++ [ snd-hdspe ];
+  extraModulePackages = [ snd-hdspe ];
 
-  # Load heavy GPU driver early in initrd to reduce userspace module-load time.
-  # snd-seq loads here too: security.lockKernelModules sets
-  # kernel.modules_disabled=1 during the real boot, after which NO module can
-  # be loaded (silent EPERM). The initrd runs before that lock, so ALSA MIDI
-  # (aconnect, Vital/SuperDirt MIDI) must come up here.
+  # Load amdgpu and ALSA sequencer modules early in initrd to cut userspace load time.
   initrdKernelModules = [
-    "vfio_pci" # bind iGPU (vfio-pci.ids) BEFORE amdgpu claims it
     "amdgpu"
-    "snd-seq" # ALSA sequencer core — MIDI (loaded pre-lock)
+    "snd-seq" # ALSA sequencer core — MIDI
     "snd-seq-midi" # ALSA sequencer raw MIDI clients
   ];
 

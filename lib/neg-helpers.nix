@@ -38,8 +38,8 @@ rec {
   # Sign an out-of-tree kernel module. nixpkgs concatenates the `<mod>.ko.cer` files written by
   # `modules_install` into modules.cer and exits 123 if one is missing, so packages whose
   # installPhase is a bare `install *.ko` get the certificate from kmodigest instead.
-  # preFixup, not postInstall: asus-ec-sensors and snd-hdspe replace installPhase wholesale, so
-  # a postInstall hook never runs. `chmod u+w` first: they install -m444, and kmodigest then
+  # preFixup, not postInstall: snd-hdspe replaces installPhase wholesale, so
+  # a postInstall hook never runs. `chmod u+w` first: modules install -m444, and kmodigest then
   # writes only the `.cer` and exits 0 with the module unsigned.
   # Strip DWARF before signing: DW_AT_comp_dir would pull ~500 MiB of linux-<ver>-dev into the
   # closure, and the ELF must not be rewritten afterwards (the signature sits at the tail).
