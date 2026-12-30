@@ -299,10 +299,10 @@ rec {
   #
   # Service defaults, every one overridable through `serviceConfig`: Type =
   # "oneshot", Restart = on-failure with RestartSec = 60 (`restart = null`
-  # drops both), TimeoutStartSec = 1h, Nice = 10 + idle IO, StateDirectory when
-  # given, and the sandbox group NoNewPrivileges + PrivateTmp +
-  # ProtectSystem = full + ProtectHome = read-only. A task that writes outside
-  # /var (and outside its StateDirectory) sets `sandbox = false`.
+  # drops both), TimeoutStartSec = 1h, Nice = 10, StateDirectory when given,
+  # and the sandbox group NoNewPrivileges + PrivateTmp + ProtectSystem = full +
+  # ProtectHome = read-only. A task that writes outside /var (and outside its
+  # StateDirectory) sets `sandbox = false`.
   # Scheduling: Unit = <name>.service and WantedBy = timers.target; unless
   # `networkOnline = false`, After = Wants = network-online.target (`after`
   # appends extra After= entries).
@@ -331,7 +331,6 @@ rec {
       accuracySec ? null,
       timeoutStartSec ? "1h",
       nice ? 10,
-      ioSchedulingClass ? "idle",
       sandbox ? true,
       networkOnline ? true,
       after ? [ ],
@@ -362,7 +361,6 @@ rec {
           RestartSec = if restart == null then null else restartSec;
           TimeoutStartSec = timeoutStartSec;
           Nice = nice;
-          IOSchedulingClass = ioSchedulingClass;
           StateDirectory = stateDirectory;
         }
         // hardened

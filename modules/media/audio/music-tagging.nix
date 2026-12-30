@@ -149,9 +149,9 @@ in
           # the machine is up so a flaky 04:00 run (network down, interrupted
           # model fetch) does not postpone the refresh a whole week.
           RestartSec = "15min";
-          # Background refresh: yield CPU and disk to interactive work.
+          # Background refresh: yield CPU to interactive work (ioprio classes
+          # are a no-op under the NVMe `none` scheduler).
           Nice = 10;
-          IOSchedulingClass = "idle";
           # A crashing inference leaves a ~1.6 GiB gpucore.* file behind (the
           # ROCm fault on 2026-10-12 did); a timer must never do that.
           LimitCORE = 0;
