@@ -38,6 +38,11 @@ in
     "drm.edid_firmware=DP-2:edid/mpg321ux-240-preferred.bin"
     "mem_sleep_default=deep" # Prefer deep sleep (S3) for suspend
     "8250.nr_uarts=0" # Skip legacy UART probing
+    # Initial IRQ default affinity before early alloc_desc. IRQF_NOBALANCING IRQs
+    # (snd_hdspe) skip irq_setup_affinity and have 0444 smp_affinity files, so
+    # without this they keep 0-31 and land on V-Cache gaming CPUs (CPU1 observed).
+    # Kernel adds boot CPU0; disjoint from gamingCpuSet (1-3,16-19). Needs reboot.
+    "irqaffinity=4-15,20-31"
     # Disable ASPM entirely — prevents NVMe D3cold wake delays on AMD/X670E.
     # This is also the only ASPM lever this host needs for the MT7927: with ASPM
     # off the kernel exposes no link/* attributes at all (aspm_ctrl_attrs_are_visible

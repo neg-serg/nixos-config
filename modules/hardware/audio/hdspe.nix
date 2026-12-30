@@ -49,7 +49,14 @@ let
       "$@"
   '';
 
-  irqTuneScript = pkgs.writeShellScript "hdspe-irq-tune" (builtins.readFile ./hdspe/irq-tune.sh);
+  irqTuneScript = pkgs.writeShellScript "hdspe-irq-tune" (
+    builtins.readFile (
+      pkgs.replaceVars ./hdspe/irq-tune.sh {
+        gamingCpus = config.profiles.performance.gamingCpuSet or "1-3,16-19";
+        pinCpu = "12";
+      }
+    )
+  );
 
   resetCardRootScript = pkgs.writeShellScript "hdspe-reset-card" (
     builtins.readFile (
@@ -180,16 +187,19 @@ in
           };
         };
 
-        # Re-applies IRQ affinity + FIFO 90 on every card bind (boot and PCIe reset).
+        # Pins IRQ to CPU 12 when writable; with IRQF_NOBALANCING verifies the
+        # boot irqaffinity= mask keeps IRQ off gaming CPUs. Ordered after the
+        # global irq-affinity-fix pass so it cannot overwrite the pin.
         systemd.services.hdspe-irq-tune = systemdUser.mkSystemService {
-          description = "Pin RME HDSPe IRQ to one thread-0 CPU at FIFO 90";
+          description = "Pin or verify RME HDSPe IRQ off gaming CPUs";
           presets = [ "oneshot" ];
+          after = [ "irq-affinity-fix.service" ];
           serviceConfig = {
             ExecStart = "${irqTuneScript}";
             Environment = "PATH=${
               lib.makeBinPath [
-                pkgs.coreutils # cat, sleep, seq
-                pkgs.util-linux # chrt for IRQ thread priority
+                pkgs.coreutils # cat, sleep
+                pkgs.util-linux # chrt when IRQ runs threaded
               ]
             }";
           };
@@ -223,16 +233,13 @@ in
           modDir = config.boot.kernelPackages.kernel.modDirVersion;
           koRel = "lib/modules/${modDir}/kernel/sound/pci/hdsp/snd-hdspe.ko";
           curPkg = lib.findFirst (p: (p.pname or "") == "snd-hdspe") null config.boot.extraModulePackages;
-          prevSigned = neg.signKernelModule pkgs (
-            pkgs.snd-hdspe # RME HDSPe driver (unpatched fallback module)
-            .override
-              { kernel = config.boot.kernelPackages.kernel; }
-          );
+          # Fallback is the booted kernel's module, not a rebuild of pkgs.snd-hdspe
+          # in the new toplevel (that rebuild is the same store path as curPkg).
           reloadModuleScript = pkgs.writeShellScript "hdspe-module-reload" (
             builtins.readFile (
               pkgs.replaceVars ./hdspe/reload-module-root.sh {
                 newKo = if curPkg != null then "${curPkg}/${koRel}" else "/nonexistent-snd-hdspe.ko";
-                prevKo = "${prevSigned}/${koRel}";
+                prevKo = "/run/booted-system/kernel-modules/${koRel}";
               }
             )
           );

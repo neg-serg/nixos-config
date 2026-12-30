@@ -157,7 +157,7 @@ def classify(m):
             "FAULT_IRQ",
             1,
             f"{extra} (d_irq={m['d_irq']}, expected ~{m['expected_irq']})",
-            "`just hdspe-reset` recovers it (trigger/prepare never re-assert IE_AUDIO in this driver).",
+            "PCM reopen re-asserts IE_AUDIO via snd_hdspe_prepare; if still stuck, recover with `just hdspe-reset`.",
         )
     if m["state"] != "RUNNING":
         return (
