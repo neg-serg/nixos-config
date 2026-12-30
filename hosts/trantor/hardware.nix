@@ -48,8 +48,6 @@ in
   profiles = {
     performance = {
       enable = true;
-      # Avoid double compression
-      zswap.enable = lib.mkDefault false;
       # Optimize initrd compression (smaller image, slower rebuilds)
       optimizeInitrdCompression = true;
       quietBoot = true; # Reduce boot verbosity to speed kernel + userspace stage slightly
@@ -66,7 +64,8 @@ in
       disableMitigations = false;
       disableAudit = false;
       skipCryptoSelftests = false;
-      lowLatencyScheduling = true; # threadirqs + preempt=full — reduces IRQ jitter for audio/gaming
+      # lowLatencyScheduling stays default true (preempt=full only). No threadirqs:
+      # RME HDSPe opts out via IRQF_NO_THREAD and SCHED_FIFO IRQ threads preempt games.
       noreplaceSmp = false; # Allow SMP alternatives patching on Zen 5 dual-CCD (9950X3D)
       # ASUS AM5 + NVMe D3cold workaround: disable ASPM + PCIe port PM
       pciePerformance = false;

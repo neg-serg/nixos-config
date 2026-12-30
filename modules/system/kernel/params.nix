@@ -27,13 +27,6 @@ let
     "rd.systemd.show_status=false"
     "rd.udev.log_priority=3"
     # Lower kernel and userspace verbosity on the console
-    # loglevel=2 (not 3) also hides KERN_CRIT console output: amdgpu prints
-    # "Overdrive is enabled, please disable it before reporting any bugs..." at
-    # KERN_CRIT on every boot as long as the overdrive bit (0x4000) is set in
-    # amdgpu.ppfeaturemask (see hosts/trantor/hardware.nix) — that bit must stay on
-    # for CoreCtrl UV/OC. The line stays in the journal (kernel messages go to
-    # /dev/kmsg and bypass journald's LogFilterPatterns, which is unit-only).
-    "loglevel=2"
     "udev.log_priority=3"
     "systemd.show_status=false"
     "vt.global_cursor_default=0"
@@ -41,8 +34,7 @@ let
   extra_security = [
     "page_alloc.shuffle=1"
     "slab_nomerge"
-    "init_on_alloc=1"
-    "randomize_kstack_offset=on"
+    # init_on_alloc and randomize_kstack_offset already default to on in .config
     "vsyscall=none"
     # No "debugfs=off": usbmon, the only way to read the undocumented Genelec
     # GLM/GNet wire protocol, is reachable exclusively through debugfs. The
@@ -54,7 +46,6 @@ let
   usb_noautosuspend = [ "usbcore.autosuspend=-1" ]; # avoid hiccups
   no_watchdog = [
     "nowatchdog"
-    "kernel.nmi_watchdog=0"
   ];
   base_params = [
     # Keep classic interface names for consistency
@@ -78,10 +69,7 @@ let
     ++ lib.optionals config.profiles.performance.skipCryptoSelftests [ "cryptomgr.notests" ]
     ++ lib.optionals config.profiles.performance.noreplaceSmp [ "noreplace-smp" ]
     ++ lib.optionals config.profiles.performance.pciePerformance [ "pcie_aspm=performance" ]
-    ++ lib.optionals config.profiles.performance.lowLatencyScheduling [
-      "preempt=full"
-      "threadirqs"
-    ]
+    ++ lib.optionals config.profiles.performance.lowLatencyScheduling [ "preempt=full" ]
     ++ lib.optionals config.profiles.performance.fastRCU [ "rcupdate.rcu_expedited=1" ]
     ++ lib.optionals config.profiles.performance.trustTSC [ "tsc=reliable" ]
     ++ lib.optionals config.profiles.performance.disableSplitLockDetect [ "split_lock_detect=off" ]
@@ -192,8 +180,8 @@ in
           ++ game_affinity_params
           ++ extra_security
           # page_poison takes precedence over init_on_alloc/init_on_free in
-          # mm/mm_init.c (mem_debugging_and_hardening_init), disabling heap zeroing
-          # from extra_security and logging "will take precedence" in dmesg.
+          # mm/mm_init.c (mem_debugging_and_hardening_init), disabling default
+          # heap zeroing and logging "will take precedence" in dmesg.
           ++ lib.optionals (config.profiles.security.enable or false) [ "page_poison=1" ];
       };
     }

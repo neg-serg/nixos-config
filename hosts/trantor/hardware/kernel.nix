@@ -50,8 +50,6 @@ in
     # it must be in the initramfs — amdgpu reads the EDID there, before stage 2
     # has mounted /run/booted-system.
     "drm.edid_firmware=DP-2:edid/mpg321ux-240-preferred.bin"
-    "lru_gen=1" # Enable multi-gen LRU page reclaim
-    "lru_gen.min_ttl_ms=1000" # Min TTL for multi-gen LRU
     "mem_sleep_default=deep" # Prefer deep sleep (S3) for suspend
     "8250.nr_uarts=0" # Skip legacy UART probing
     # Disable ASPM entirely — prevents NVMe D3cold wake delays on AMD/X670E.
@@ -60,9 +58,7 @@ in
     # returns 0 when aspm_disabled), so the old per-device udev rule could never
     # have written link/l1_aspm — and the card enumerates as 14c3:6639, not 0x7927.
     "pcie_aspm=off"
-    "amd_pstate=active" # AMD P-State active mode: fastest transitions, native Zen 5 support
     "pcie_port_pm=off" # Disable PCIe port power management — keeps NVMe accessible during import
-    "nvme_core.io_timeout=4294967295" # Max NVMe I/O timeout
     "amdgpu.ppfeaturemask=0xffffffff" # Enable all AMD GPU overdrive features
     # ^ 0x4000 (overdrive bit) makes amdgpu log a KERN_CRIT notice on every boot.
     #   It cannot be suppressed selectively — hidden from the console via
@@ -83,7 +79,6 @@ in
     # ZFS NVMe I/O tuning: parallelize metadata reads, batch writes, cap ARC
     "zfs.zfs_vdev_async_read_max_active=8" # 2.7x default (3): parallel metadata reads for NVMe pool import
     "zfs.zfs_vdev_aggregation_limit_non_rotating=1048576" # 8x default (128K): 1MB I/O aggregation for NVMe
-    "zfs.zfs_async_block_max_blocks=100000" # Cap async destroy to prevent OOM on post-crash pool import
     "zfs.zfs_vdev_async_read_min_active=2" # 2x default (1): minimum concurrent async reads
     "zfs.zfs_arc_max=17179869184" # Cap ARC at 16GB on 64GB system (default: ~32GB auto)
   ];

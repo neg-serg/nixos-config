@@ -37,11 +37,11 @@
     };
     disableWatchdogs = mkBoolOpt {
       default = true;
-      description = "Disable watchdogs (nowatchdog, kernel.nmi_watchdog=0).";
+      description = "Disable watchdogs (nowatchdog).";
     };
     lowLatencyScheduling = mkBoolOpt {
       default = true;
-      description = "Favor latency: preempt=full and threadirqs.";
+      description = "Favor latency: preempt=full.";
     };
     fastRCU = mkBoolOpt {
       default = true;
