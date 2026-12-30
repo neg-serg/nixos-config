@@ -28,8 +28,6 @@ in
         # Default to enabled, but allow per-host override via hardware.storage.autoMount.enable
         devmon.enable = if (cfg.enable or null) == null then lib.mkDefault true else cfg.enable;
         fwupd.enable = true;
-        # Trim SSDs weekly (non-destructive), better than mount-time discard for sustained perf
-        fstrim.enable = lib.mkDefault true;
       };
 
       hardware = {
@@ -42,8 +40,6 @@ in
 
         usb-modeswitch.enable = true; # mode switching tool for controlling 'multi-mode' USB devices.
       };
-
-      powerManagement.cpuFreqGovernor = "performance";
     }
     (lib.mkIf (config.lib.neg.enabled "hardware.bluetooth") {
       hardware.bluetooth = {

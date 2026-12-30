@@ -46,16 +46,6 @@ in
         default = 255;
         description = "Maximum PWM value (0–255).";
       };
-      hysteresis = lib.mkOption {
-        type = lib.types.int;
-        default = 3;
-        description = "Hysteresis (°C) for fancontrol transitions.";
-      };
-      interval = lib.mkOption {
-        type = lib.types.int;
-        default = 2;
-        description = "Polling interval (seconds).";
-      };
 
       allowStop = lib.mkOption {
         type = lib.types.bool;
@@ -63,15 +53,6 @@ in
         description = ''
           Allow PWM-controlled fans to fully stop below the minimum temperature.
           Uses a higher spin-up threshold to avoid stall when ramping from 0.
-        '';
-      };
-
-      minStartOverride = lib.mkOption {
-        type = lib.types.nullOr lib.types.int;
-        default = null;
-        description = ''
-          Optional absolute MINSTART value (0–255) used when allowStop = true
-          to guarantee spin-up from a stopped fan. If null, defaults to 100.
         '';
       };
 
@@ -88,32 +69,6 @@ in
 
     gpuFancontrol = {
       enable = lib.mkEnableOption "Include AMDGPU fan (pwm1) in the generated fancontrol profile (manual control).";
-      # Safer, quiet defaults for GPU
-      minTemp = lib.mkOption {
-        type = lib.types.int;
-        default = 50;
-        description = "GPU temperature (°C) to start ramping.";
-      };
-      maxTemp = lib.mkOption {
-        type = lib.types.int;
-        default = 85;
-        description = "GPU temperature (°C) for max fan speed.";
-      };
-      minPwm = lib.mkOption {
-        type = lib.types.int;
-        default = 70;
-        description = "GPU minimum PWM (0–255) to avoid stall while staying quiet.";
-      };
-      maxPwm = lib.mkOption {
-        type = lib.types.int;
-        default = 255;
-        description = "GPU maximum PWM (0–255).";
-      };
-      hysteresis = lib.mkOption {
-        type = lib.types.int;
-        default = 3;
-        description = "GPU fancontrol hysteresis (°C).";
-      };
     };
   };
 
