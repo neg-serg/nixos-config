@@ -72,6 +72,13 @@
 #     --cfg-scale 1.0 --sampling-method euler --steps 4 -v \
 #     --backend "diffusion=vulkan0,clip=cpu,t5xxl=cpu"
 
+# Krea 2 Turbo (image): runs in ComfyUI via `krea2 "prompt" [--height N -W N]` or
+# the UI workflow `user/default/workflows/krea2_turbo_t2i.json` in
+# `/zero/ai/video/comfyui`. Weights (filled by hand): `krea2_turbo_fp8_scaled.safetensors`
+# (12.2 GiB) and `qwen3vl_4b_fp8_scaled.safetensors` (CLIPLoader type `krea2`), VAE is
+# `qwen_image_vae.safetensors`. Turbo samples 8 steps, cfg 1.0, euler/simple.
+# Upstream: https://huggingface.co/Comfy-Org/Krea-2
+
 # Qwen-Image: the reference bf16 diffusers weights (54 GB) under
 # `/zero/ai/video/models/Qwen-Image`, run by `run2.py` in two phases (embed
 # caching, then the transformer streamed per block from a 39 GB on-disk
