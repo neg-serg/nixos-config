@@ -180,7 +180,10 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   keydir, bypassing nixpkgs' legacy `DatabasePath=/etc/secureboot`); `boot.json` keeps pointing at the `rebuildImage` kernel so `module.sig_enforce=1`
   composes with it. Recovery UKI is signed on the host and placed at
   `EFI/Linux/zz-recovery.efi` (auto-discovered Type #2 entry outside `lzbt` GC patterns),
-  and legacy `nixos-*.conf` BLS entries are removed. `modules/system/boot/` is a rollout
+  and legacy `nixos-*.conf` BLS entries are removed. The install hook also stages `sbctl`
+  `PK.auth`/`KEK.auth`/`db.auth` in `loader/keys/auto/` and sets `loader.conf`
+  `secure-boot-enroll force` (`timeout-sec 0`) so systemd-boot enrolls them itself in Setup Mode
+  and cold-reboots (never touch Key Management in UEFI). `modules/system/boot/` is a rollout
   risky path, so Lanzaboote changes require manual `just switch-sudo`.
 - **LAN audio** (`features.media.audio.lanAccess.enable`): MPD on all interfaces (requires the
   SOPS `mpd-password` secret) plus the PipeWire RTP multicast sink. AirPlay (`shairport-sync`)

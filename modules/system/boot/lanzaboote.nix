@@ -44,6 +44,26 @@ let
     rm -f ${esp}/loader/entries/nixos-*.conf ${esp}/loader/entries/recovery.conf
     rm -f ${esp}/EFI/recovery/nixos-recovery.efi
 
+    # Stage time-based signed .auth files for systemd-boot auto-enrollment
+    # (loader.conf secure-boot-enroll=force). Only PK/KEK/db are exported; dbx is untouched.
+    auth_tmp=$(mktemp -d)
+    trap 'rm -rf "$auth_tmp"' EXIT
+    (
+      cd "$auth_tmp"
+      ${pkgs.sbctl}/bin/sbctl enroll-keys --export auth --microsoft --firmware-builtin
+      for f in PK.auth KEK.auth db.auth; do
+        if [ ! -s "$f" ]; then
+          echo "sbctl --export auth did not produce $f" >&2
+          exit 1
+        fi
+      done
+    )
+    mkdir -p ${esp}/loader/keys/auto
+    for f in PK.auth KEK.auth db.auth; do
+      install -m 0644 "$auth_tmp/$f" ${esp}/loader/keys/auto/$f.tmp
+      mv -f ${esp}/loader/keys/auto/$f.tmp ${esp}/loader/keys/auto/$f
+    done
+
     ${lib.optionalString (recImage != null) ''
       mkdir -p ${esp}/EFI/Linux
       ${pkgs.sbsigntool}/bin/sbsign \
@@ -80,6 +100,14 @@ in
     boot.lanzaboote = {
       enable = true;
       pkiBundle = "/var/lib/sbctl";
+      # systemd-boot (src/boot/secure-boot.c, v262) enrolls loader/keys/auto/*.auth
+      # in Setup Mode and cold-reboots; timeout-sec 0 = ENROLL_TIMEOUT_HIDDEN skips
+      # the warning countdown. Ignored once firmware is in User Mode (PK present).
+      settings = {
+        secure-boot-enroll = "force";
+        secure-boot-enroll-action = "reboot";
+        secure-boot-enroll-timeout-sec = "0";
+      };
     };
 
     # switch-to-configuration runs installBootLoader on switch/boot (profile
