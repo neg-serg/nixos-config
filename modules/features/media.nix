@@ -1,12 +1,6 @@
 #
-# LAN audio access (MPD + PipeWire)
-# (moved out of the docs tree; keep it in sync with the code it describes)
-#
-
-# `features.media.audio.lanAccess.enable` makes `bind_to_address` `any`, so MPD
-# (port 6600) is reachable from LAN clients; it requires the SOPS
-# `mpd-password` secret (services.mpd.credentials). Without that secret MPD
-# stays on loopback. Firewall port 6600 was already open.
+# LAN audio access (PipeWire RTP multicast only; system MPD was removed).
+# Playback itself is aurora-daemon on 127.0.0.1:6601.
 
 # PipeWire has no network receiver: the Pulse-compatible TCP server (:4713)
 # carried no authentication, so any host on the LAN could capture the microphone
@@ -33,7 +27,7 @@
       core.enable = mkBool "enable audio core (PipeWire routing tools)" true;
       apps.enable = mkBool "enable audio apps (players, tools)" true;
       creation.enable = mkBool "enable audio creation stack (DAW, synths)" true;
-      mpd.enable = mkBool "enable MPD stack (mpd, clients, mpd-mpris)" true;
+      mpd.enable = mkBool "enable MPD client stack (mpc CLI and scrobblers; playback is aurora-daemon)" true;
       # aurora: the Vulkan MPD player (workspace ~/.local/src/aurora; its packaging
       # lives there and arrives as the `aurora` flake input).
       aurora.enable = mkBool "enable aurora (local MPD player, Vulkan UI)" true;
@@ -58,11 +52,11 @@
         enable = mkBool "enable upstream CamillaEQ (browser EQ for CamillaDSP) on loopback" true;
         port = mkOpt lib.types.port 8788 "Loopback port the CamillaEQ server listens on.";
       };
-      # LAN audio access: MPD binds to all interfaces with the SOPS password
-      # and PipeWire exposes an RTP multicast sink. No Pulse TCP server: it was
-      # unauthenticated, so any host on the LAN could capture the microphone.
+      # LAN audio access: PipeWire exposes an RTP multicast sink. No Pulse TCP
+      # server: it was unauthenticated, so any host on the LAN could capture
+      # the microphone.
       lanAccess = {
-        enable = mkBool "LAN audio access (MPD on all interfaces, PipeWire RTP multicast sink)" false;
+        enable = mkBool "LAN audio access (PipeWire RTP multicast sink)" false;
         rtp = {
           interface =
             mkOpt lib.types.str "net1"

@@ -34,13 +34,13 @@ lint gate fails when it drifts from the directories.
 | `games`         | System-level gaming config (controllers, etc.)                                                |
 | `hardware`      | Hardware — GPU (AMD), audio (PipeWire/HSPE), cooling, QMK, udev, USB automount, webcam        |
 | `llm`           | Local LLM — Ollama/llama-swap (ROCm), ASR and model services                                  |
-| `media`         | Media apps — MPD, aurora/DAW stack, images, video tooling                                     |
+| `media`         | Media apps — aurora, DAW stack, images, video tooling                                         |
 | `monitoring`    | System monitoring — Alertmanager, sysstat, vnstat                                             |
 | `nix`           | Nix daemon — caches, GC, nix-ld, distributed builds, settings                                 |
 | `profiles`      | Bundle profiles (desktop, gaming, dev) and option profiles (debug, performance, security, vm) |
 | `secrets`       | sops-nix secrets — pass, pkgs                                                                 |
 | `security`      | Hardening — AppArmor, sudo, polkit, the agent rollout switch                                  |
-| `servers`       | Services — AdGuard Home, Unbound, Koito, SearXNG, MPD, OpenSSH, Avahi                         |
+| `servers`       | Services — AdGuard Home, Unbound, Koito, SearXNG, OpenSSH, Avahi                              |
 | `shell`         | Shell — Zsh with plugins, aliases, env vars                                                   |
 | `system`        | Core system — boot (systemd-boot), kernel, networking, systemd, users, virtualisation         |
 | `text`          | Text — readers/OCR, jq/yq manipulation, notes (zk)                                            |
@@ -76,7 +76,7 @@ User config management — `apps/`, `cli/`, `gui/`, `web/`, `sys/`, `fun/`.
 
 ### `media/`
 
-- `audio/` — MPD, aurora/DAW stack, speech tooling
+- `audio/` — aurora, DAW stack, speech tooling
 - `images/` — viewers, editors
 
 ## Adding a module

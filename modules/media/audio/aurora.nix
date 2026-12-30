@@ -41,9 +41,8 @@ let
   # MPD requires the SOPS password on every connection; the same secret is the
   # user daemon's password, and the launcher hands it to the window via
   # MPD_PASSWORD so it never enters argv or the store.
-  hasMpdPassword =
-    config.lib.neg.pathExists "secrets/home/mpd-password.sops.yaml"
-    && config.sops.secrets ? "mpd-password";
+  hasPassword = config.lib.neg.pathExists "secrets/home/mpd-password.sops.yaml";
+  hasMpdPassword = hasPassword && config.sops.secrets ? "mpd-password";
   mpdPasswordPath =
     if hasMpdPassword then config.sops.secrets."mpd-password".path else "/nonexistent";
   daemonPasswordFile =
@@ -130,6 +129,16 @@ in
 {
   imports = [ inputs.aurora.nixosModules.aurora-daemon ];
   config = lib.mkIf enabled {
+    # aurora-daemon is the only password-authenticated MPD endpoint now; clients
+    # (mpc wrapper, scrobblers, bridges, mpd-voice) read this same secret.
+    sops.secrets."mpd-password" = lib.mkIf hasPassword {
+      sopsFile = config.lib.neg.path "secrets/home/mpd-password.sops.yaml";
+      format = "yaml";
+      key = "password";
+      owner = config.lib.neg.mainUser;
+      mode = "0400";
+    };
+
     services.aurora-daemon = {
       enable = true;
       package = pkgs.neg.aurora;

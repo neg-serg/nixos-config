@@ -33,13 +33,9 @@ lib.mkIf (cfg.enable or false) {
               "restartOnFailure"
             ];
             description = "MPD AudioScrobbler (Last.fm)";
-            # NOTE: deliberately NO after/wants on mpd.service here. In the user
-            # session that name resolves to the mpd package's config-less unit
-            # (`mpd --systemd`, no config file → "No configuration file found"),
-            # NOT the real system MPD (modules/servers/mpd). mpdas connects to the
-            # system MPD over TCP itself and reconnects on failure via the
-            # restartOnFailure preset, so pulling in the user unit only produces
-            # failed-start noise on every mpdas restart.
+            # mpdas connects to aurora-daemon over TCP (MPD_PORT=6601 below) and
+            # reconnects on failure via the restartOnFailure preset, so a systemd
+            # after/wants on a unit is unnecessary and adds failed-start noise.
             after = [
               "network-online.target"
               "sing-box-proxy.service"
@@ -68,7 +64,7 @@ lib.mkIf (cfg.enable or false) {
                 exec ${lib.getExe pkgs.mpdas} -c "$cfg"
               '';
               Environment = [
-                # aurora-daemon, not the system MPD, is where user playback lives.
+                # aurora-daemon owns playback on 6601.
                 "MPD_PORT=6601"
                 # Last.fm API is geo-blocked from RU IPs — route HTTPS via sing-box.
                 "HTTPS_PROXY=socks5h://127.0.0.1:10808"

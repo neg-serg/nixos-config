@@ -8,9 +8,6 @@
 let
   inherit (config.users.users.neg) home;
 
-  # Module-shaped systemd user units (lib/systemd-user.nix)
-  systemdUser = config.lib.neg.systemdUser;
-
   # sacad downloads album art on demand only, so it is built on first use.
   onDemand = config.lib.neg.onDemand pkgs;
 
@@ -25,7 +22,7 @@ let
     if [ -r ${lib.escapeShellArg mpdPasswordPath} ]; then
       export MPD_HOST="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})@127.0.0.1"
     fi
-    # aurora-daemon owns the user's playback on 6601; system MPD on 6600 is idle.
+    # aurora-daemon owns playback on 6601 (system MPD is removed).
     export MPD_PORT=6601
     exec ${lib.getExe pkgs.mpc} "$@"
   '';
@@ -117,7 +114,6 @@ lib.mkMerge [
         # Images
         pkgs.swayimg # Lightweight image viewer for Wayland
         pkgs.mpdas # Audio Scrobbler client for MPD
-        pkgs.mpd-mpris # MPRIS 2 bridge for MPD (Go, no GUI — replaces GTK-era mpdris2)
       ]
       ++ lib.optionals (config.lib.neg.enabled "media.audio.spicetify") [
         pkgs.spicetify-cli # Spotify customization tool
@@ -125,30 +121,11 @@ lib.mkMerge [
       ++ lib.optionals (config.lib.neg.enabled "media.audio.listenbrainzMpd") [
         pkgs.listenbrainz-mpd # MPD -> ListenBrainz scrobbler (user unit in sys/user-services)
       ];
-
-    # MPD Service
-    # Note: MPD is enabled system-wide in modules/servers/mpd/default.nix
-    # systemd.user.services.mpd is removed to avoid conflicts.
-
-    # MPD MPRIS2 bridge: mpd-mpris (Go daemon, no config file needed)
-    systemd.user.services.mpd-mpris = systemdUser.mkUserService {
-      description = "MPD MPRIS2 Bridge";
-      presets = [
-        "defaultWanted"
-        "restartOnFailure"
-      ];
-      serviceConfig = {
-        ExecStart = "${lib.getExe pkgs.mpd-mpris}${lib.optionalString hasMpdPassword " -pwd-file ${config.sops.secrets."mpd-password".path}"}"; # Start MPD MPRIS2 bridge
-      };
-    };
-
   }
 
   (neg.mkHomeFiles {
     # Beets
     ".config/beets/config.yaml".text = builtins.toJSON beetsSettings;
-
-    ".config/mpd/playlists/.keep".text = "";
 
     ".config/swayimg".source = config.lib.neg.live "files/gui/swayimg";
 

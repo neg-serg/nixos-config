@@ -14,10 +14,28 @@
 let
   cfg = config.features.media.audio.mpdVoice;
   enabled = config.lib.neg.enabled "media.audio.mpdVoice";
+  passwordFile =
+    if
+      config.lib.neg.pathExists "secrets/home/mpd-password.sops.yaml"
+      && config.sops.secrets ? "mpd-password"
+    then
+      config.sops.secrets."mpd-password".path
+    else
+      "/nonexistent";
+  # mpd-voice defaults to port 6600; point it at aurora-daemon on 6601 and read
+  # the token from sops at launch so plaintext never lands in the store TOML.
+  mpdVoice = pkgs.writeShellScriptBin "mpd-voice" ''
+    if [ -r ${lib.escapeShellArg passwordFile} ]; then
+      export MPD_PASSWORD="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg passwordFile})"
+    fi
+    exec ${lib.getExe pkgs.neg.mpd-voice} "$@"
+  '';
 
   # Only the settings the client understands; the file is a starting point —
   # ~/.config/mpd-voice/config.toml overrides it key by key.
   settings = lib.filterAttrs (_: value: value != "") {
+    mpd_host = "127.0.0.1";
+    mpd_port = 6601;
     language = cfg.language;
     wake_word = cfg.wakeWord;
     stt = cfg.stt;
@@ -34,7 +52,7 @@ in
 {
   config = lib.mkIf enabled {
     environment.systemPackages = [
-      pkgs.neg.mpd-voice # voice control for MPD: local STT -> player commands
+      mpdVoice # voice control for aurora-daemon: local STT -> MPD commands with sops password
     ];
 
     # XDG default; the user file (~/.config/mpd-voice/config.toml) wins. The

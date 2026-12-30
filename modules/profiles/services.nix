@@ -204,7 +204,6 @@ in
     };
     geoclue.enable = opts.mkEnableOption "Geoclue2 location service (BeaconDB provider).";
     openssh.enable = opts.mkEnableOption "OpenSSH (and mosh) profile.";
-    mpd.enable = opts.mkEnableOption "MPD (Music Player Daemon) profile.";
     avahi.enable = opts.mkEnableOption "Avahi (mDNS) profile.";
     searx.enable = opts.mkEnableOption "SearXNG self-hosted metasearch (localhost, default search).";
     # Harmonia — Nix binary cache serving this host's /nix/store over HTTP.

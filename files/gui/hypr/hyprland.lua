@@ -718,7 +718,7 @@ hl.define_submap("tiling", "reset", function()
 end)
 
 -- Submap: music (MPD transport with ncmpcpp-style letter bindings)
--- mpc drives MPD directly: playerctl/mpd-mpris relays only play-pause and skips, while
+-- mpc drives MPD directly: playerctl/MPRIS relays only play-pause and skips, while
 -- repeat/random/single/consume, relative seek and the software mixer exist only on the MPD
 -- protocol. Letters follow ncmpcpp: p/space toggle, s stop, n/N next/prev (also ,/.), b/f seek
 -- ∓10s, h/l seek ∓5s, z repeat, r random, y single, R consume, u update, U rescan, -/= volume.

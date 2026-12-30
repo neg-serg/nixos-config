@@ -103,7 +103,7 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   `secrets/home/listenbrainz-mpd.sops.yaml` (key `token`) exists — no secret, no unit.
   `apiUrl` can point at the local Koito hub (`servicesProfiles.koito`, loopback 4110, starts
   without any secret); the mpdas/Last.fm path stays unchanged until the new one is verified.
-  Both scrobblers follow `aurora-daemon` on `127.0.0.1:6601`, not the system MPD on 6600.
+  Both scrobblers follow `aurora-daemon` on `127.0.0.1:6601` (system MPD is removed).
 - **aurora** (`features.media.audio.aurora`): playback lives in the user `aurora-daemon`
   service on loopback `127.0.0.1:6601` with the SOPS `mpd-password`; the window and
   `aurora-focus` connect as MPD clients, so closing the window does not stop the music.
@@ -183,8 +183,8 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   and legacy `nixos-*.conf` BLS entries are removed. Key enrollment is done by `sbctl enroll-keys`
   from Linux in UEFI Setup Mode, not by `systemd-boot` auto-enrollment. `modules/system/boot/` is a rollout
   risky path, so Lanzaboote changes require manual `just switch-sudo`.
-- **LAN audio** (`features.media.audio.lanAccess.enable`): MPD on all interfaces (requires the
-  SOPS `mpd-password` secret) plus the PipeWire RTP multicast sink. AirPlay (`shairport-sync`)
+- **LAN audio** (`features.media.audio.lanAccess.enable`): the PipeWire RTP multicast sink
+  (system MPD is removed; playback is `aurora-daemon` on `127.0.0.1:6601`). AirPlay (`shairport-sync`)
   uses the SOPS `shairport-password` secret. There is no Pulse-compatible TCP server any more:
   the protocol carries no authentication, so any host on the LAN could capture the microphone,
   not just play audio.

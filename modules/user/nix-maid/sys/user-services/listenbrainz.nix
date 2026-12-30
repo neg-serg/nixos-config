@@ -29,10 +29,9 @@ in
         "restartOnFailure"
       ];
       description = "MPD -> ListenBrainz scrobbler";
-      # Same reasoning as the mpdas unit: no after/wants on mpd.service — in the
-      # user session that name resolves to the config-less mpd package unit, not
-      # the real system MPD. listenbrainz-mpd connects to MPD over TCP itself
-      # and retries failed listens from its own SQLite cache.
+      # Same reasoning as the mpdas unit: no after/wants on a player unit;
+      # listenbrainz-mpd connects to aurora-daemon over TCP (127.0.0.1:6601) and
+      # retries failed listens from its own SQLite cache.
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       serviceConfig = {
