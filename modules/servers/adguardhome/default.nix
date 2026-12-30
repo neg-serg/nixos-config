@@ -50,6 +50,18 @@ in
       # what keeps that acceptable.
       mutableSettings = false;
       settings = {
+        # AdGuard 1.0 validates `log` before applying defaults and rejects nil;
+        # explicit values match its fallback (stdout, info level, 3d/100MiB limits).
+        log = {
+          enabled = true;
+          file = "";
+          max_age = 3;
+          max_backups = 0;
+          max_size = 100;
+          compress = false;
+          local_time = false;
+          verbose = false;
+        };
         # Bind the admin web UI away from :80 so Caddy can use it. Written as
         # `host:port` because services.adguardhome.host/port are deprecated; the
         # module derives the firewall port from the last segment.
