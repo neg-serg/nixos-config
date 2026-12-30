@@ -30,7 +30,7 @@ let
   # window actually exists, so a failed launch never leaves an empty special workspace on screen.
   playerClass = "player";
   playerWorkspace = "aurora";
-  daemonListen = "127.0.0.1:6601";
+  daemonListen = "127.0.0.1:6600";
   # Where the external plugins live. `environment.sessionVariables` below is the session-wide
   # answer, and a session imports it when it *starts*: a compositor that outlives a `switch` keeps
   # exporting the previous generation's store path, so the player it starts finds the old bundle

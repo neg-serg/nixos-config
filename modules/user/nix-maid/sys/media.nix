@@ -22,8 +22,8 @@ let
     if [ -r ${lib.escapeShellArg mpdPasswordPath} ]; then
       export MPD_HOST="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg mpdPasswordPath})@127.0.0.1"
     fi
-    # aurora-daemon owns playback on 6601 (system MPD is removed).
-    export MPD_PORT=6601
+    # aurora-daemon owns playback on the standard MPD port 6600.
+    export MPD_PORT=6600
     exec ${lib.getExe pkgs.mpc} "$@"
   '';
 
@@ -173,7 +173,7 @@ lib.mkMerge [
 
             [mpd]
             # aurora-daemon owns the user's playback since the window stopped hosting MPD.
-            address = "127.0.0.1:6601"
+            address = "127.0.0.1:6600"
             ${lib.optionalString hasMpdPassword ''password_file = "${
               config.sops.secrets."mpd-password".path
             }"''}

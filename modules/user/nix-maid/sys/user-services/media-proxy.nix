@@ -33,7 +33,7 @@ lib.mkIf (cfg.enable or false) {
               "restartOnFailure"
             ];
             description = "MPD AudioScrobbler (Last.fm)";
-            # mpdas connects to aurora-daemon over TCP (MPD_PORT=6601 below) and
+            # mpdas connects to aurora-daemon over TCP (MPD_PORT=6600 below) and
             # reconnects on failure via the restartOnFailure preset, so a systemd
             # after/wants on a unit is unnecessary and adds failed-start noise.
             after = [
@@ -64,8 +64,8 @@ lib.mkIf (cfg.enable or false) {
                 exec ${lib.getExe pkgs.mpdas} -c "$cfg"
               '';
               Environment = [
-                # aurora-daemon owns playback on 6601.
-                "MPD_PORT=6601"
+                # aurora-daemon owns playback on 6600.
+                "MPD_PORT=6600"
                 # Last.fm API is geo-blocked from RU IPs — route HTTPS via sing-box.
                 "HTTPS_PROXY=socks5h://127.0.0.1:10808"
                 "ALL_PROXY=socks5h://127.0.0.1:10808"

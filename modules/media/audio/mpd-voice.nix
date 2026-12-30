@@ -22,8 +22,8 @@ let
       config.sops.secrets."mpd-password".path
     else
       "/nonexistent";
-  # mpd-voice defaults to port 6600; point it at aurora-daemon on 6601 and read
-  # the token from sops at launch so plaintext never lands in the store TOML.
+  # aurora-daemon listens on the default MPD port 6600; read the token from sops
+  # at launch so plaintext never lands in the store TOML.
   mpdVoice = pkgs.writeShellScriptBin "mpd-voice" ''
     if [ -r ${lib.escapeShellArg passwordFile} ]; then
       export MPD_PASSWORD="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg passwordFile})"
@@ -35,7 +35,7 @@ let
   # ~/.config/mpd-voice/config.toml overrides it key by key.
   settings = lib.filterAttrs (_: value: value != "") {
     mpd_host = "127.0.0.1";
-    mpd_port = 6601;
+    mpd_port = 6600;
     language = cfg.language;
     wake_word = cfg.wakeWord;
     stt = cfg.stt;

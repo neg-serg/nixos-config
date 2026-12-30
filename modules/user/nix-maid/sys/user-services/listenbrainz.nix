@@ -30,7 +30,7 @@ in
       ];
       description = "MPD -> ListenBrainz scrobbler";
       # Same reasoning as the mpdas unit: no after/wants on a player unit;
-      # listenbrainz-mpd connects to aurora-daemon over TCP (127.0.0.1:6601) and
+      # listenbrainz-mpd connects to aurora-daemon over TCP (127.0.0.1:6600) and
       # retries failed listens from its own SQLite cache.
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];

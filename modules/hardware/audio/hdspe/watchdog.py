@@ -85,7 +85,7 @@ def _mpd_read_reply(f):
         lines.append(line)
 
 
-def mpd_query(cmds, host="127.0.0.1", port=6601, password=None, timeout=2.0):
+def mpd_query(cmds, host="127.0.0.1", port=6600, password=None, timeout=2.0):
     with socket.create_connection((host, port), timeout=timeout) as sock:
         sock.settimeout(timeout)
         f = sock.makefile("rb")

@@ -1,6 +1,6 @@
 #
 # LAN audio access (PipeWire RTP multicast only; system MPD was removed).
-# Playback itself is aurora-daemon on 127.0.0.1:6601.
+# Playback itself is aurora-daemon on 127.0.0.1:6600.
 
 # PipeWire has no network receiver: the Pulse-compatible TCP server (:4713)
 # carried no authentication, so any host on the LAN could capture the microphone
