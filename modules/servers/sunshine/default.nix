@@ -56,14 +56,14 @@ in
     };
 
     # Sunshine's default port offsets from 47989 (see the NixOS module); the
-    # host's global lists stay empty, so open them on net1 only.
-    networking.firewall.interfaces.net1.allowedTCPPorts = lib.mkAfter [
+    # host's global lists stay empty, so open them on net0 only.
+    networking.firewall.interfaces.net0.allowedTCPPorts = lib.mkAfter [
       47984 # Sunshine HTTPS/control
       47989 # Sunshine HTTP
       47990 # Sunshine web UI/API
       48010 # Sunshine RTSP
     ];
-    networking.firewall.interfaces.net1.allowedUDPPorts = lib.mkAfter [
+    networking.firewall.interfaces.net0.allowedUDPPorts = lib.mkAfter [
       47998 # Sunshine video/control
       47999 # Sunshine control
       48000 # Sunshine audio
