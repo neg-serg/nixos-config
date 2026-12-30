@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Krea 2 Turbo local runner on top of the local ComfyUI server.
+
+Starts `~/.local/bin/comfyui` (detached, with its idle-free/stop watcher) when no
+server is listening, queues the flat local workflow and prints output paths.
+Progress and diagnostics go to stderr; generated file paths go to stdout.
+"""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import random
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+COMFY_DIR = Path("/zero/ai/video/comfyui")
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def req(port, path, payload=None, timeout=10):
+    url = f"http://127.0.0.1:{port}{path}"
+    data = json.dumps(payload).encode() if payload is not None else None
+    r = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    with OPENER.open(r, timeout=timeout) as resp:
+        body = resp.read().decode()
+        return json.loads(body) if body.strip() else {}
+
+
+def alive(port):
+    try:
+        req(port, "/system_stats", timeout=2)
+        return True
+    except Exception:
+        return False
+
+
+def ensure_server(port):
+    if alive(port):
+        return
+    state_dir = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "comfyui"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    log_path = state_dir / "server.log"
+    launcher = Path.home() / ".local/bin/comfyui"
+    print(f"krea2: starting ComfyUI on 127.0.0.1:{port} (log: {log_path})", file=sys.stderr)
+    env = dict(
+        os.environ,
+        PORT=str(port),
+        PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
+        PYTORCH_ALLOC_CONF="expandable_segments:True",
+    )
+    with open(log_path, "ab") as logf:
+        proc = subprocess.Popen(
+            # Classic lowvram honors CPU CLIP placement and 2 GiB reserve; DynamicVRAM
+            # (comfy_aimdo) ignores CLIP load_device and fills 16 GiB VRAM on Linux.
+            [str(launcher), "--disable-dynamic-vram", "--lowvram", "--reserve-vram", "2.0"],
+            cwd=str(COMFY_DIR),
+            env=env,
+            stdout=logf,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    deadline = time.time() + 180
+    while time.time() < deadline:
+        if alive(port):
+            print(f"krea2: ComfyUI ready at http://127.0.0.1:{port} (pid {proc.pid})", file=sys.stderr)
+            return
+        if proc.poll() is not None:
+            sys.exit(f"krea2: ComfyUI exited early (rc={proc.returncode}); see {log_path}")
+        time.sleep(1.0)
+    sys.exit(f"krea2: ComfyUI did not become ready in 180s; see {log_path}")
+
+
+def build_prompt(args, seed):
+    model = ["10", 0]
+    prompt = {
+        "10": {
+            "class_type": "UNETLoader",
+            "inputs": {"unet_name": "krea2_turbo_int8_convrot.safetensors", "weight_dtype": "default"},
+        },
+        "11": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+                "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+                "type": "krea2",
+                "device": args.clip_device,
+            },
+        },
+        "12": {
+            "class_type": "VAELoader",
+            "inputs": {"vae_name": "qwen_image_vae.safetensors"},
+        },
+        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["11", 0]}},
+        "5": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {"width": args.width, "height": args.height, "batch_size": 1},
+        },
+        "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["12", 0]}},
+        "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": args.prefix, "images": ["8", 0]}},
+    }
+    clip_src = ["11", 0]
+    for i, spec in enumerate(args.lora or []):
+        if ":" in spec:
+            name, strength_s = spec.rsplit(":", 1)
+            strength = float(strength_s)
+        else:
+            name, strength = spec, 1.0
+        key = f"lora{i}"
+        prompt[key] = {
+            "class_type": "LoraLoader",
+            "inputs": {
+                "lora_name": name if name.endswith(".safetensors") else f"{name}.safetensors",
+                "strength_model": strength,
+                "strength_clip": strength,
+                "model": model,
+                "clip": clip_src,
+            },
+        }
+        model = [key, 0]
+        clip_src = [key, 1]
+
+    prompt["6"] = {"class_type": "CLIPTextEncode", "inputs": {"text": args.text, "clip": clip_src}}
+    prompt["3"] = {
+        "class_type": "KSampler",
+        "inputs": {
+            "seed": seed,
+            "steps": args.steps,
+            "cfg": args.cfg,
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "denoise": 1.0,
+            "model": model,
+            "positive": ["6", 0],
+            "negative": ["7", 0],
+            "latent_image": ["5", 0],
+        },
+    }
+    return prompt
+
+
+def main():
+    p = argparse.ArgumentParser(description="Generate an image locally with Krea 2 Turbo (ComfyUI).")
+    p.add_argument("prompt_words", nargs="*", help="Prompt text")
+    p.add_argument("-t", "--prompt", dest="prompt_opt", help="Prompt text (alternative to positional)")
+    p.add_argument("-W", "--width", type=int, default=1024)
+    p.add_argument("--height", "-H", type=int, default=1024)
+    p.add_argument("--steps", type=int, default=8, help="Turbo default: 8")
+    p.add_argument("--cfg", type=float, default=1.0, help="Turbo default: 1.0 (no CFG)")
+    p.add_argument("--seed", type=int, default=-1, help="-1 = random")
+    p.add_argument("--lora", action="append", help="NAME or NAME:STRENGTH (repeatable, from models/loras)")
+    p.add_argument(
+        "--clip-device",
+        choices=["cpu", "default"],
+        default="cpu",
+        help="cpu keeps the ~5 GB text encoder in RAM so UNet fits in 16 GiB VRAM (default: cpu)",
+    )
+    p.add_argument("--prefix", default="krea2", help="SaveImage filename prefix")
+    p.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8188")))
+    p.add_argument("--free", action="store_true", help="Unload models from VRAM/RAM right after generating")
+    args = p.parse_args()
+
+    text = args.prompt_opt if args.prompt_opt is not None else " ".join(args.prompt_words)
+    if not text and not sys.stdin.isatty():
+        text = sys.stdin.read().strip()
+    if not text:
+        p.error("prompt is required (positional, -t, or stdin)")
+    args.text = text
+
+    ensure_server(args.port)
+    seed = args.seed if args.seed >= 0 else random.randint(0, 2**53 - 1)
+    payload = {"prompt": build_prompt(args, seed), "client_id": str(uuid.uuid4())}
+    try:
+        resp = req(args.port, "/prompt", payload, timeout=30)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"krea2: /prompt HTTP {e.code}: {e.read().decode(errors='replace')}")
+    pid = resp["prompt_id"]
+    print(f"krea2: queued {pid} (seed={seed}, {args.width}x{args.height}, steps={args.steps})", file=sys.stderr)
+
+    t0 = time.time()
+    last_note = 0
+    timeout = float(os.environ.get("KREA2_TIMEOUT", "1800"))
+    while True:
+        try:
+            hist = req(args.port, f"/history/{pid}", timeout=10)
+        except (urllib.error.URLError, TimeoutError, OSError):
+            time.sleep(2.0)
+            continue
+        if pid in hist:
+            entry = hist[pid]
+            st = entry.get("status", {})
+            if st.get("status_str") == "error" or not st.get("completed", True):
+                msgs = [m for m in st.get("messages", []) if m[0] in ("execution_error", "execution_interrupted")]
+                sys.exit(f"krea2: generation failed: {json.dumps(msgs, ensure_ascii=False)}")
+            found = []
+            for out in entry.get("outputs", {}).values():
+                for im in out.get("images", []):
+                    base = COMFY_DIR / ("output" if im.get("type", "output") == "output" else im.get("type")) / im.get(
+                        "subfolder", ""
+                    )
+                    found.append(str((base / im["filename"]).resolve()))
+            dt = time.time() - t0
+            if not found:
+                sys.exit("krea2: prompt finished but produced no images")
+            print(f"krea2: done in {dt:.1f}s", file=sys.stderr)
+            for f in found:
+                print(f)
+            break
+        now = time.time()
+        if now - t0 > timeout:
+            sys.exit(f"krea2: timed out after {int(timeout)}s waiting for prompt {pid}")
+        if now - last_note >= 10:
+            print(f"krea2: running... {int(now - t0)}s elapsed", file=sys.stderr, flush=True)
+            last_note = now
+        time.sleep(1.5)
+
+    if args.free:
+        try:
+            req(args.port, "/free", {"unload_models": True, "free_memory": True}, timeout=10)
+        except Exception as e:
+            print(f"krea2: warning: /free failed: {e}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
