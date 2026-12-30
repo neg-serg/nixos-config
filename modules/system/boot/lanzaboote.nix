@@ -25,6 +25,12 @@ let
     set -euo pipefail
     export PATH=${config.systemd.package}/lib/systemd:$PATH
 
+    if [ ! -r ${lib.escapeShellArg (toString lcfg.privateKeyFile)} ] || [ ! -r ${lib.escapeShellArg (toString lcfg.publicKeyFile)} ]; then
+      echo "Secure Boot keys not readable: ${toString lcfg.privateKeyFile} / ${toString lcfg.publicKeyFile}" >&2
+      echo "Provision /var/lib/sbctl/keys (copied from existing sbctl keys) before switching." >&2
+      exit 1
+    fi
+
     ${lcfg.installCommand} \
       ${
         lib.escapeShellArgs [
@@ -85,5 +91,18 @@ in
     environment.systemPackages = [
       pkgs.sbctl # Secure Boot key creation, enrollment and verification
     ];
+
+    # nixpkgs compiles sbctl with legacy DatabasePath=/etc/secureboot; its presence
+    # makes sbctl refuse to run ("old configuration detected") unless
+    # /etc/sbctl/sbctl.conf exists. Point sbctl CLI at Lanzaboote's pkiBundle
+    # (/var/lib/sbctl) and keep mutable databases outside the read-only /etc symlink.
+    # NewConfig seeds Defaults (/var/lib/sbctl/keys/{PK,KEK,db}) and overlays these keys.
+    environment.etc."sbctl/sbctl.conf".text = ''
+      landlock: false
+      keydir: /var/lib/sbctl/keys
+      guid: /var/lib/sbctl/GUID
+      files_db: /var/lib/sbctl/files.json
+      bundles_db: /var/lib/sbctl/bundles.json
+    '';
   };
 }

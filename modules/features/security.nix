@@ -48,8 +48,8 @@ in
     moduleSigEnforce.enable = mkBool "Require valid signatures for all kernel modules (module.sig_enforce=1); embeds modules.cer into the boot image so nix-built hotplug modules still load while unsigned .ko files are rejected" false;
     # Lanzaboote Secure Boot UKI installation/signing with sbctl keys in
     # /var/lib/sbctl (modules/system/boot/lanzaboote.nix). Off keeps stock
-    # systemd-boot installation. Keys must exist before switching.
-    lanzaboote.enable = mkBool "Install signed Secure Boot UKIs via Lanzaboote using sbctl keys in /var/lib/sbctl (keeps systemd-boot menu; requires sbctl create-keys beforehand)" false;
+    # systemd-boot installation. Keys in /var/lib/sbctl must exist before switching.
+    lanzaboote.enable = mkBool "Install signed Secure Boot UKIs via Lanzaboote using sbctl keys in /var/lib/sbctl (keeps systemd-boot menu; keys must exist in /var/lib/sbctl beforehand)" false;
     # Agent-triggered activation of the /etc/nixos flake
     # (modules/security/agent-switch.nix): a root-owned oneshot unit plus a
     # polkit rule that allows only `systemctl start nixos-agent-rollout.service`,

@@ -175,7 +175,9 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   trantor): replaces the `systemd-boot` installer with `lzbt` (module still uses
   `systemd-boot` for the menu, inheriting `timeout`, `console-mode` and `editor=false`).
   UKIs are signed at switch time with `/var/lib/sbctl` keys (`sbctl create-keys` must run
-  first); `boot.json` keeps pointing at the `rebuildImage` kernel so `module.sig_enforce=1`
+  first — keys must exist in `/var/lib/sbctl`; on trantor they are copied from the pre-existing
+  `/etc/secureboot/keys` and `environment.etc."sbctl/sbctl.conf"` points `sbctl` CLI at the same
+  keydir, bypassing nixpkgs' legacy `DatabasePath=/etc/secureboot`); `boot.json` keeps pointing at the `rebuildImage` kernel so `module.sig_enforce=1`
   composes with it. Recovery UKI is signed on the host and placed at
   `EFI/Linux/zz-recovery.efi` (auto-discovered Type #2 entry outside `lzbt` GC patterns),
   and legacy `nixos-*.conf` BLS entries are removed. `modules/system/boot/` is a rollout
