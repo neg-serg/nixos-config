@@ -3,9 +3,9 @@
     "type": "git",
     "url": "ssh://git@github.com/neg-serg/aurora",
     "ref": "HEAD",
-    "rev": "43683a5650e75d8c92f6e467f8a62004cd21db6a",
-    "narHash": "sha256-5NOmW/OEFoVThwPG/ukOy9kiMalH/DXCEbqdqokzOuk=",
-    "lastModified": 1798611195
+    "rev": "941a0b9375b25af3f20492bb6a9ed867da3853b0",
+    "narHash": "sha256-caNOiSw7M1PjbyaTj+ZB99LZ5Ug/PwrIzEBxnQ4D040=",
+    "lastModified": 1798662727
   },
   "aurora-plugins": {
     "type": "git",
@@ -19,9 +19,9 @@
     "type": "github",
     "owner": "olafkfreund",
     "repo": "nix-aws-emulator",
-    "rev": "96c96bd914d3edca08febf10586e6ade00ee5a64",
-    "narHash": "sha256-UYjUiY15rn7OF1Z47Gm+C3/rQNKSqpQz5UEEKh5wcR8=",
-    "lastModified": 1797835055
+    "rev": "bf324c617f4be9a62b5c66b018b7d17f5e1b7be8",
+    "narHash": "sha256-XnmSewdHSffAqcyl4s1hiepmeS6I2BS1n9lehMFa6nA=",
+    "lastModified": 1798439959
   },
   "bootvine": {
     "type": "git",
@@ -243,9 +243,9 @@
     "type": "git",
     "url": "file:///home/neg/.local/src/pleamar-config",
     "ref": "HEAD",
-    "rev": "c3ad21b764f7a9835d5f15b884a105b7e20f3b61",
-    "narHash": "sha256-HDnT+YODWUxf6B9VOlXCd0N2VSX5Z7It+U1ZD95CL54=",
-    "lastModified": 1798457022
+    "rev": "a7e799114087431851cf91bb041c206d93674494",
+    "narHash": "sha256-HFl2/VKNYZ7OkaSI1q8ufMhsVyWhGz9h0l90O2xIlj8=",
+    "lastModified": 1798637180
   },
   "rag-search": {
     "type": "git",
@@ -275,9 +275,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/rust-pkgs",
     "ref": "HEAD",
-    "rev": "5b152dfce36c1280b5a8e099f7175fc0dc51115a",
-    "narHash": "sha256-OlWia/gJ71g1BG+maHqrfU4cXPZAPCHtZGV/AJcIO6A=",
-    "lastModified": 1798382871
+    "rev": "7b392d73c106d1fad0e0e5ce8a142d11bc175d3e",
+    "narHash": "sha256-SPAG2RSYS/d1p7Mhl1IVbbAOHoFk8JKfUAWq3boTJSQ=",
+    "lastModified": 1798662186
   },
   "sing-box-proxy": {
     "type": "git",
@@ -371,8 +371,8 @@
     "type": "github",
     "owner": "miuirussia",
     "repo": "yandex-browser.nix",
-    "rev": "e64f4f032d4465cc7c886bd58eba7f74ffdf2564",
-    "narHash": "sha256-a3TIEXJz+mK+ol4gWHMOE0AcvbvNCWEkkPwaV7OraYI=",
-    "lastModified": 1798175246
+    "rev": "c2b74ace790179c079438bc59762855b04c07ead",
+    "narHash": "sha256-D1alqz9dkxsczHbDT0eriACXhY1ZfwDhjgtInhQOBB4=",
+    "lastModified": 1798525509
   }
 }
