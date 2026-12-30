@@ -123,25 +123,8 @@ in
           "ntsync"
           "i2c-dev" # needed by OpenRGB for RGB controller access via /dev/i2c-*
         ];
-        # No module blacklist: every driver that used to need one is either
-        # compiled out of the kernel (sp5100_tco, snd_hdspm/snd_aloop/
-        # snd_hda_intel, the obscure network protocols and the legacy
-        # filesystems — overlay.config H19) or built in (the TPM stack,
-        # TCG_TPM=y), so blacklisting their module names could not do anything.
-        # The one autoload still worth blocking (the ASUS onboard "USB Audio")
-        # is pinned below by modalias instead; snd_usb_audio must stay
-        # available for the Expressive E Osmose.
-
-        # Pin the ASUS onboard "USB Audio" (0b05:1b7c) out of the autoload path:
-        # probing it costs ~11 s and holds udevadm settle until the boot is over.
-        # A modalias alias is used instead of blacklisting the driver, because
-        # snd_usb_audio must stay available for real gear (Expressive E Osmose,
-        # USB MIDI): "off" only kills the modalias lookup for that one VID:PID.
-        # Only the audio interfaces are matched (ic01) — the device's HID
-        # interface (ic03) keeps its usbhid binding.
-        extraModprobeConfig = ''
-          alias usb:v0B05p1B7Cd0016dc*dsc*dp*ic01isc*ip* off
-        '';
+        # Legacy drivers are compiled out (overlay.config H19); snd_usb_audio
+        # stays available for USB MIDI and webcam mics via modalias autoload.
 
         kernelParams = lib.mkBefore base_params;
 
