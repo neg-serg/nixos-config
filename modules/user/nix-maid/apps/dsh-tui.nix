@@ -4,6 +4,7 @@
   pkgs,
   inputs,
   neg,
+  repoRoot,
   ...
 }:
 let
@@ -185,23 +186,17 @@ let
   # is ignored silently, so after a dsh upgrade check that a new session still
   # offers `list_subagent_models` before trusting the delegation setup.
   #
-  # These rows continue the roster's own YAML sequence, so their indent is
-  # sampled from `roster.rows` instead of hardcoded: a mixed-indent sequence
-  # fails the whole patch rewrite at login, and a literal block would also be
-  # re-indented by nixfmt the moment this binding moves.
+  # Rows appended after roster.rows continue its YAML sequence, so their indent is
+  # sampled from `roster.rows` instead of hardcoded: Nix strips the common prefix of
+  # an indented string, and a mixed-indent sequence fails the patch rewrite at login.
+  rowIndentOf = line: builtins.stringLength (builtins.head (builtins.match "( *)- .*" line));
+  rosterRowIndents = map rowIndentOf (
+    lib.filter (l: builtins.match " *- .*" l != null) (lib.splitString "\n" roster.rows)
+  );
+  rosterIndent = lib.concatStrings (lib.genList (_: " ") (lib.foldl' lib.min 999 rosterRowIndents));
+
   subagentModelRows =
     let
-      # These rows continue the roster's own YAML sequence, so their indent must
-      # be the outermost row indent the roster emits. Sample it instead of
-      # hardcoding a column: Nix strips the common prefix of an indented string,
-      # so the six spaces visible in tui/roster.nix are not what lands in
-      # `pluginRows`, and a mixed-indent sequence fails the whole patch rewrite
-      # at login.
-      rowIndentOf = line: builtins.stringLength (builtins.head (builtins.match "( *)- .*" line));
-      rosterRowIndents = map rowIndentOf (
-        lib.filter (l: builtins.match " *- .*" l != null) (lib.splitString "\n" roster.rows)
-      );
-      rosterIndent = lib.concatStrings (lib.genList (_: " ") (lib.foldl' lib.min 999 rosterRowIndents));
       rows = [
         "# Host-owned subagent model selection for the neg preset."
         "- id: dsh-tui-subagent-model-selection-settings"
@@ -232,24 +227,100 @@ let
     in
     lib.concatStringsSep "\n" (map (line: rosterIndent + line) rows);
 
+  # Related project checkouts for shared workspace-write grants. Derived from
+  # `.tack/pins.toml` (own GitHub pins map to standard dev checkout roots; `git+file:`
+  # pins carry their checkout path) plus nvim-config, which AGENTS.md documents as a
+  # live checkout that is deliberately not a pin. Existence and physical-path checks
+  # run in the plugin at runtime, so pure evaluation never reads outside this tree.
+  pinsToml = builtins.fromTOML ((neg.rooted repoRoot).readFile ".tack/pins.toml");
+  checkoutRoots = [
+    "${homeDir}/.local/src"
+    "${homeDir}/src"
+    "${homeDir}/src/@main/@projects"
+    "${homeDir}/src/@main"
+  ];
+  pinCheckoutCandidates = lib.flatten (
+    lib.mapAttrsToList (
+      _: spec:
+      let
+        url = spec.url or "";
+        repo = lib.removeSuffix ".git" (lib.last (lib.splitString "/" url));
+        isOwnGithub =
+          lib.hasPrefix "git+https://github.com/neg-serg/" url
+          || lib.hasPrefix "git+ssh://git@github.com/neg-serg/" url
+          || lib.hasPrefix "github:neg-serg/" url;
+      in
+      if lib.hasPrefix "git+file://" url then
+        [ (lib.removePrefix "git+file://" url) ]
+      else if isOwnGithub && repo != "" then
+        map (root: "${root}/${repo}") checkoutRoots
+      else
+        [ ]
+    ) (pinsToml.inputs or { })
+  );
+  workspaceRootDirs = lib.unique (
+    [ "/etc/nixos" ] ++ pinCheckoutCandidates ++ [ "${homeDir}/.local/src/nvim-config" ]
+  );
+  workspaceRootsPlugin = ./dsh-workspace-roots.mjs;
+  workspaceRootsRows =
+    let
+      rows = [
+        "# Shared project group for environment-directory grants. The neg-workspace-roots"
+        "# sidecar merges these into environment resources of workspaces rooted in this"
+        "# group; dsh-session-environment then grants workspace-write under them (and"
+        "# names them to the model) without changing cwd or approval policy. Missing"
+        "# directories are skipped at runtime, so unrelated workspaces stay confined."
+        "- insert:"
+        "    - id: neg-workspace-roots"
+        "      name: ./dsh-workspace-roots.mjs"
+        "      config:"
+        "        directories:"
+      ]
+      ++ map (dir: "          - ${builtins.toJSON dir}") workspaceRootDirs;
+    in
+    lib.concatStringsSep "\n" (map (line: rosterIndent + line) rows);
+
+  # Place the sidecar right after ensure.sh defines PROFILE_DIR and before it rewrites
+  # cordis.patch.yml, so HMR never sees the inserted row before its module is on disk.
+  # Single-match check fails evaluation if upstream ensure.sh moves the anchor.
+  insertWorkspaceRootsSidecar =
+    text:
+    let
+      anchor = ''PROFILE_DIR="${homeDir}/.dsh/profiles/tui"'';
+      parts = lib.splitString anchor text;
+      replacement = ''
+        ${anchor}
+        # Host-owned sidecar for neg-workspace-roots (installed beside cordis.patch.yml).
+        if [ -d "$PROFILE_DIR" ]; then
+          install -m 0644 ${workspaceRootsPlugin} "$PROFILE_DIR/.dsh-workspace-roots.mjs.tmp"
+          mv -f "$PROFILE_DIR/.dsh-workspace-roots.mjs.tmp" "$PROFILE_DIR/dsh-workspace-roots.mjs"
+        fi'';
+    in
+    if builtins.length parts == 2 then
+      builtins.concatStringsSep replacement parts
+    else
+      throw "dsh-tui: PROFILE_DIR anchor not unique in dsh-app/tui/ensure.sh; review the workspace-roots sidecar";
+
   ensureTui = pkgs.writeShellScript "dsh-tui-ensure" (
-    pinRegistryPlugins (
-      builtins.readFile (
-        pkgs.replaceVars (dshApp + "/tui/ensure.sh") {
-          advisor = advisorDir;
-          categoryPlugin = categoryDir;
-          ttsr = ttsrDir;
-          inherit dshPatch;
-          themeJson = pkgs.copyPathToStore themeJson;
-          inherit homeDir;
-          inherit xdgMigrate;
-          pluginSeeds = roster.seeds;
-          pluginRows = lib.escapeShellArg (roster.rows + subagentModelRows);
-          searchRows = lib.escapeShellArg roster.searchRows;
-          llmRows = lib.escapeShellArg roster.llmRows;
-          pluginDeps = lib.escapeShellArg seededDeps;
-          presetData = presets.json;
-        }
+    insertWorkspaceRootsSidecar (
+      pinRegistryPlugins (
+        builtins.readFile (
+          pkgs.replaceVars (dshApp + "/tui/ensure.sh") {
+            advisor = advisorDir;
+            categoryPlugin = categoryDir;
+            ttsr = ttsrDir;
+            inherit dshPatch;
+            themeJson = pkgs.copyPathToStore themeJson;
+            inherit homeDir;
+            inherit xdgMigrate;
+            pluginSeeds = roster.seeds;
+            pluginRows = lib.escapeShellArg (roster.rows + subagentModelRows + "\n" + workspaceRootsRows);
+            searchRows = lib.escapeShellArg roster.searchRows;
+            llmRows = lib.escapeShellArg roster.llmRows;
+            pluginDeps = lib.escapeShellArg seededDeps;
+            presetData = presets.json;
+          }
+        )
       )
     )
   );
