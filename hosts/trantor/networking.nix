@@ -2,43 +2,21 @@
   networking = {
     hostName = "trantor";
     hostId = config.networking.hostName |> builtins.hashString "sha1" |> builtins.substring 0 8; # Required for ZFS pool import
-    hosts."10.0.2.140" = [
-      "trantor"
-      "trantor.local"
-    ];
-
-    # NAT from the local bridge (br0, 192.168.122.0/24) to the main uplink
-    # so VMs on br0 have Internet access.
-    nat = {
-      enable = true;
-      externalInterface = "net1";
-      internalInterfaces = [ "br0" ];
-    };
 
     # Use systemd-networkd for networking
     useNetworkd = true;
     useDHCP = false;
   };
 
-  # nat.nix stages an nf_nat_ftp modprobe on every NAT-enabled host; the FTP
-  # conntrack helpers were trimmed from the kernel (overlay.config H19j), so
-  # drop the stale request — otherwise systemd-modules-load fails at boot.
+  # Prevent staging nf_nat_ftp (FTP conntrack helpers are compiled out of the kernel).
   boot.kernelModules.nf_nat_ftp = lib.mkForce false;
-
-  # No global IPv6 upstream: Steam/other apps pick AAAA from DNS and stall
-  # (no Happy-Eyeballs fallback). Keep IPv6 off on the physical uplink only.
-  boot.kernel.sysctl."net.ipv6.conf.net1.disable_ipv6" = 1;
-
-  # Enable local bridge (br0) with DHCP server
-  profiles.network.bridge.enable = true;
 
   systemd.network = {
     networks = {
       "10-lan-v2" = {
         matchConfig.Name = "net0";
-        # Second NIC: plain DHCP on whichever LAN it is plugged into (the
-        # legacy 192.168.1.50 / 10.0.2.140 / 192.168.88.140 fallbacks are gone
-        # with the old MikroTik addressing).
+        # Home LAN uplink: DHCP plus stable secondary address for LAN web UIs.
+        address = [ "192.168.0.10/24" ];
         networkConfig.DHCP = "ipv4";
         # Keep system DNS (local unbound) — don't take DNS from the router yet
         dhcpV4Config.UseDNS = false;
@@ -47,18 +25,11 @@
       };
       "11-lan" = {
         matchConfig.Name = "net1";
+        # Optional 10G link; 192.168.0.10 now lives on net0.
         networkConfig = {
-          # Static LAN address: stable for the phone remote panel —
-          # dsh-lan-proxy binds 192.168.0.10:3080 — and for br0 NAT. Keep .10
-          # out of the router's DHCP pool (reserve it) to avoid a
-          # duplicate-address conflict.
-          Address = [
-            "192.168.0.10/24"
-          ];
           KeepConfiguration = "yes";
         };
-        # Default route via the router, same metric the DHCP lease used
-        # (lowest wins → default route via 10G).
+        # Default route via the router on 10G when plugged (metric 10 beats net0 DHCP).
         routes = [
           {
             Destination = "0.0.0.0/0";

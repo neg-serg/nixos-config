@@ -18,10 +18,6 @@ let
 in
 lib.mkMerge [
   {
-    # Reduce microphone background noise system-wide (PipeWire RNNoise filter)
-    # Enabled via modules/hardware/audio/pipewire.nix (hardware.audio.rnnoise) by default for this host
-    # (If you prefer toggling via an option, we can expose one later.)
-
     # Host-specific system policy
     nix = {
       gc.automatic = false;
@@ -74,8 +70,7 @@ lib.mkMerge [
       # TorrServer torrent streaming, published over Caddy as
       # https://192.168.0.10:8448 (the service itself listens on 127.0.0.1:8095).
       torrserver.enable = true;
-      # Optional Sunshine game-streaming host for Moonlight (user service).
-      # Ports stay on the trusted net1 uplink; disable when not needed.
+      # Sunshine game-streaming host for Moonlight (user service).
       sunshine.enable = true;
       # Local sshd, key-only auth (hardened profile). The dsh web agent has a
       # dedicated key in ~/.ssh/agent/dsh-agent-key; its authorized_keys entry
@@ -132,19 +127,12 @@ lib.mkMerge [
       fi
     '';
 
-    # Samba published `/zero/ai/llama/gyro-coder` read-only to the 7900 XTX box
-    # (192.168.0.144, "debian-I") under the `gyro-coder` name. Removed on
-    # 2026-11-25 along with the Swift MXFP4 tier that was one of its two
-    # consumers. Inkling-2-Mini kept no copy on that box and its remote Q4 slot
-    # was retired on 2026-12-03 (the 35 GB of weights never moved), so nothing
-    # here mounts trantor's tree any more.
-
     # Disable RNNoise virtual mic for this host by default
     hardware.audio.rnnoise.enable = false;
 
-    # LAN audio access: MPD on all interfaces (port 6600), PipeWire Pulse
-    # TCP server (4713) + RTP multicast sink (224.0.0.56:46000 via net1)
+    # LAN audio access: MPD (port 6600) and PipeWire RTP multicast on net0.
     features.media.audio.lanAccess.enable = true;
+    features.media.audio.lanAccess.rtp.interface = "net0";
 
     # Local speech stack: whisper.cpp STT (:8002) for voice commands and
     # dictation. The TTS half (Piper, Chatterbox) and its models were removed
@@ -165,17 +153,10 @@ lib.mkMerge [
       gpuFancontrol = fanCurves.gpuFancontrol;
     };
 
-    networking.firewall.interfaces.br0.allowedTCPPorts = lib.mkAfter [
-      22 # sshd (key-only auth)
-      80
-      443
-    ];
     # TLS entry point for the web services that belong on loopback
     # (modules/system/net/caddy.nix): Caddy terminates HTTPS with its own local
     # CA, one port per service so no DNS alias is needed. The CA certificate is
-    # published at /etc/caddy/root.crt for a client to import once. Upstreams
-    # still listen on net1 for now; each service moves to loopback in its own
-    # change, after the TLS path has been smoke-tested from the phone.
+    # published at /etc/caddy/root.crt for a client to import once.
     features.net.caddy = {
       enable = true;
       address = "192.168.0.10";
@@ -207,27 +188,18 @@ lib.mkMerge [
       };
     };
 
-    # Security: ports that only ever need the LAN are pinned to the trusted
-    # interfaces. Several modules in this flake and in the neg-pkgs / upstream
-    # inputs still declare them for *every* interface (Steam Remote
-    # Play and mosh ranges pulled in by the games modules), so those globals are
-    # cleared here and re-added on net1 (home uplink, 192.168.0.0/24) only.
-    # net0 / wlan0 — the interfaces used on untrusted networks — keep nothing
-    # open but sshd (key-only) and the net1-scoped lists below.
+    # LAN-only service ports scoped to net0 (home uplink, 192.168.0.0/24); global
+    # lists are cleared so module-declared global ports do not leak everywhere.
     networking.firewall = {
       allowedTCPPorts = lib.mkForce [
-        # sshd — deliberately accepted on EVERY interface (net0/wlan0 are the
-        # interfaces used on untrusted networks, see the comment above). The
-        # compensating control is sshd's built-in PerSourcePenalties
-        # (modules/servers/openssh), not an interface restriction: narrow this
-        # to interfaces.net1 if SSH over untrusted networks is ever dropped.
+        # sshd stays open on every interface (key-only auth + PerSourcePenalties).
         22
       ];
       allowedUDPPorts = lib.mkForce [ ];
       allowedTCPPortRanges = lib.mkForce [ ];
       allowedUDPPortRanges = lib.mkForce [ ];
 
-      interfaces.net1 = {
+      interfaces.net0 = {
         allowedTCPPorts = lib.mkAfter [
           5000 # shairport-sync (AirPlay RAOP)
           6600 # mpd

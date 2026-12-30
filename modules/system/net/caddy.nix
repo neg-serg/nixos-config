@@ -113,7 +113,7 @@ in
 
     # Caddy's HTTPS ports on the trusted uplink only; the global firewall list
     # stays as policy.nix sets it.
-    networking.firewall.interfaces.net1.allowedTCPPorts = lib.mkAfter (
+    networking.firewall.interfaces.net0.allowedTCPPorts = lib.mkAfter (
       lib.mapAttrsToList (_name: vhost: vhost.listen) cfg.vhosts
     );
   };

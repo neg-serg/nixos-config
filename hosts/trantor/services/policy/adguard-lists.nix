@@ -25,11 +25,11 @@ in
   rewrites = [
     {
       domain = "trantor";
-      answer = "10.0.2.140";
+      answer = "192.168.0.10";
     }
     {
       domain = "trantor.local";
-      answer = "10.0.2.140";
+      answer = "192.168.0.10";
     }
     # Instagram is blocked at IP level on this network: a raw TCP SYN to the
     # address its DNS returns times out before any TLS, so the TLS/QUIC desync
