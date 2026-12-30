@@ -112,12 +112,12 @@
     "lastModified": 1796248004
   },
   "lanzaboote": {
-    "type": "github",
-    "owner": "neg-serg",
-    "repo": "lanzaboote",
-    "rev": "3292f78d1d34382e14929bc1f9a43ea436d5cb21",
+    "type": "git",
+    "url": "https://github.com/neg-serg/lanzaboote",
+    "ref": "refs/heads/stub-systemd-compat",
+    "rev": "9f348dc5efc282617f88dde534b164a010ddf00a",
     "narHash": "sha256-mKifWhkmMxfUYFIwLW231hQ7y8AvBFZarfZn6cVBrZc=",
-    "lastModified": 1798601502
+    "lastModified": 1798602400
   },
   "lazytail": {
     "type": "git",
