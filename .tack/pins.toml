@@ -205,5 +205,8 @@ url = "git+https://github.com/neg-serg/wl"
 [inputs.emotion-diary]
 url = "git+file:///home/neg/src/@main/@projects/emotion-diary"
 
+[inputs.interview-coach]
+url = "git+file:///home/neg/src/@main/interview-coach"
+
 [inputs.pleamar-config]
 url = "git+file:///home/neg/.local/src/pleamar-config"

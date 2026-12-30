@@ -103,6 +103,14 @@
     "narHash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=",
     "lastModified": 1788467110
   },
+  "interview-coach": {
+    "type": "git",
+    "url": "file:///home/neg/src/@main/interview-coach",
+    "ref": "HEAD",
+    "rev": "6ff41af37bfea607b2c3b56511ce8e5d7552a6e1",
+    "narHash": "sha256-m7aWvFSPWm2pBlyMHXm/mXIPs8M42rwRZuDb9EtjH/w=",
+    "lastModified": 1798637958
+  },
   "kitty-font-zoom": {
     "type": "git",
     "url": "https://github.com/neg-serg/kitty-font-zoom",

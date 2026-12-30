@@ -37,6 +37,8 @@ let
     inputs.pleamar-config.nixosModules.default
     # Aura diary: the application input carries the unit and its fixed origin.
     inputs.emotion-diary.nixosModules.default
+    # Interview coach: the app repo carries its web unit, Caddy vhost and scratchpad rules.
+    inputs.interview-coach.nixosModules.default
     ../modules/system/disabled-modules.nix
   ];
 
