@@ -96,8 +96,7 @@
   features.web.vivaldi.enable = true;
   features.web.yandexBrowser.enable = true;
   features.web.default = "vivaldi";
-  features.mail.vdirsyncer.enable = false; # Disabled: no Google OAuth credentials (missing secrets/home/vdirsyncer/google.sops.yaml)
-  features.mail.mbsync.enable = false;
+  features.mail.enable = false; # No local mail/khal calendar sync (data dirs stay on disk)
   features.net.zapret2.enable = true; # Zapret2 DPI bypass (nfqws2)
   features.net.rknDomains.enable = true; # RKN blocklist -> zapret2 hostlist
   features.net.netHealth.enable = true; # Periodic net/DNS/zapret2 health check with self-heal
@@ -233,7 +232,6 @@
   features.dev.ai.herdr.enable = true; # Herdr — agent runtime: workspaces/panes for dsh sessions, state sidebar
   features.llm.enable = true; # Local LLM stack: Ollama (ROCm, models on /zero/ai/ollama), voxinput
   features.apps.craftApps.enable = true; # ArtCraft suite (vector/design/DAW/slides/sheets/CAD) as on-demand launchers
-  features.hardware.usbAutomount.enable = true;
   features.hardware.bluetooth.enable = true; # BlueZ — BT audio + HID (gamepads/keyboards/mice), needs kernel BT_HIDP/UHID
   # MediaTek MT7927/MT6639 WiFi: in-tree since 7.3 — the mt76 mt7925e driver is
   # built from modules/system/kernel/overlay.config (H22, CONFIG_MT7925E=m), so
