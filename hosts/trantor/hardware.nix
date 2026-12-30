@@ -74,14 +74,11 @@ in
       cpuAffinity = false;
       # V-Cache CCD (96MB L3) cores for gaming isolation
       gamingCpuSet = "1-3,16-19";
-      # Standard CCD (32MB L3) for kernel/IRQ housekeeping
-      housekeepingCpuSet = "4-15,20-31";
     };
     # Do not enable PREEMPT_RT on this host
     performance.preemptRt.enable = false;
   };
 
-  # ZRAM: zstd compressor (Zen 5 has hw-accelerated zstd, better ratio than lzo-rle)
   # SCX BPF scheduler — V-Cache CCD aware, replaces isolcpus
   features.optimization.enable = true;
   # ROCm compute (amdkfd + clr/rocm-smi userspace); rocm-smi comes from
@@ -91,7 +88,6 @@ in
   # CAP_SYS_NICE to vrcompositor, so lift amdgpu's high-priority-context check
   # instead. The patch header documents the scheduling-privilege tradeoff.
   features.hardware.amdgpu.ignoreCtxPrivileges = true;
-  zramSwap.algorithm = "zstd";
   profiles.performance.writeback.enable = true;
   # Safe memory extras: lower swappiness and raise max_map_count for heavy apps/games
   profiles.performance.memExtras = {
@@ -130,17 +126,6 @@ in
 
     kernelModules = lib.mkAfter kernelData.kernelModules;
     extraModulePackages = kernelData.extraModulePackages;
-
-    # The Radeon 610M iGPU (and its HDMI/DP audio) belongs to vfio-pci, not to
-    # amdgpu: a guest VM drives the iGPU's USB4 Type-C DisplayPort-alt outputs
-    # while the host keeps exactly one DRM device (the RX 9070 XT on DP-2).
-    # The softdep loads vfio-pci before amdgpu, so the ids below win the probe
-    # race; /etc/modprobe.d lands in the initrd, where amdgpu is loaded from.
-    # Do not unbind amdgpu at runtime instead: its teardown hangs in D-state.
-    extraModprobeConfig = ''
-      options vfio-pci ids=1002:13c0,1002:1640
-      softdep amdgpu pre: vfio-pci
-    '';
 
     initrd = {
       kernelModules = kernelData.initrdKernelModules;
@@ -257,15 +242,8 @@ in
 
   # The GLM USB adapter recovery timer is its own module (genlc-usb-recovery.nix).
 
-  # Host-specific hardware tools
-  # Bakecore udev rules for Dygma keyboards
-  # VFIO group nodes are created root-only, so every VM start needs sudo even
-  # when the caller owns the setup. Handing them to the kvm group keeps the
-  # device out of unprivileged reach while letting the desktop user run QEMU.
-  services.udev.extraRules = ''
-    ${config.lib.neg.readFile "files/hardware/udev/trantor-host.rules"}
-    SUBSYSTEM=="vfio", GROUP="kvm", MODE="0660"
-  '';
+  # Host udev rules: Dygma, Genelec GLM, ZFS/NVMe and onboard devices.
+  services.udev.extraRules = config.lib.neg.readFile "files/hardware/udev/trantor-host.rules";
   environment.systemPackages = [
     systemData.kexecRebuild # kexec-rebuild helper
     systemData.kexecClose # kexec-close helper (graceful window close + kexec/reboot)
@@ -277,16 +255,13 @@ in
 
   # MT6639/MT7927 Bluetooth blob — see hardware/system.nix. Full linux-firmware
   # carries Intel/Qualcomm/NVIDIA/Mellanox blobs this host has no hardware for;
-  # keep the AMD GPU, MediaTek MT7927 Wi-Fi/Bluetooth, Realtek RTL8126 and
-  # regulatory files, plus alsa/sof for the audio DSPs.
+  # keep the AMD GPU, MediaTek MT7927 Wi-Fi/Bluetooth and Realtek RTL8126 blobs.
   hardware.enableRedistributableFirmware = lib.mkForce false;
   hardware.cpu.amd.updateMicrocode = true;
   hardware.wirelessRegulatoryDatabase = true;
   hardware.firmware = lib.mkAfter [
     systemData.firmwareBlob
     pkgs.linux-firmware-minimal
-    pkgs.alsa-firmware
-    pkgs.sof-firmware
     edidFirmware # panel EDID under the post-switch-root firmware path (see the let)
   ];
 
@@ -296,19 +271,4 @@ in
   # (pipewire, mpd, polkit, greetd) keep their explicit unit setting.
   systemd.settings.Manager.DefaultLimitMEMLOCK = "4G";
   systemd.user.settings.Manager.DefaultLimitMEMLOCK = "4G";
-
-  # VFIO group nodes are created root-only, so every VM start needs sudo even
-  # when the caller owns the whole setup. Handing them to the kvm group keeps
-  # the device out of unprivileged reach while letting the desktop user run
-  # QEMU directly. The oneshot re-triggers udev for the vfio subsystem, so the
-  # rule also lands in the running boot, not only after the next reboot.
-  systemd.services.vfio-node-perms = {
-    description = "Apply vfio device permissions to the existing group nodes";
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStart = "${config.systemd.package}/bin/udevadm trigger --subsystem-match=vfio";
-    };
-  };
 }

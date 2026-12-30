@@ -60,5 +60,6 @@ in
     "${homeDir}/.local/share/Steam/steamapps" = gamezBind "steamapps";
   };
 
-  services.fstrim.enable = true;
+  # ZFS TRIM runs via services.zfs.trim and autotrim; fstrim skips ZFS and vfat.
+  services.fstrim.enable = false;
 }
