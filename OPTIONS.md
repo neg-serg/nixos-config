@@ -165,6 +165,12 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   only consumer is the root unit the switch installs. A clean `main` commit deploys through
   `nixos-agent-rollout` within two minutes; risky paths still need `just switch-sudo`, which
   prompts because `security.pam.sshAgentAuth` is off too.
+- **Module signature enforcement** (`features.security.moduleSigEnforce.enable`, default off,
+  on on trantor): sets `module.sig_enforce=1` and boots the `kernelPackages.rebuildImage` build
+  with `modules.cer` embedded in `system_extra_cert` (rewrites `boot.json` after the stock
+  `bootspec.writer` and updates `$out/kernel`). Hotplug for nix-built modules keeps working;
+  unsigned external `.ko` files are rejected. The recovery UKI stays on the plain kernel
+  without `sig_enforce` as a rescue path.
 - **LAN audio** (`features.media.audio.lanAccess.enable`): MPD on all interfaces (requires the
   SOPS `mpd-password` secret) plus the PipeWire RTP multicast sink. AirPlay (`shairport-sync`)
   uses the SOPS `shairport-password` secret. There is no Pulse-compatible TCP server any more:

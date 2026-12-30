@@ -41,6 +41,11 @@ in
     # hotplug gear; the last segment must stay `.enable`, or
     # `lib.neg.enabled` reads false forever (guard: flake/checks/feature-flags.nix).
     lockKernelModules.enable = mkBool "Lock kernel module loading after boot (kernel.modules_disabled=1); requires everything needed to be pre-loaded via boot.kernelModules or built-in" false;
+    # Enforce module signatures without modules_disabled=1: embeds modules.cer
+    # into the boot image via rebuildImage and sets module.sig_enforce=1, so
+    # kmodigest-signed modules (including hotplug) load and foreign .ko files do.
+    # Requires the booted kernel's rebuildImage path, see module-signature-enforce.nix.
+    moduleSigEnforce.enable = mkBool "Require valid signatures for all kernel modules (module.sig_enforce=1); embeds modules.cer into the boot image so nix-built hotplug modules still load while unsigned .ko files are rejected" false;
     # Agent-triggered activation of the /etc/nixos flake
     # (modules/security/agent-switch.nix): a root-owned oneshot unit plus a
     # polkit rule that allows only `systemctl start nixos-agent-rollout.service`,

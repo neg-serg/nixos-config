@@ -260,6 +260,10 @@
   features.security.apparmor.singbox = "enforce";
   features.security.apparmor.transmission = "enforce";
   features.security.apparmor.aria2 = "enforce";
+  # Require signed kernel modules without locking hotplug: nix-built modules
+  # are kmodigest-signed and trusted from modules.cer embedded in the boot image.
+  # Flipping off drops module.sig_enforce=1 and restores the plain kernel image.
+  features.security.moduleSigEnforce.enable = true;
 
   # nixpkgs 26.05: service users need explicit isSystemUser + group.
   # Defined at host level because server modules gate behind mkIf cfg.enable,
