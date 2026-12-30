@@ -326,7 +326,5 @@ in
       after = [ "network.target" ];
     };
 
-    # Expose udev rules/devices used by various game controllers
-    hardware.steam-hardware.enable = true;
   };
 }

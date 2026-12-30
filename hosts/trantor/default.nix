@@ -202,7 +202,7 @@
   features.system.logTtys.networkUnits = [
     "systemd-networkd.service" # Primary network configuration
     "sshd.service" # SSH daemon
-    "nftables.service" # Firewall
+    "firewall.service" # Firewall
   ];
 
   # Primary user (single source of truth for name/ids)
