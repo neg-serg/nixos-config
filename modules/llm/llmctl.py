@@ -75,6 +75,18 @@ CATALOG = {
         "lean": "5/7",
         "fp": "5.8/6",
     },
+    # Q4_K_M with external MTP (`-md`) and `--n-cpu-moe 33`, measured 2026-12-30
+    # at 128k: chem 13/13, Lean 5/7 strict (5/7 today for stock Qwen4 too), fp
+    # 5.6/6 with thinking (stock 5.8/6); ~41.7 t/s decode with thinking off.
+    "qwen4-heretic": {
+        "aliases": ["q4-heretic", "heretic"],
+        "role": "Qwen4 35B-A3B Heretic uncensored (local)",
+        "ctx": "128k",
+        "size": "13.7 GiB",
+        "chem": "13/13",
+        "lean": "5/7",
+        "fp": "5.6/6",
+    },
     # MiniCPM5-15B-A2.5B (OpenBMB, 2026-12-03): 160-expert MoE, 2.5B active.
     # Q4_K_M with q8_0 KV is the whole-model fit at 128k (f16 stops at 64k);
     # 205 t/s decode, ~0.3 s per short request, 90 t/s at 30k depth. Fleet tasks:

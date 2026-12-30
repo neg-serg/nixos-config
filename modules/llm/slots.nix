@@ -303,6 +303,23 @@ in
     extraArgs = "--n-cpu-moe 29 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 --spec-type draft-mtp --spec-draft-n-max 2";
   };
 
+  # Qwen4-35B-A3B Heretic (synthetic0x) — abliterated Qwen4, Q4_K_M (PLE=Q5_0).
+  # MTP is a separate GGUF (`-md`) unlike stock's embedded head; at
+  # `--n-cpu-moe 33` the whole card sits at ~13.7 GiB VRAM (+0.3 GiB GTT),
+  # decoding ~37-39 t/s with ~60% draft acceptance (prefill ~520 t/s at 10k).
+  "qwen4-heretic" = mkLocalSlot {
+    ttl = 900;
+    aliases = [
+      "q4-heretic"
+      "heretic"
+    ];
+    binary = llamaQwen4;
+    model = "qwen4-heretic/Qwen4-35B-A3B-Heretic-Q4_K_M.gguf";
+    mmproj = "qwen4-heretic/mmproj-Qwen4-35B-A3B-Heretic-BF16.gguf";
+    ctx = 131072;
+    extraArgs = "--n-cpu-moe 33 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --flash-attn on --fit off --jinja --cache-type-k q8_0 --cache-type-v q8_0 --spec-type draft-mtp --spec-draft-n-max 2 -md ${modelDir}/qwen4-heretic/mtp-Qwen4-35B-A3B-Heretic-Q4_K_M.gguf";
+  };
+
   # MiniCPM5-15B-A2.5B (OpenBMB, 160 experts, 2.5B active) — the fast general
   # tier. Needs `llamaQwen4`: nixpkgs' llama.cpp has no `minicpm5_moe`. Q4_K_M at
   # 128k with q8_0 KV is 15.07 GiB next to a 3.9 GiB desktop, no GTT spill; f16 KV
