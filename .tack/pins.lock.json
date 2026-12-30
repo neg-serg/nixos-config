@@ -113,11 +113,11 @@
   },
   "lanzaboote": {
     "type": "github",
-    "owner": "nix-community",
+    "owner": "neg-serg",
     "repo": "lanzaboote",
-    "rev": "c1c5edd31802d181c8aa2c71588995d93425d650",
-    "narHash": "sha256-sr4Kfp6yaXUeyKL6n0Y8/ElcR3momIRC20HFc+LF22s=",
-    "lastModified": 1790423250
+    "rev": "3292f78d1d34382e14929bc1f9a43ea436d5cb21",
+    "narHash": "sha256-mKifWhkmMxfUYFIwLW231hQ7y8AvBFZarfZn6cVBrZc=",
+    "lastModified": 1798601502
   },
   "lazytail": {
     "type": "git",

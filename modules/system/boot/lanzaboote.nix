@@ -86,6 +86,9 @@ in
     boot.lanzaboote = {
       enable = true;
       pkiBundle = "/var/lib/sbctl";
+      # Cap ESP generations at 4 (the systemd-pcrlock / measuredBoot ceiling);
+      # passed to `lzbt install --configuration-limit` by Lanzaboote's installCommand.
+      configurationLimit = 4;
     };
 
     # switch-to-configuration runs installBootLoader on switch/boot (profile

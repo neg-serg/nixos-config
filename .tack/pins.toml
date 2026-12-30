@@ -35,8 +35,8 @@ url = "github:Mic92/fast-nix-gc?rev=5d552a66cc7bf355a5381696c133248cb2d6a24e"
 url = "github:hercules-ci/flake-parts?rev=ea2630b7470978622c7689a1ff75d2b389175399"
 
 [inputs.lanzaboote]
-# v1.2.0 release commit (PGP-verified tag); Secure Boot UKI builder and signer.
-url = "github:nix-community/lanzaboote?rev=c1c5edd31802d181c8aa2c71588995d93425d650"
+# neg-serg fork of v1.2.0 with lanzastub PCR 12, UTF-16 StubPcr* and random seed fixes.
+url = "github:neg-serg/lanzaboote?rev=3292f78d1d34382e14929bc1f9a43ea436d5cb21"
 
 [inputs.multiverse]
 url = "github:fzakaria/nixpkgs-multiverse?rev=4e42650d06172b925d85b134fb924ae6d109cf60"
