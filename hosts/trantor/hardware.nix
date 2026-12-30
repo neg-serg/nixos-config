@@ -158,8 +158,9 @@ in
 
   # kexec-only workarounds appended by prepare-kexec (UEFI boots stay unchanged):
   # IO-APIC IRQ0 is undelivered after kexec -> no_timer_check + intremap=off; AMD-Vi
-  # re-init hangs -> amd_iommu=off; HPET reads 0xffffffff -> hpet=off; the built-in
-  # amd_pstate_ut test toggles CPPC modes and hangs -> blacklist its initcall.
+  # re-init hangs -> amd_iommu=off; the built-in amd_pstate_ut test toggles CPPC modes
+  # and hangs -> blacklist its initcall. HPET stays enabled (matches working kexec
+  # boots): Linux 7.3 accepts hpet=disable/nohpet; hpet=off is a silent no-op.
   systemd.services = {
     prepare-kexec = {
       after = [ "final.target" ];
@@ -179,7 +180,7 @@ in
         fi
 
         echo "Loading NixOS system via kexec with kexec timer/IOMMU workarounds."
-        exec kexec --load "$p/kernel" --initrd="$p/initrd" --append="$(cat "$p/kernel-params") init=$p/init intremap=off amd_iommu=off no_timer_check hpet=off initcall_blacklist=amd_pstate_ut_init"
+        exec kexec --load "$p/kernel" --initrd="$p/initrd" --append="$(cat "$p/kernel-params") init=$p/init intremap=off amd_iommu=off no_timer_check initcall_blacklist=amd_pstate_ut_init"
       '';
     };
     # Single-host NVMe pools: if a busy pool could not be exported before kexec,

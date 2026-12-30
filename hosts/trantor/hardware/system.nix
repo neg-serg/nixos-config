@@ -9,7 +9,7 @@
 let
   # Appended to the booted BLS entry's options by `systemctl kexec --kernel-cmdline=`
   # (uses kernel's kexec_file_load). Same kexec-only workarounds as prepare-kexec.
-  kexecWorkaroundParams = "intremap=off amd_iommu=off no_timer_check hpet=off initcall_blacklist=amd_pstate_ut_init";
+  kexecWorkaroundParams = "intremap=off amd_iommu=off no_timer_check initcall_blacklist=amd_pstate_ut_init";
 in
 {
   # Rename NICs to stable names via systemd-networkd link files
