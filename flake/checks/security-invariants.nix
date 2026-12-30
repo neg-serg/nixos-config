@@ -228,6 +228,12 @@ let
         ) trantor.boot.kernelParams);
       msg = "hibernation resume must stay disabled (noresume, no resume= param) with randomEncryption swap";
     }
+    {
+      ok =
+        trantor.security.apparmor.enableCache == false
+        && lib.hasInfix "skip-cache" trantor.environment.etc."apparmor/parser.conf".text;
+      msg = "AppArmor profile cache must stay disabled (mtime-0 store paths defeat parser cache invalidation)";
+    }
   ];
   failures = builtins.filter (c: !c.ok) checks;
 in

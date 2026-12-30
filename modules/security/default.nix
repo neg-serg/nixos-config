@@ -54,9 +54,11 @@ in
 
     apparmor = {
       enable = true;
-      # Cache parsed profiles in /var/cache/apparmor: unchanged profiles hit the
-      # cache instead of re-parsing at boot (~0.3 s).
-      enableCache = true;
+      # Keep the profile cache off: every Nix store file has mtime 0, so the
+      # parser's mtime check gets a Cache hit even when an included symlink
+      # (e.g. abstractions/nameservice) moves to a new store target, leaving
+      # stale store paths in the loaded policy. Parsing all profiles is ~0.1 s.
+      enableCache = false;
       killUnconfinedConfinables = false;
       packages = [
         pkgs.apparmor-utils # user-space tools for apparmor
