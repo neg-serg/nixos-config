@@ -60,9 +60,9 @@ let
     )
   );
 
-  # Watchdog is now a backup: snd-hdspe-irq-handshake.patch (applied to
-  # boot.extraModulePackages in hosts/trantor/hardware/kernel.nix) moves IRQs to
-  # hardirq and re-arms IE_AUDIO in prepare. If a stall still escapes both, a
+  # Watchdog is now a backup: snd-hdspe-irq-handshake.patch (in the nixos-pkgs
+  # snd-hdspe recipe, used by boot.extraModulePackages in kernel.nix) moves IRQs
+  # to hardirq and re-arms IE_AUDIO in prepare. If a stall still escapes both, a
   # sustained RUNNING-PCM stall in hdspe-watchdog starts hdspe-reset-card.service.
 in
 {

@@ -6,7 +6,7 @@
   ...
 }:
 let
-  alkano-aio = pkgs.callPackage ./alkano-aio.nix { };
+  alkano-aio = pkgs.neg.alkano-aio;
 
   negGtk3Css = builtins.readFile (config.lib.neg.path "files/gui/neg-gtk3.css");
   negGtk4Css = builtins.readFile (config.lib.neg.path "files/gui/neg-gtk4.css");

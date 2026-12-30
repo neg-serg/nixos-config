@@ -13,26 +13,12 @@ let
   # snd-hdspe's installPhase is a bare `install *.ko`, which skips kbuild's
   # `modules_install` and therefore the module certificate nixpkgs concatenates
   # into `modules.cer` — `neg.signKernelModule` produces it (lib/neg-helpers.nix).
-  # Driver IRQ fix: mainline interruptConfirmation for audio+MIDI, hardirq
-  # handler (no IRQF_ONESHOT thread masking level INTx), IE_AUDIO re-arm on
-  # prepare, plus review-fixes (control bounds, mixer OOB, teardown/timer
-  # ordering, IRQ sync on release). Patches live next to this file; the package
-  # recipe stays in nixos-pkgs and is only extended here.
+  # Recipe and IRQ/review-fix patches live in nixos-pkgs (pkgs.snd-hdspe); here
+  # only the boot kernel choice and module signing are host policy.
   snd-hdspe = neg.signKernelModule pkgs (
-    (pkgs.snd-hdspe.override {
+    pkgs.snd-hdspe.override {
       kernel = config.boot.kernelPackages.kernel;
-    }).overrideAttrs
-      (old: {
-        patches = (old.patches or [ ]) ++ [
-          ./snd-hdspe-irq-handshake.patch
-        ];
-        # Must run after the recipe's postPatch (del_timer -> timer_delete and
-        # from_timer replacements): patchPhase alone still sees pre-substitution
-        # lines, while this patch's context uses the substituted text.
-        postPatch = (old.postPatch or "") + ''
-          patch -p1 --batch --fuzz=0 < ${./snd-hdspe-review-fixes.patch}
-        '';
-      })
+    }
   );
 in
 {

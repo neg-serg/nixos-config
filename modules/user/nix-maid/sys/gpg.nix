@@ -81,42 +81,9 @@ let
   };
 
   # gnome-keyring (Vivaldi cookie storage) asks org.gnome.keyring.*Prompter
-  # over D-Bus; libgcr owns that protocol and secret exchange, and our prompt
-  # backend only drives pinentry-egui through its Assuan stdio interface.
-  gcrPrompterEgui = pkgs.stdenv.mkDerivation {
-    pname = "gcr-prompter-egui";
-    version = "0.1.0";
-    src = ./gcr-prompter-egui.c;
-    dontUnpack = true;
-
-    buildInputs = [
-      pkgs.glib # GIO/GLib for the D-Bus prompter and child-process I/O
-      pkgs.gcr_3 # libgcr-base's GcrSystemPrompter protocol and secret exchange
-    ];
-    nativeBuildInputs = [ pkgs.pkg-config ];
-
-    buildPhase = ''
-      runHook preBuild
-      $CC -O2 -g -Wall -Wextra \
-        -DPINENTRY_EGUI_PATH='"${lib.getExe pinentryEgui}"' \
-        $(pkg-config --cflags gio-2.0 gcr-base-3) \
-        -o gcr-prompter-egui $src \
-        $(pkg-config --libs gio-2.0 gcr-base-3)
-      runHook postBuild
-    '';
-
-    installPhase = ''
-      runHook preInstall
-      install -Dm755 gcr-prompter-egui $out/bin/gcr-prompter-egui
-      runHook postInstall
-    '';
-
-    meta = {
-      description = "GcrSystemPrompter backend that renders prompts with pinentry-egui";
-      mainProgram = "gcr-prompter-egui";
-      platforms = lib.platforms.linux;
-    };
-  };
+  # over D-Bus. The recipe and C source live in nixos-pkgs (pkgs.neg.gcr-prompter-egui);
+  # pass the host's env wrapper at the call site.
+  gcrPrompterEgui = pkgs.neg.gcr-prompter-egui.override { inherit pinentryEgui; };
 
   gcrPrompterServices = pkgs.runCommand "gcr-prompter-egui-dbus-services" { } ''
     mkdir -p $out/share/dbus-1/services

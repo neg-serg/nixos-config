@@ -39,8 +39,9 @@ No package recipe lives here. A third-party fetch-and-wrap recipe lives in
 `vicinae-extensions`, `wl`). `overlays/AGENTS.md` maps each moved package set to its owner.
 
 What stays: the host-wide fixes in `overlays/` (including the patches for packages this tree pins
-itself). The one recipe that needs a machine-local input, `renoise-redux`, lives in `nixos-music`;
-this tree passes `renoiseSrc` to it.
+itself). Recipes needing a machine-local input live in their owning repository and receive it at the
+call site: `renoise-redux` in `nixos-music` gets `renoiseSrc`, and `pkgs.neg.gcr-prompter-egui` from
+`nixos-pkgs` gets the host `pinentryEgui` via `.override`.
 
 ## Usage
 

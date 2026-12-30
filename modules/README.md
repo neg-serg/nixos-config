@@ -98,7 +98,7 @@ User config management — `apps/`, `cli/`, `gui/`, `web/`, `sys/`, `fun/`.
   cannot drop them and fail later as a missing option.
 - **Data directories are skipped, not listed**: `user/nix-maid/apps` carries 30+ plugin/asset
   directories that have no `default.nix`; `neg.importDir` ignores them. Add an explicit `exclude`
-  only for a regular `.nix` file that must not be imported (e.g. `alkano-aio.nix`,
+  only for a regular `.nix` file that must not be imported (e.g. `slots.nix`,
   `disabled-modules.nix`).
 - **Non-module nix data** (cache lists, config data) still lives in `lib/` (e.g. `lib/caches.nix`),
   never in a module directory.

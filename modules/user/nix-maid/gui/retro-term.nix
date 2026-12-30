@@ -9,9 +9,7 @@
   ...
 }:
 let
-  consoleetTerminus =
-    pkgs.callPackage (config.lib.neg.path "modules/fonts/consoleet-terminus.nix")
-      { };
+  consoleetTerminus = pkgs.consoleet-terminus;
   kittyConfLive = config.lib.neg.live "files/kitty";
   crtConfig = "${config.lib.neg.homeDir}/.config/kitty/crt.conf";
 
