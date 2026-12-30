@@ -74,10 +74,11 @@
 
 # Krea 2 Turbo (image): runs in ComfyUI via `krea2 "prompt" [--height N -W N]` or
 # the UI workflow `user/default/workflows/krea2_turbo_t2i.json` in
-# `/zero/ai/video/comfyui`. Weights (filled by hand): `krea2_turbo_fp8_scaled.safetensors`
-# (12.2 GiB) and `qwen3vl_4b_fp8_scaled.safetensors` (CLIPLoader type `krea2`), VAE is
-# `qwen_image_vae.safetensors`. Turbo samples 8 steps, cfg 1.0, euler/simple.
-# Upstream: https://huggingface.co/Comfy-Org/Krea-2
+# `/zero/ai/video/comfyui`. Weights (filled by hand): `krea2_turbo_int8_convrot.safetensors`
+# (12.6 GiB) and `qwen3vl_4b_fp8_scaled.safetensors` (CLIPLoader type `krea2`, kept on CPU),
+# VAE is `qwen_image_vae.safetensors`. int8_convrot is used because torch 2.9.1+rocm6.4
+# lacks FP8 _scaled_mm and fp8_scaled OOMs on 16 GiB; int8 uses native HIP WMMA kernels.
+# Turbo samples 8 steps, cfg 1.0, euler/simple. Upstream: https://huggingface.co/Comfy-Org/Krea-2
 
 # Qwen-Image: the reference bf16 diffusers weights (54 GB) under
 # `/zero/ai/video/models/Qwen-Image`, run by `run2.py` in two phases (embed
