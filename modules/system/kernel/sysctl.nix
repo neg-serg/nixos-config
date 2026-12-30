@@ -62,9 +62,5 @@
     # VFS cache pressure: retain dentry/inode caches longer
     # Beneficial on 64GB RAM systems — reduces disk I/O for frequently-used paths
     "vm.vfs_cache_pressure" = 50;
-
-    # Scheduler migration cost (5ms): reduces unnecessary task migration between CCDs
-    # On dual-CCD 9950X3D, keeps processes on their current CCD longer for better cache locality
-    "kernel.sched_migration_cost_ns" = 5000000;
   };
 }
