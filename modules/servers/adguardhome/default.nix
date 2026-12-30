@@ -104,6 +104,9 @@ in
       DynamicUser = lib.mkForce false;
       User = "adguardhome";
       Group = "adguardhome";
+      # systemd reapplies StateDirectoryMode on start (default 0755), overriding the
+      # activation chmod; non-root AdGuard only warns about 0755 at permcheck.
+      StateDirectoryMode = "0700";
       # Hardening
       ProtectSystem = "strict";
       PrivateTmp = true;
