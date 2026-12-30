@@ -2,7 +2,6 @@
 {
   environment.systemPackages = [
     pkgs.blktrace # block layer tracing tools
-    pkgs.dmraid # device mapper RAID tool for "fakeRAID" controllers
     pkgs.exfatprogs # exFAT tools (mkfs/fsck/label); the old `exfat` package ships the same
     # bin/mkfs.exfat and bin/exfatlabel, so installing both made buildEnv keep one
     # arbitrarily and mix the toolkit with exfatprogs' fsck.exfat.
@@ -12,7 +11,6 @@
     pkgs.mtools # utilities to access MS-DOS disks from Unix
     pkgs.multipath-tools # tools for managing multi-path devices (includes kpartx)
     pkgs.nvme-cli # NVM-Express user space tooling
-    pkgs.ostree # library and tool for content-addressed storage of OS binaries
     pkgs.parted # GNU Partition Editor
     pkgs.smartmontools # tools for monitoring S.M.A.R.T. data (smartctl, smartd)
   ];
