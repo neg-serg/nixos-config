@@ -14,6 +14,18 @@
 # moves a system service to the new build; `clean` only drops the staging link
 # and leaves the root-owned pin (and the running service) alone.
 flake="${NIX_APPS_FLAKE:-git+file:///etc/nixos}"
+# Sandboxed callers (e.g. agent sessions) cannot write ~/.cache/nix, and PATH below
+# prefers the store nix over ~/.local/bin/nix's scratch-cache fallback wrapper.
+cache_home="${XDG_CACHE_HOME:-$HOME/.cache}"
+probe="$cache_home/nix/.nix-apps-probe.$$"
+if { mkdir -p "$cache_home/nix" && : > "$probe"; } 2> /dev/null; then
+  rm -f "$probe"
+else
+  scratch="${TMPDIR:-/tmp}/nix-cache-$(id -u)"
+  if mkdir -p "$scratch/nix" 2> /dev/null && [ -O "$scratch" ] && chmod 700 "$scratch" 2> /dev/null; then
+    export XDG_CACHE_HOME="$scratch"
+  fi
+fi
 user_root="${XDG_STATE_HOME:-$HOME/.local/state}/nix-apps"
 system_root="${NIX_APPS_SYSTEM_ROOT:-/var/lib/nix-apps}"
 system_pin_root="${NIX_APPS_PIN_ROOT:-/var/lib/nix-apps-system}"
@@ -52,6 +64,15 @@ map_attr() {
   case "$1" in
     docling) printf '%s\n' docling-env ;;
     searx) printf '%s\n' searxng ;;
+    adb) printf '%s\n' android-tools ;;
+    audiocpp_cli) printf '%s\n' audio-cpp ;;
+    craft-anything-cli) printf '%s\n' craft-anything ;;
+    js-debug) printf '%s\n' vscode-js-debug ;;
+    sd-cli) printf '%s\n' stable-diffusion-cpp ;;
+    sherpa-onnx-offline) printf '%s\n' sherpa-onnx ;;
+    Vial) printf '%s\n' vial ;;
+    vscode-json-language-server) printf '%s\n' vscode-langservers-extracted ;;
+    wt) printf '%s\n' worktrunk ;;
     *) printf '%s\n' "$1" ;;
   esac
 }
@@ -67,9 +88,8 @@ resolve_attr() {
   return 1
 }
 
-# Flake package attrs, loaded once per `status` run. The old resolver spent up
-# to three `nix eval` calls per root only to learn that the root has no flake
-# attr; on this host all 73 roots are external, so the batch is the whole cost.
+# Flake package attrs, loaded once per `status` run instead of three `nix eval`
+# calls per root.
 declare -A NIX_APPS_ATTRS=()
 
 load_flake_attrs() {
