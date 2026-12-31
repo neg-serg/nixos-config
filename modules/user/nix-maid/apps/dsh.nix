@@ -29,6 +29,11 @@ let
     # TCP server compiles outside caller sandboxes. Override it for DSH sessions
     # only — user shells and CI runners keep the shared cache.
     export RUSTC_WRAPPER=${rustcDirect}
+    # dev.nix points ccache at /cache/user, which session file sandboxes cannot write:
+    # ccache then fails compilations with EACCES. Bypass ccache in dsh sessions only.
+    export CCACHE_DISABLE=1
+    export CMAKE_C_COMPILER_LAUNCHER=
+    export CMAKE_CXX_COMPILER_LAUNCHER=
     # HTTPS only: plain-http URLs stay direct, so LAN services reached from a
     # session's bash tool do not suddenly depend on the proxy being up.
     export HTTPS_PROXY="''${HTTPS_PROXY:-http://127.0.0.1:10812}"
