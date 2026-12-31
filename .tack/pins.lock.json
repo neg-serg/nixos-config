@@ -243,9 +243,9 @@
     "type": "git",
     "url": "file:///home/neg/.local/src/pleamar-config",
     "ref": "HEAD",
-    "rev": "a7e799114087431851cf91bb041c206d93674494",
-    "narHash": "sha256-HFl2/VKNYZ7OkaSI1q8ufMhsVyWhGz9h0l90O2xIlj8=",
-    "lastModified": 1798637180
+    "rev": "9b730b7f2a112cc593ea297d2a4db14b2322f84d",
+    "narHash": "sha256-2Gg1KLY6zsPNnMZIj09Q/yNNZQtqtIgdnmQcuC2y7lk=",
+    "lastModified": 1798720976
   },
   "rag-search": {
     "type": "git",
