@@ -229,4 +229,28 @@ in
   # check from the user unit. Hyprland already imports the necessary env vars
   # into the systemd user manager at session start.
   systemd.user.services.xdg-desktop-portal-hyprland.unitConfig.ConditionEnvironment = lib.mkForce "";
+
+  # xdg-ninja ignore list. Only paths that are deliberately outside XDG or
+  # hardcoded upstream without a working relocation belong here; fixable paths
+  # (.gnupg, .bash_history, ...) must stay unignored so regressions stay visible.
+  # xdg-ninja matches each line with grep -qxF against the flagged basename,
+  # so comments and blank lines are inert.
+  users.users.neg.maid.file.home = {
+    ".config/xdg-ninja/ignore".text = ''
+      # OpenSSH: ~/.ssh is hardcoded by ssh/sshd
+      .ssh
+      # netrc credentials: aria2 (AppArmor rule allows ~/.netrc), curl, git, nix
+      .netrc
+      # NSS database: Chromium/Vivaldi hardcode ~/.pki/nssdb
+      .pki
+      # Legacy dbus session bus dir, upstream has no fix (dbus issue #46)
+      .dbus
+      # Legacy profile symlink intentionally maintained by envs/profile-links.sh
+      .nix-profile
+      # Valve hardcoded runtime paths (steam-for-linux issue #1890)
+      .steam
+      .steampid
+      .steampath
+    '';
+  };
 }

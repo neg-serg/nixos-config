@@ -92,6 +92,11 @@ in
         enable = true;
         inherit shellAliases;
         interactiveShellInit = ''
+          # Bash history belongs in bash's own XDG state file: otherwise interactive
+          # bash either falls back to ~/.bash_history or appends bash commands to an
+          # inherited zsh HISTFILE.
+          export HISTFILE="$HOME/.local/state/bash/history"
+
           ${pkgs.nix-your-shell}/bin/nix-your-shell bash | source /dev/stdin # `nix` and `nix-shell` wrapper for shells other than `bash`
 
           if [[ -f ~/.config/dircolors/dircolors ]]; then

@@ -76,22 +76,35 @@ in
     # XDG compliance (xdg-ninja fixes)
     ANDROID_AVD_HOME = "${dataHome}/android/avd";
     ANDROID_USER_HOME = "${dataHome}/android";
+    BASH_COMPLETION_USER_FILE = "${configHome}/bash/completion"; # bash_completion sources it if readable
     BUN_INSTALL = "${dataHome}/bun"; # bun's global root (~/.bun otherwise)
     ELM_HOME = "${cacheHome}/elm"; # elm package cache (~/.elm otherwise)
+    GDBHISTFILE = "${stateHome}/gdb/history"; # verified via `gdb -ex 'show history filename'`
     GNUPGHOME = "${dataHome}/gnupg";
     GTK2_RC_FILES = "${configHome}/gtk-2.0/gtkrc";
     IPYTHONDIR = "${configHome}/ipython"; # profiles + history (~/.ipython otherwise)
     KERAS_HOME = "${stateHome}/keras";
     NETHACKOPTIONS = "@${configHome}/nethack/config";
+    NODE_REPL_HISTORY = "${stateHome}/node/repl_history"; # node repl (~/.node_repl_history otherwise)
     NPM_CONFIG_CACHE = "${cacheHome}/npm";
     NPM_CONFIG_INIT_MODULE = "${configHome}/npm/config/npm-init.js";
-    NPM_CONFIG_TMP = "$XDG_RUNTIME_DIR/npm";
+    NPM_CONFIG_USERCONFIG = "${configHome}/npm/npmrc";
+    # NPM_CONFIG_TMP is intentionally absent: npm dropped the tmp option and only
+    # warns about unknown env config on every run (it also expanded to /npm when
+    # XDG_RUNTIME_DIR was unset). npm uses TMPDIR for temp files instead.
     # Ren'Py saves: game-specific dirs live underneath this path (~/.renpy otherwise).
     RENPY_PATH_TO_SAVES = "${dataHome}/renpy";
     TEXMFVAR = "${cacheHome}/texlive/texmf-var";
     TRITON_HOME = "${cacheHome}/triton"; # triton/torch kernel cache (~/.triton otherwise)
     W3M_DIR = "${dataHome}/w3m";
   };
+
+  # Parent directories for XDG state files that shells/gdb do not create themselves.
+  systemd.tmpfiles.rules = [
+    "d ${stateHome}/bash 0700 neg users -"
+    "d ${stateHome}/gdb 0700 neg users -"
+    "d ${stateHome}/node 0700 neg users -"
+  ];
 
   # The same glib LD_LIBRARY_PATH for the systemd user manager: VST hosts
   # (Renoise, REAPER, …) launched from the graphical session inherit the user
