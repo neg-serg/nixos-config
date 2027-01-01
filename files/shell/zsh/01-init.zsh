@@ -126,6 +126,7 @@ zle -N fzf-on-tab
 
 autoload -Uz chpwd
 autoload -Uz h
+autoload -Uz snap snap-find
 zle_highlight=(region:bg=228 paste:none)
 # Deferred: completions are needed only once something actually completes, and this
 # task is queued before the 02-cmds… group (zsh-defer is loaded earlier in .zshrc),

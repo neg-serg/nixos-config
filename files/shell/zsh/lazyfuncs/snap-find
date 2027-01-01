@@ -1,0 +1,231 @@
+# Find file/dir versions inside ZFS snapshots via fd + fzf and restore safely with cp -a.
+autoload -Uz _zfs-snap-root _zfs-snap-lines
+
+emulate -L zsh
+
+local mode=latest snap_filter='' out_override='' pattern='' search_dir=''
+local arg
+while (( $# > 0 )); do
+    arg=$1
+    case $arg in
+        (-h|--help)
+            print 'Usage: snap-find [options] <pattern> [search_dir]'
+            print '  Find files/dirs whose name contains <pattern> inside ZFS snapshots.'
+            print '  Default: newest snapshot of the dataset for [search_dir] (or $PWD), ~0.2s.'
+            print '  -s, --snap SUBSTR  pick snapshot by name substring (interactive list if several)'
+            print '  -a, --all          scan ALL snapshots in one fd pass (slow: ~15s on /)'
+            print '  -o, --out PATH     restore destination (default: <live_path>.restored)'
+            print '  Picker keys: Enter = save copy (never overwrites), Ctrl-D = diff, Ctrl-V = view.'
+            return 0
+            ;;
+        (-s|--snap)
+            (( $# < 2 )) && { print -u2 'snap-find: -s needs a snapshot name substring'; return 1 }
+            mode=snap; snap_filter=$2; shift 2
+            ;;
+        (-a|--all)
+            mode=all; shift
+            ;;
+        (-o|--out)
+            (( $# < 2 )) && { print -u2 'snap-find: -o needs a destination path'; return 1 }
+            out_override=$2; shift 2
+            ;;
+        (--)
+            shift
+            while (( $# > 0 )); do
+                [[ -z $pattern ]] && pattern=$1 || { [[ -z $search_dir ]] && search_dir=$1 || { print -u2 "snap-find: extra argument $1"; return 1 } }
+                shift
+            done
+            ;;
+        (-*)
+            print -u2 "snap-find: unknown option: $arg (try -h)"; return 1
+            ;;
+        (*)
+            if [[ -z $pattern ]]; then
+                pattern=$arg
+            elif [[ -z $search_dir ]]; then
+                search_dir=$arg
+            else
+                print -u2 "snap-find: extra argument: $arg"; return 1
+            fi
+            shift
+            ;;
+    esac
+done
+
+if [[ -z $pattern ]]; then
+    print -u2 'snap-find: need a filename substring (try snap-find -h)'
+    return 1
+fi
+
+if (( ! $+commands[fzf] || ! $+commands[fd] || ! $+commands[findmnt] )); then
+    print -u2 'snap-find: requires fzf, fd and findmnt in PATH'
+    return 1
+fi
+
+[[ -z $search_dir ]] && search_dir=$PWD
+if [[ ! -d $search_dir ]]; then
+    print -u2 "snap-find: search_dir is not a directory: $search_dir"
+    return 1
+fi
+
+local -a info
+_zfs-snap-root "$search_dir" || return 1
+info=( "${reply[@]}" )
+local snap_root=${info[1]} mount_target=${info[2]} rel_sub=${info[3]}
+
+# Collect snapshot names newest first (pure zsh descending name sort).
+local -a raw_names
+local e t
+for e in "$snap_root"/*(N/); do
+    raw_names+=( "${e:t}" )
+done
+raw_names=( ${(O)raw_names} )
+if (( ${#raw_names[@]} == 0 )); then
+    print -u2 "snap-find: no snapshots in $snap_root"
+    return 1
+fi
+
+local -a targets=()
+case $mode in
+    (latest)
+        targets=( "${raw_names[1]}" )
+        ;;
+    (snap)
+        local -a matched_names matched_lines
+        local lines_for_filter name
+        lines_for_filter=$(_zfs-snap-lines "$snap_root")
+        for t in "${raw_names[@]}"; do
+            [[ $t == *$snap_filter* ]] && matched_names+=( "$t" )
+        done
+        if (( ${#matched_names[@]} == 0 )); then
+            print -u2 "snap-find: no snapshot name contains '$snap_filter'"
+            return 1
+        fi
+        local line
+        for line in "${(@f)lines_for_filter}"; do
+            name=${line##*$'\t'}
+            [[ $name == *$snap_filter* ]] && matched_lines+=( "$line" )
+        done
+        if (( ${#matched_names[@]} == 1 )); then
+            targets=( "${matched_names[1]}" )
+        else
+            local picked
+            picked=$(print -rl -- "${matched_lines[@]}" | command fzf --delimiter=$'\t' --with-nth=1 --ansi \
+                --prompt='snapshot> ' --layout=reverse --height=70% \
+                --header='Выбери снапшот, в котором искать') || return 0
+            [[ -z $picked ]] && return 0
+            targets=( "${picked##*$'\t'}" )
+        fi
+        ;;
+    (all)
+        targets=( "${raw_names[@]}" )
+        print -u2 'snap-find: scanning all snapshots in one fd pass (~10-20s on /)...'
+        ;;
+esac
+
+# Build search subdirectories inside the selected snapshots that contain rel_sub.
+local sub_suffix=''
+[[ -n $rel_sub ]] && sub_suffix="/$rel_sub"
+local -a search_paths
+local p
+for t in "${targets[@]}"; do
+    p=$snap_root/$t$sub_suffix
+    [[ -d $p ]] && search_paths+=( "$p" )
+done
+if (( ${#search_paths[@]} == 0 )); then
+    print -u2 'snap-find: selected snapshots do not contain this subdirectory.'
+    return 1
+fi
+
+# Fixed-string, case-insensitive, hidden-aware fd; one call for all selected paths.
+local found
+found=$(command fd -F -i -H -E .zfs --color=never -- "$pattern" "${search_paths[@]}" 2>/dev/null)
+if [[ -z $found ]]; then
+    if [[ $mode == latest ]]; then
+        print -u2 "snap-find: not found in newest snapshot (${raw_names[1]}). Try -a (all snapshots) or -s."
+    else
+        print -u2 "snap-find: nothing matches '$pattern' in the selected snapshots."
+    fi
+    return 1
+fi
+
+# Map snapshot name -> human label for display; newest snapshot names sort on top.
+typeset -A label_by_name
+local all_label_lines
+all_label_lines=$(_zfs-snap-lines "$snap_root")
+for e in "${(@f)all_label_lines}"; do
+    [[ -n $e ]] && label_by_name[${e##*$'\t'}]=${e%$'\t'*}
+done
+
+local -a choice_lines
+choice_lines=()
+local snap_name relpath disp
+for f in "${(@f)$(print -r -- "$found" | LC_ALL=C sort -r)}"; do
+    [[ -z $f ]] && continue
+    snap_name=${${f#$snap_root/}%%/*}
+    relpath=${${f#$snap_root/}#*/}
+    if [[ $mode == all ]]; then
+        disp="${label_by_name[$snap_name]}  $relpath"
+    else
+        disp=$relpath
+    fi
+    choice_lines+=( "$disp"$'\t'"$f" )
+done
+
+local view_preview='f={2}; if [ -d "$f" ]; then eza -la --group-directories-first --color=always -- "$f" 2>/dev/null | head -60; else bat --color=always --style=numbers --line-range :200 -- "$f" 2>/dev/null || head -c 40000 "$f"; fi'
+local diff_preview='f={2}; rel=${f#"$SNAP_ROOT_DIR"/}; rel=${rel#*/}; if [ "$SNAP_MOUNT" = "/" ]; then live="/$rel"; else live="$SNAP_MOUNT/$rel"; fi; if [ -f "$live" ] && [ -f "$f" ]; then delta -- "$live" "$f"; elif [ -d "$f" ]; then eza -la --group-directories-first --color=always -- "$f" 2>/dev/null | head -60; else printf "Нет живого файла для diff (удалён? путь был бы: %s)\n\n" "$live"; bat --color=always --style=numbers --line-range :200 -- "$f" 2>/dev/null || true; fi'
+
+local -x SNAP_ROOT_DIR=$snap_root
+local -x SNAP_MOUNT=$mount_target
+
+local header_text
+if [[ $mode == all ]]; then
+    header_text='Enter: сохранить копию | Ctrl-D: diff с живым | Ctrl-V: вид | Все снапшоты'
+else
+    local snap_label=${label_by_name[${targets[1]}]}
+    header_text="Enter: сохранить копию | Ctrl-D: diff с живым | Ctrl-V: вид | Снимок: ${snap_label}"
+fi
+
+local choice
+choice=$(print -rl -- "${choice_lines[@]}" | command fzf \
+    --delimiter=$'\t' --with-nth=1 --ansi \
+    --prompt='restore> ' --layout=reverse --height=85% \
+    --header="$header_text" \
+    --preview="$view_preview" \
+    --bind='ctrl-d:change-preview('"$diff_preview"')' \
+    --bind='ctrl-v:change-preview('"$view_preview"')') || return 0
+
+[[ -z $choice ]] && return 0
+local chosen_path=${choice##*$'\t'}
+local rel=${${chosen_path#$snap_root/}#*/}
+local live_path
+if [[ $mount_target == / ]]; then
+    live_path=/$rel
+else
+    live_path=$mount_target/$rel
+fi
+
+local dest=${out_override:-${live_path}.restored}
+[[ -n $out_override && -d $dest ]] && dest=$dest/${chosen_path:t}
+
+if [[ -e $dest || -L $dest ]]; then
+    print -u2 "snap-find: цель уже существует — ничего не перезаписываю: $dest"
+    return 1
+fi
+
+command mkdir -p -- "${dest:h}" || return 1
+if ! command cp -a -- "$chosen_path" "$dest"; then
+    print -u2 "snap-find: не удалось скопировать $chosen_path -> $dest"
+    return 1
+fi
+
+print "Сохранено: $dest"
+if [[ -e $live_path ]]; then
+    print "Живой файл не менялся: $live_path"
+    if [[ -f $chosen_path ]]; then
+        print "Сравнить:  delta -- \"$live_path\" \"$dest\""
+        print "Заменить:  cp -a -- \"$dest\" \"$live_path\""
+    fi
+else
+    print "Живого пути сейчас нет ($live_path) — можно перенести: mv -- \"$dest\" \"$live_path\""
+fi
