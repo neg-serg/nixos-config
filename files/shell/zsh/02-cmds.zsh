@@ -83,6 +83,7 @@ _exists lazytail && {
 # command when stdout is not a tty, so a pipe pays one exec and keeps its exit
 # code; lines that a tool already coloured are passed through untouched.
 _exists tint && eval "$(tint --shell zsh)"
+_exists zsnap && eval "$(zsnap init zsh)" # ZFS snapshot snap/snap-find wrappers from Rust zsnap
 
 # `git` under tint: its transport and pack commands are the ones that print a
 # plain progress ladder, and git draws that ladder only on a terminal (`git push

@@ -200,6 +200,9 @@ url = "git+https://github.com/neg-serg/wellum"
 [inputs.wl]
 url = "git+https://github.com/neg-serg/wl"
 
+[inputs.zsnap]
+url = "git+https://github.com/neg-serg/zsnap"
+
 # --- local checkouts and vendored data ------------------------------------
 
 [inputs.emotion-diary]

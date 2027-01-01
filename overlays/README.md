@@ -36,7 +36,7 @@ No package recipe lives here. A third-party fetch-and-wrap recipe lives in
 `github:neg-serg/nixos-pkgs`; own code lives in its own repository (`rust-pkgs`, `aurora`,
 `aurora-plugins`, `dsh-app`, `dsh-plugins`, `genlc`, `lazytail`, `llm-proxy`, `music-stack`,
 `nix-optimized`, `nixos-music`, `rsmetrx`, `sing-box-proxy`, `telegram-notify`, `tgchat-rs`, `tint`,
-`vicinae-extensions`, `wl`). `overlays/AGENTS.md` maps each moved package set to its owner.
+`vicinae-extensions`, `wl`, `zsnap`). `overlays/AGENTS.md` maps each moved package set to its owner.
 
 What stays: the host-wide fixes in `overlays/` (including the patches for packages this tree pins
 itself). Recipes needing a machine-local input live in their owning repository and receive it at the

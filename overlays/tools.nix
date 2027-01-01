@@ -109,6 +109,7 @@ in
     # Its recipe is not a `rust-pkgs` crate, so `overlays/default.nix` has no
     # `final.rustPkgs.tint` to slim: it is consumed as built, with no wrapper.
     tint = inputs.tint.packages.${prev.stdenv.hostPlatform.system}.default; # Colouriser for CLI output — scanners + per-tool rulesets
+    zsnap = inputs.zsnap.packages.${prev.stdenv.hostPlatform.system}.default; # ZFS snapshot browser, finder/restorer and space stats/deletion TUI
     lusty = callPkg (inputs.lusty.outPath) { }; # Native file/buffer picker for Neovim — external repo ~/src/main/@projects/lusty
     # Extracted to github:neg-serg/tgchat-rs, which owns the build and its tests.
     tgchat-rs = inputs.tgchat-rs.packages.${prev.stdenv.hostPlatform.system}.default; # Telegram chat access on a grammers user session (replaces the retired Telethon tgchat)

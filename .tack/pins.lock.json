@@ -374,5 +374,13 @@
     "rev": "c2b74ace790179c079438bc59762855b04c07ead",
     "narHash": "sha256-D1alqz9dkxsczHbDT0eriACXhY1ZfwDhjgtInhQOBB4=",
     "lastModified": 1798525509
+  },
+  "zsnap": {
+    "type": "git",
+    "url": "https://github.com/neg-serg/zsnap",
+    "ref": "HEAD",
+    "rev": "5e7f641c62d2dd9254a1831fdad717b90bf08020",
+    "narHash": "sha256-A0tIVp9d/Bwov7jOUGIlHSybQfsFAPi/8JNVbICZqDI=",
+    "lastModified": 1798845837
   }
 }
