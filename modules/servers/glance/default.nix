@@ -83,10 +83,6 @@ in
                         title = "trantor";
                         links = [
                           {
-                            title = "Flohmarkt";
-                            url = "${caddyUrl}:8444";
-                          }
-                          {
                             title = "DSH pocket";
                             url = "${caddyUrl}:8445";
                           }

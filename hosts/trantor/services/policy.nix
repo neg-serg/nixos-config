@@ -33,21 +33,6 @@ lib.mkMerge [
       # Koito scrobbler on 127.0.0.1:4110 — local ListenBrainz-compatible hub for
       # listenbrainz-mpd; the first account is created in the web UI.
       koito.enable = true;
-      # Flohmarkt small-ads board, served over Caddy as
-      # https://192.168.0.10:8444 (the containers listen on loopback / a private
-      # podman network only). The first admin account comes from the one-time
-      # /setup/<code> page; the code is generated at activation into
-      # /var/lib/flohmarkt/setup-code.
-      flohmarkt = {
-        enable = true;
-        instanceName = "trantor";
-        # Public base URL used in generated links and ActivityPub; it is the
-        # Caddy site, not the plain loopback port.
-        externalUrl = "https://192.168.0.10:8444";
-        # Behind Caddy only: the board is published on loopback and served as
-        # https://192.168.0.10:8444 (features.net.caddy below).
-        bindAddress = "127.0.0.1";
-      };
       # Harmonia Nix binary cache — serves trantor's /nix/store on loopback;
       # LAN clients substitute via https://192.168.0.10:8446 (Caddy below).
       # narinfo are signed; the public key is trantor-cache-1:pxj5cO4ABguIvcwEebd/aF5g9J+9QM0OEsu8ar0Tm/g=
@@ -165,10 +150,6 @@ lib.mkMerge [
       # its bcrypt hash (world-readable on purpose, see the module).
       basicAuth = lib.trim (config.lib.neg.readFile "files/net/caddy-basic-auth");
       vhosts = {
-        board = {
-          listen = 8444;
-          upstream = "127.0.0.1:8090";
-        };
         pocket = {
           listen = 8445;
           upstream = "127.0.0.1:3081";
