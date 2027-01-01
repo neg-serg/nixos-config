@@ -82,7 +82,6 @@ mkScriptCheck "security-regressions" [ pkgs.gnugrep ] ''
   fi
   if grep -nE 'TELEGRAM_SEND_PLAIN=1 "\$SEND" "\$msg"|"\$SEND" "\$1"|telegram\.sender\} "' \
     ${../../hosts/trantor/notify/digest.sh} \
-    ${../../hosts/trantor/notify/netops-vpn-watch.sh} \
     ${../../hosts/trantor/services/telegram-units.nix}; then
     fail "an internal Telegram caller returned to message argv instead of --stdin"
   fi

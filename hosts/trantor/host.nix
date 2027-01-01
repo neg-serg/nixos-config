@@ -12,7 +12,6 @@
     "hosts/trantor/default.nix"
     "hosts/trantor/host.nix"
     "hosts/trantor/services/policy.nix"
-    "hosts/trantor/services/vpn.nix"
     "hosts/trantor/networking.nix"
   ];
 }
