@@ -89,15 +89,7 @@ slimChunks
         # Eight plugin programs the player spawns, one JSON line each way, no shared library.
         # The derivation is the plugins repository's own `nix/package.nix`, so a plugin
         # directory layout is decided where the programs live.
-        # Host patch until the aurora-plugins pin contains c4aa2b4 (then drop both the
-        # patch file and this overrideAttrs): publish embedded tag covers via MPD
-        # readpicture when the album folder has no image file. Role: eight plugin
-        # programs (autodj, lyrics, mpris, musicbrainz, notify, remaining, scrobble, spectroscope).
-        aurora-plugins =
-          (final.callPackage (inputs.aurora-plugins + "/nix/package.nix") { }).overrideAttrs
-            (old: {
-              patches = (old.patches or [ ]) ++ [ ./aurora-plugins-mpris-embedded-art.patch ];
-            });
+        aurora-plugins = final.callPackage (inputs.aurora-plugins + "/nix/package.nix") { }; # aurora-plugins: autodj, lyrics, mpris, musicbrainz, notify, remaining, scrobble and spectroscope as programs
         renoise-redux = final.callPackage (inputs.nixos-music + "/pkgs/renoise-redux/default.nix") {
           renoiseSrc = final.renoise-src;
         }; # Renoise Redux VST3 plugin (licensed build); the recipe lives in nixos-music

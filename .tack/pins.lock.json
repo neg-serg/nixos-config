@@ -11,9 +11,9 @@
     "type": "git",
     "url": "https://github.com/neg-serg/aurora-plugins",
     "ref": "HEAD",
-    "rev": "f3dec2e82cca93042f0b7619ca39caf4f8e2a4d6",
-    "narHash": "sha256-buSJ3FRpCmgrs8oPsTUeKJ6+t9a+EYIfHoLdxW60F1c=",
-    "lastModified": 1798129178
+    "rev": "c4aa2b4ad0be8aaa94a38af2355f3cd89b8c6b29",
+    "narHash": "sha256-0Sm4z2R86boMwm5GW4zGV7/dYoT196MiUP2HmHKUn3I=",
+    "lastModified": 1798870270
   },
   "aws-emulator": {
     "type": "github",
