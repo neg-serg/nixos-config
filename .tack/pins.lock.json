@@ -379,8 +379,8 @@
     "type": "git",
     "url": "https://github.com/neg-serg/zsnap",
     "ref": "HEAD",
-    "rev": "56a70470fb0436d5b8116e377ceee961da3928b7",
-    "narHash": "sha256-azUJA93Z7iPhrDkP1Gux+KwvIIQxfWOm3vzpRdeHVSI=",
-    "lastModified": 1798846179
+    "rev": "65ea7ee01a3ab493f4f621334833b227b436942c",
+    "narHash": "sha256-i9h7hN8sW3iFyCYfz7Rmyg5zl/KObiodJC/CtISwi4k=",
+    "lastModified": 1798847993
   }
 }
