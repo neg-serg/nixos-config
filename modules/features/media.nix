@@ -31,6 +31,9 @@
       # aurora: the Vulkan MPD player (workspace ~/.local/src/aurora; its packaging
       # lives there and arrives as the `aurora` flake input).
       aurora.enable = mkBool "enable aurora (local MPD player, Vulkan UI)" true;
+      # Soulseek auto-download bridge + aurora-vk CLI (modules/media/audio/slsk-autodl.nix);
+      # drives Soulseek through Nicotine+'s aurora_slsk plugin, requires aurora.
+      slskAutodl.enable = mkBool "enable Soulseek auto-download bridge for aurora playlists and VK DMs" true;
       # listenbrainz-mpd: MPD -> ListenBrainz scrobbler (the Last.fm-free path;
       # mpdas stays Last.fm-only). The package, config.toml and the systemd user
       # unit are emitted only when secrets/home/listenbrainz-mpd.sops.yaml

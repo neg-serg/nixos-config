@@ -109,6 +109,13 @@ never implemented. Dev tooling is gated where it is installed instead — `featu
   `aurora-focus` connect as MPD clients, so closing the window does not stop the music.
   The `aurora-mpris` user unit serves `org.mpris.MediaPlayer2.aurora` from the daemon, so MPRIS
   and the shell media card survive a closed window; the window's sidecar is held off the bus.
+- **Soulseek auto-download** (`features.media.audio.slskAutodl`, default on, requires aurora):
+  runs the `aurora-autodl` user bridge (from the `aurora` pin's `integrations/slsk-autodl/`) that
+  listens for `playlistadd` of `vk:` tracks from `aurora-daemon`, downloads them via Soulseek
+  through the `aurora_slsk` plugin in Nicotine+, and replaces playlist entries with local files
+  under `/home/neg/music/Soulseek/autodl`. Installs `aurora-vk` (`chats`/`tracks`/`add`/`status`/
+  `autodl`/`retry`/`setup-nicotine`). Enablement in Nicotine's own config is done once via
+  `aurora-vk setup-nicotine` so ordinary switches never restart the GUI.
 - **Video wallpaper** (`features.gui.wallpaperVideo`, default off): `wallpaper-video.service`
   plays `~/pic/wl/video/waterfall_loop.mp4` in an mpv window that hyprwinwrap pins behind the
   desktop (`files/gui/hypr/hyprwinwrap.lua`). Off by default because `wl-daemon` owns the
