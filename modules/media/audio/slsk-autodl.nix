@@ -14,6 +14,7 @@
 }:
 let
   enabled = config.lib.neg.enabled "media.audio.slskAutodl";
+  slskCfg = config.features.media.audio.slskAutodl;
   homeDir = config.lib.neg.homeDir;
   srcDir = "${inputs.aurora}/integrations/slsk-autodl";
 
@@ -32,9 +33,14 @@ let
     pkgs.wl-clipboard # wl-paste for `aurora-vk add --clipboard`
   ];
 
+  taggerProxyExport = lib.optionalString (slskCfg.taggerProxy != "") (
+    "export AURORA_TAGS_PROXY=${lib.escapeShellArg slskCfg.taggerProxy}"
+  );
+
   bridgeRunner = pkgs.writeShellScript "aurora-autodl-bridge" ''
     export PATH=${runtimePath}:/run/current-system/sw/bin
     export AURORA_MUSIC_DIR=${homeDir}/music
+    ${taggerProxyExport}
     exec ${pyWithMutagen}/bin/python3 ${srcDir}/bridge_server.py
   '';
 
@@ -50,6 +56,7 @@ let
   aurora-vk = pkgs.writeShellScriptBin "aurora-vk" ''
     export PATH=${runtimePath}:/run/current-system/sw/bin
     export AURORA_MUSIC_DIR=${homeDir}/music
+    ${taggerProxyExport}
     exec ${pyWithMutagen}/bin/python3 ${srcDir}/cli.py "$@"
   '';
 in

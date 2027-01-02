@@ -33,7 +33,14 @@
       aurora.enable = mkBool "enable aurora (local MPD player, Vulkan UI)" true;
       # Soulseek auto-download bridge + aurora-vk CLI (modules/media/audio/slsk-autodl.nix);
       # drives Soulseek through Nicotine+'s aurora_slsk plugin, requires aurora.
-      slskAutodl.enable = mkBool "enable Soulseek auto-download bridge for aurora playlists and VK DMs" true;
+      slskAutodl = {
+        enable = mkBool "enable Soulseek auto-download bridge for aurora playlists and VK DMs" true;
+        taggerProxy = mkOpt lib.types.str "" ''
+          Optional HTTP or SOCKS proxy URL (for example socks5h://127.0.0.1:10808)
+          for MusicBrainz/iTunes tag enrichment requests before falling back to
+          direct and local proxy inbounds. Empty enables automatic fallback.
+        '';
+      };
       # listenbrainz-mpd: MPD -> ListenBrainz scrobbler (the Last.fm-free path;
       # mpdas stays Last.fm-only). The package, config.toml and the systemd user
       # unit are emitted only when secrets/home/listenbrainz-mpd.sops.yaml
