@@ -18,11 +18,14 @@ let
   srcDir = "${inputs.aurora}/integrations/slsk-autodl";
 
   # Bridge + plugin source live in the aurora repository's own checkout
-  # (`integrations/slsk-autodl/`); ffmpeg writes Artist/Title tags by stream-copy
-  # (no re-encode), curl/oEmbed resolve shared links, libnotify reports completions.
+  # (`integrations/slsk-autodl/`); mutagen writes full ID3/Vorbis tags and embedded covers
+  # without re-encoding (ffmpeg stays as a fallback), libnotify reports completions.
+  pyWithMutagen = pkgs.python3.withPackages (ps: [
+    ps.mutagen # ID3v2.4, FLAC Vorbis/Picture and MP4 tag writer for auto-tagging
+  ]);
   runtimePath = lib.makeBinPath [
-    pkgs.python3 # runs the bridge, the CLI and the socket helpers
-    pkgs.ffmpeg # stream-copy Artist/Title tag writer for downloaded files
+    pyWithMutagen # runs the bridge, the CLI and mutagen tag writer
+    pkgs.ffmpeg # tag-writing fallback by stream copy for uncommon containers
     pkgs.curl # HTTP transport fallback for tools on PATH
     pkgs.coreutils # mkdir/ln for the plugin-link ExecStartPre
     pkgs.libnotify # notify-send desktop completion/failure notices
@@ -32,7 +35,7 @@ let
   bridgeRunner = pkgs.writeShellScript "aurora-autodl-bridge" ''
     export PATH=${runtimePath}:/run/current-system/sw/bin
     export AURORA_MUSIC_DIR=${homeDir}/music
-    exec ${pkgs.python3}/bin/python3 ${srcDir}/bridge_server.py
+    exec ${pyWithMutagen}/bin/python3 ${srcDir}/bridge_server.py
   '';
 
   # Declarative symlink into Nicotine+'s user plugin folder. `aurora-vk setup-nicotine`
@@ -47,7 +50,7 @@ let
   aurora-vk = pkgs.writeShellScriptBin "aurora-vk" ''
     export PATH=${runtimePath}:/run/current-system/sw/bin
     export AURORA_MUSIC_DIR=${homeDir}/music
-    exec ${pkgs.python3}/bin/python3 ${srcDir}/cli.py "$@"
+    exec ${pyWithMutagen}/bin/python3 ${srcDir}/cli.py "$@"
   '';
 in
 {
