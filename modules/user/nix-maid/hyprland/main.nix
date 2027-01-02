@@ -40,10 +40,10 @@ let
   systemdUser = neg.systemdUser lib;
   plugins = import ./plugins.nix { inherit pkgs lib config; };
 
-  # pic-notify unconditionally copies the file path text via wl-copy, which would
-  # overwrite the image/png clipboard set by the screenshot binds (and by the
-  # toast's Copy button). Shadow wl-copy with `true` in screenshot-toast.service
-  # only; pic-notify still writes screenshot-event.json and the notify fallback.
+  # The screenshot binds already copy the file path with `wl-copy -n` right after
+  # grim finishes. pic-notify would then re-run wl-copy with "path\n" a moment
+  # later; shadow wl-copy with `true` in screenshot-toast.service only so the
+  # bind's single clean write stands while pic-notify still writes the toast JSON.
   toastNoClipboard = pkgs.runCommand "screenshot-toast-no-clipboard" { } ''
     mkdir -p $out
     ln -s ${pkgs.coreutils}/bin/true $out/wl-copy

@@ -321,11 +321,12 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
   `hl.plugin.hyprcapture` at press time. `SUPER+SHIFT+R` (fullscreen) and `SUPER+SHIFT+CTRL+R`
   (region) stay on the grim flow — `grim -l 0` for the fastest PNG compression, no cursor (`-c` is
   what includes it; HyprCapture saves its frozen frame with the pointer baked in and
-  `include_cursor` is already false), `slurp` for the region, and both pipe the finished file into
-  `wl-copy -t image/png < "$shot"` so the image itself lands on the clipboard immediately (Esc in
-  `slurp` aborts the `&&` chain before `grim` runs, leaving both file directory and clipboard
-  untouched). Recording stays on `screenrec` (`SUPER+SHIFT+V` / `SUPER+SHIFT+CTRL+V`);
-  `record_toggle()` remains reachable from `hyprctl eval` if needed.
+  `include_cursor` is already false), `slurp` for the region, and both run `wl-copy -n "$shot"`
+  after `grim` so the file path text (no trailing newline) lands on the clipboard immediately for
+  pasting into chat/terminal inputs (Esc in `slurp` aborts the `&&` chain before `grim` runs,
+  leaving both file directory and clipboard untouched). Recording stays on `screenrec`
+  (`SUPER+SHIFT+V` / `SUPER+SHIFT+CTRL+V`); `record_toggle()` remains reachable from `hyprctl eval`
+  if needed.
 - **Configured keys**: the output directories (`save_dir` → `$XDG_PICTURES_DIR/shots`,
   `record_save_dir` → `$XDG_VIDEOS_DIR/recordings`) plus `screenshot_notification = false` and
   `show_thumbnail = false`. The directories keep the grim/screenrec paths and the `pic-*` helpers
@@ -338,18 +339,18 @@ with the compositor without hopping across multiple files. hy3 is the layout; th
   `$XDG_CACHE_HOME/pleamar/screenshot-event.json`; `pic-notify` also keeps writing the legacy
   `~/.cache/quickshell` pair, and falls back to `notify-send` only when neither shell answers its
   IPC). It is the *only* producer: no bind calls `pic-info` itself, so one capture yields one toast.
-  `pic-notify` also unconditionally pipes the file path text into `wl-copy`, so the unit shadows
-  `wl-copy` with a `true` symlink at the front of its own `PATH` — without that shadow, `pic-notify`
-  overwrote the `image/png` selection the bind had just set (and previously overwrote clipboard with
-  a text path on every shot). Both units set `StartLimitIntervalSec = 0`: directory `PathChanged`
-  bursts (write/rename/delete in `shots/`) hit the default 5-per-10 s start limit on 2027-01-02 and
-  left both `screenshot-toast.path` and `screenshot-toast.service` failed until manually restarted.
-  `PathChanged` on a directory fires on directory mutations and file close-for-write, and writers
-  grow the PNG in place (HyprCapture grew ~280 KB of a 5 MB capture across events) — so the script
-  still waits for the PNG `IEND` trailer before announcing, otherwise the toast showed a
-  half-decoded preview, a bogus size, and Copy/Open acted on a partial file. The script also ignores
-  files older than ~20 s (a delete or rename triggers the directory watch too) and skips a file it
-  already announced; the unit is session-scoped.
+  `pic-notify` also unconditionally pipes the file path (with a trailing newline) into `wl-copy`, so
+  the unit shadows `wl-copy` with a `true` symlink at the front of its own `PATH` — otherwise it
+  would overwrite the bind's clean `wl-copy -n` path copy a moment later. Both units set
+  `StartLimitIntervalSec = 0`: directory `PathChanged` bursts (write/rename/delete in `shots/`) hit
+  the default 5-per-10 s start limit on 2027-01-02 and left both `screenshot-toast.path` and
+  `screenshot-toast.service` failed until manually restarted. `PathChanged` on a directory fires on
+  directory mutations and file close-for-write, and writers grow the PNG in place (HyprCapture grew
+  ~280 KB of a 5 MB capture across events) — so the script still waits for the PNG `IEND` trailer
+  before announcing, otherwise the toast showed a half-decoded preview, a bogus size, and Copy/Open
+  acted on a partial file. The script also ignores files older than ~20 s (a delete or rename
+  triggers the directory watch too) and skips a file it already announced; the unit is
+  session-scoped.
 
 ### Hymission (Mission Control overview)
 

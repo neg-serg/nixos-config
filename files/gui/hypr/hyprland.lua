@@ -503,14 +503,15 @@ hl.bind(M1 .. "+GRAVE", hl.dsp.exec_cmd("hyprwhspr-rs record stop"), { release =
 -- the chosen entry. Replaces the bare main-menu picker on this hotkey.
 hl.bind(M4 .. "+" .. SH .. "+m", hl.dsp.exec_cmd("menu-search"), { locked = true })
 -- Screenshots are the grim flow: `-l 0` is the fastest PNG compression (the file is on disk at
--- once), grim captures no pointer unless `-c` is passed, and `wl-copy -t image/png` puts the
--- finished PNG itself on the clipboard. screenshot-toast.path still owns the toast:
--- one producer instead of two racing (pic-notify's path copy is masked in its unit).
-hl.bind(M4 .. "+" .. SH .. "+r", hl.dsp.exec_cmd('shot="$HOME/pic/shots/Screenshot-$(date \'+%Y-%m-%d-%H%M%S\').png" && grim -l 0 "$shot" && wl-copy -t image/png < "$shot"'))
+-- once), grim captures no pointer unless `-c` is passed, and `wl-copy -n` puts the file path on
+-- the clipboard without a trailing newline so it pastes straight into chat/terminal inputs.
+-- screenshot-toast.path still owns the toast: one producer, and its wl-copy is masked so
+-- pic-notify cannot overwrite the path with its newline-terminated copy.
+hl.bind(M4 .. "+" .. SH .. "+r", hl.dsp.exec_cmd('shot="$HOME/pic/shots/Screenshot-$(date \'+%Y-%m-%d-%H%M%S\').png" && grim -l 0 "$shot" && wl-copy -n "$shot"'))
 -- Region: slurp runs first so Esc cancels the whole chain without touching file or clipboard,
--- then grim saves the file and wl-copy copies its image/png bytes. No window is opened
+-- then grim saves the file and wl-copy copies its path. No window is opened
 -- (swappy was dropped on purpose).
-hl.bind(M4 .. "+" .. SH .. "+" .. C .. "+r", hl.dsp.exec_cmd('geom="$(slurp)" && shot="$HOME/pic/shots/Screenshot-$(date \'+%Y-%m-%d-%H%M%S\').png" && grim -l 0 -g "$geom" "$shot" && wl-copy -t image/png < "$shot"'))
+hl.bind(M4 .. "+" .. SH .. "+" .. C .. "+r", hl.dsp.exec_cmd('geom="$(slurp)" && shot="$HOME/pic/shots/Screenshot-$(date \'+%Y-%m-%d-%H%M%S\').png" && grim -l 0 -g "$geom" "$shot" && wl-copy -n "$shot"'))
 hl.bind(M4 .. "+" .. SH .. "+v", hl.dsp.exec_cmd("~/.local/bin/screenrec screen"))
 hl.bind(M4 .. "+" .. SH .. "+" .. C .. "+v", hl.dsp.exec_cmd("~/.local/bin/screenrec area"))
 -- Color picker on bare Print: copies hex via wl-copy and notifies through pleamar.
