@@ -40,6 +40,15 @@ let
   systemdUser = neg.systemdUser lib;
   plugins = import ./plugins.nix { inherit pkgs lib config; };
 
+  # pic-notify unconditionally copies the file path text via wl-copy, which would
+  # overwrite the image/png clipboard set by the screenshot binds (and by the
+  # toast's Copy button). Shadow wl-copy with `true` in screenshot-toast.service
+  # only; pic-notify still writes screenshot-event.json and the notify fallback.
+  toastNoClipboard = pkgs.runCommand "screenshot-toast-no-clipboard" { } ''
+    mkdir -p $out
+    ln -s ${pkgs.coreutils}/bin/true $out/wl-copy
+  '';
+
   # No glass plugin: 0.57 has blur materials built in (decoration:blur:variant)
   # and hyprliquid was never ported past 0.56, so nothing is loaded for glass.
   # Per-window shaders keep coming from HyprWindowShade's .so.
@@ -109,19 +118,21 @@ in
           screenshot-toast = systemdUser.mkUserService {
             presets = [ "oneshot" ];
             description = "Show the screenshot toast for a new capture";
+            # Directory PathChanged fires in bursts (write/rename/delete); never
+            # let the default 5-per-10s start limit kill the toast permanently.
+            unitConfig.StartLimitIntervalSec = 0;
             serviceConfig = {
               # A user unit starts with a minimal PATH: pic-info/pic-notify live
-              # in ~/.local/bin, the tools they call (find, sort, stat, identify,
-              # wl-copy) come from the system profile.
+              # in ~/.local/bin, the tools they call come from the system profile,
+              # and toastNoClipboard masks wl-copy for pic-notify only.
               ExecStart = "%h/.local/bin/screenshot-toast";
-              Environment = [ "PATH=%h/.local/bin:/run/current-system/sw/bin:\${PATH}" ];
+              Environment = [ "PATH=${toastNoClipboard}:%h/.local/bin:/run/current-system/sw/bin:\${PATH}" ];
             };
           };
         };
 
-        # PathChanged on a directory reports the writer's first write event, not
-        # its close, and the capture is written in place — so the unit fires
-        # while the PNG is still growing. screenshot-toast waits for the IEND
+        # PathChanged fires on directory mutations and write closes, and a capture
+        # is written in place — so screenshot-toast still waits for the PNG IEND
         # trailer before it announces anything (see the script). The watch also
         # fires for a delete or a rename — the script ignores files older than
         # ~20 s, so only a fresh capture can pop a toast. Session-scoped:
@@ -131,6 +142,7 @@ in
           description = "Watch the shots directory for new captures";
           wantedBy = [ "hyprland-session.target" ];
           partOf = [ "hyprland-session.target" ];
+          unitConfig.StartLimitIntervalSec = 0;
           pathConfig = {
             PathChanged = "${config.lib.neg.homeDir}/pic/shots";
             Unit = "screenshot-toast.service";
