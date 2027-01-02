@@ -3,9 +3,9 @@
     "type": "git",
     "url": "ssh://git@github.com/neg-serg/aurora",
     "ref": "HEAD",
-    "rev": "346dbdbc0bb3850b9ea52824289df28cab4629e3",
-    "narHash": "sha256-9TaoU5LM4M3FBGm/0DlTSIw+qsHCR9tctzjjOudIBqo=",
-    "lastModified": 1798720692
+    "rev": "0ee2f689d682c326a3d028e0c5e62908fe8c188d",
+    "narHash": "sha256-Yz/EWwN8rnpogsiuPnH1Y/OmgxwdS8kxujYy2nCtK+Y=",
+    "lastModified": 1798852981
   },
   "aurora-plugins": {
     "type": "git",
