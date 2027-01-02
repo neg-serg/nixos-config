@@ -1,0 +1,433 @@
+diff --git a/crates/mpris/src/bus.rs b/crates/mpris/src/bus.rs
+index 037cec8..9621037 100644
+--- a/crates/mpris/src/bus.rs
++++ b/crates/mpris/src/bus.rs
+@@ -30,7 +30,7 @@
+ 
+ use std::io::{Read, Write};
+ use std::os::unix::net::UnixStream;
+-use std::path::Path;
++use std::path::{Path, PathBuf};
+ use std::sync::{Arc, Mutex};
+ use std::time::{Duration, Instant};
+ 
+@@ -57,13 +57,17 @@ const RETRY_AFTER: Duration = Duration::from_secs(5);
+ /// A track id has to be one object path, and the protocol says it may not change while the same
+ /// track plays. Hashing the URI gives that for free and keeps the path legal (a URI has slashes
+ /// and dots that a path cannot carry).
+-fn track_id(uri: &str) -> String {
++fn hash64(text: &str) -> u64 {
+     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+-    for byte in uri.bytes() {
++    for byte in text.bytes() {
+         hash ^= byte as u64;
+         hash = hash.wrapping_mul(0x100_0000_01b3);
+     }
+-    format!("/org/negplayer/track/{hash:016x}")
++    hash
++}
++
++fn track_id(uri: &str) -> String {
++    format!("/org/negplayer/track/{:016x}", hash64(uri))
+ }
+ 
+ /// The sleeve in the playing file's folder, ordered the way the player orders it
+@@ -126,7 +130,7 @@ fn sleeve_rank(name: &str) -> (u8, u8) {
+     (rank, variant)
+ }
+ 
+-fn sleeve_in(dir: &Path) -> Option<String> {
++pub(crate) fn sleeve_in(dir: &Path) -> Option<String> {
+     let entries = std::fs::read_dir(dir).ok()?;
+     let mut candidates: Vec<(u8, u8, String, String)> = entries
+         .filter_map(|entry| entry.ok())
+@@ -169,17 +173,60 @@ fn file_url(path: &Path) -> String {
+     out
+ }
+ 
++/// Root for covers pulled out of track tags over MPD. Each album gets its own folder: pleamar's
++/// cover resolver lists the `artUrl` parent directory and picks the best image in it, so a flat
++/// shared cache of `<hash>.jpg` files would hand out another album's sleeve.
++pub(crate) fn default_cache_root() -> PathBuf {
++    if let Some(dir) = std::env::var_os("XDG_CACHE_HOME").filter(|value| !value.is_empty()) {
++        return PathBuf::from(dir).join("aurora-mpris").join("covers");
++    }
++    if let Some(home) = std::env::var_os("HOME").filter(|value| !value.is_empty()) {
++        return PathBuf::from(home)
++            .join(".cache")
++            .join("aurora-mpris")
++            .join("covers");
++    }
++    std::env::temp_dir().join("aurora-mpris-covers")
++}
++
++pub(crate) fn album_cache_dir(root: &Path, state: &State) -> Option<PathBuf> {
++    if state.path.is_empty() {
++        return None;
++    }
++    let dir = Path::new(&state.path).parent()?;
++    if dir.as_os_str().is_empty() {
++        return None;
++    }
++    Some(root.join(format!("{:016x}", hash64(&dir.to_string_lossy()))))
++}
++
++pub(crate) fn cached_tag_cover_in(root: &Path, state: &State) -> Option<PathBuf> {
++    let dir = album_cache_dir(root, state)?;
++    for name in ["cover.jpg", "cover.png"] {
++        let path = dir.join(name);
++        if std::fs::metadata(&path)
++            .map(|meta| meta.is_file() && meta.len() > 0)
++            .unwrap_or(false)
++        {
++            return Some(path);
++        }
++    }
++    None
++}
++
+ /// MPRIS has no separate cover field on the protocol's state, so the sleeve is resolved from the
+-/// local track file the player sends as `path`: the best image beside it, or nothing for a stream
+-/// and a folder without a sleeve.
++/// local track file the player sends as `path`: the best image beside it, or the embedded tag
++/// cover the standalone bridge already cached on disk; nothing for a stream with neither.
+ fn art_url(state: &State) -> Option<String> {
+     if state.path.is_empty() {
+         return None;
+     }
+     let track = Path::new(&state.path);
+     let dir = track.parent()?;
+-    let sleeve = sleeve_in(dir)?;
+-    Some(file_url(&dir.join(sleeve)))
++    if let Some(sleeve) = sleeve_in(dir) {
++        return Some(file_url(&dir.join(sleeve)));
++    }
++    cached_tag_cover_in(&default_cache_root(), state).map(|path| file_url(&path))
+ }
+ 
+ /// A local path is a `file://` URL for MPRIS clients and for the shell's meta, lyrics and
+@@ -211,7 +258,10 @@ pub fn metadata(state: &State) -> Vec<(String, Prop)> {
+         ));
+     }
+     if !state.title.is_empty() {
+-        entries.push(("xesam:title".to_string(), Prop::Str(state.title.to_string())));
++        entries.push((
++            "xesam:title".to_string(),
++            Prop::Str(state.title.to_string()),
++        ));
+     }
+     if !state.artist.is_empty() {
+         entries.push((
+@@ -220,7 +270,10 @@ pub fn metadata(state: &State) -> Vec<(String, Prop)> {
+         ));
+     }
+     if !state.album.is_empty() {
+-        entries.push(("xesam:album".to_string(), Prop::Str(state.album.to_string())));
++        entries.push((
++            "xesam:album".to_string(),
++            Prop::Str(state.album.to_string()),
++        ));
+     }
+     if !state.uri.is_empty() {
+         entries.push(("xesam:url".to_string(), Prop::Str(track_url(state))));
+@@ -1002,10 +1055,11 @@ mod tests {
+         };
+         let meta = metadata(&state);
+         let field = |want: &str| {
+-            meta.iter().find_map(|(key, value)| match (key.as_str(), value) {
+-                (key, Prop::Str(text)) if key == want => Some(text.as_str()),
+-                _ => None,
+-            })
++            meta.iter()
++                .find_map(|(key, value)| match (key.as_str(), value) {
++                    (key, Prop::Str(text)) if key == want => Some(text.as_str()),
++                    _ => None,
++                })
+         };
+         let art = field("mpris:artUrl").expect("mpris:artUrl");
+         assert!(art.starts_with("file:///"), "{art}");
+@@ -1039,4 +1093,45 @@ mod tests {
+             "file:///home/me/My%20Album/cover.jpg"
+         );
+     }
++
++    #[test]
++    fn cached_tag_cover_is_one_file_per_album_folder() {
++        let root =
++            std::env::temp_dir().join(format!("aurora-mpris-tagcache-{}", std::process::id()));
++        let _ = std::fs::remove_dir_all(&root);
++        let album_a = root.join("albums").join("A");
++        let album_b = root.join("albums").join("B");
++        std::fs::create_dir_all(&album_a).expect("album A dir");
++        std::fs::create_dir_all(&album_b).expect("album B dir");
++        std::fs::write(album_a.join("track.mp3"), b"x").expect("track A");
++        std::fs::write(album_b.join("track.mp3"), b"x").expect("track B");
++        let state_a = State {
++            path: album_a.join("track.mp3").to_string_lossy().into_owned(),
++            ..State::default()
++        };
++        let state_b = State {
++            path: album_b.join("track.mp3").to_string_lossy().into_owned(),
++            ..State::default()
++        };
++        let cache = root.join("cache");
++        assert!(cached_tag_cover_in(&cache, &state_a).is_none());
++        assert_ne!(
++            album_cache_dir(&cache, &state_a),
++            album_cache_dir(&cache, &state_b)
++        );
++
++        // An empty placeholder on disk is not a cached cover.
++        let dir_a = album_cache_dir(&cache, &state_a).expect("dir A");
++        std::fs::create_dir_all(&dir_a).expect("cache dir A");
++        std::fs::write(dir_a.join("cover.jpg"), b"").expect("empty placeholder");
++        assert!(cached_tag_cover_in(&cache, &state_a).is_none());
++
++        std::fs::write(dir_a.join("cover.jpg"), b"jpeg").expect("cached jpg");
++        assert_eq!(
++            cached_tag_cover_in(&cache, &state_a),
++            Some(dir_a.join("cover.jpg"))
++        );
++        assert!(cached_tag_cover_in(&cache, &state_b).is_none());
++        let _ = std::fs::remove_dir_all(&root);
++    }
+ }
+diff --git a/crates/mpris/src/standalone.rs b/crates/mpris/src/standalone.rs
+index 29cd509..323cbda 100644
+--- a/crates/mpris/src/standalone.rs
++++ b/crates/mpris/src/standalone.rs
+@@ -6,7 +6,8 @@
+ //! come back as MPD commands. The window's sidecar is quiet while this mode owns the bus (the
+ //! host sets `AURORA_MPRIS_HEADLESS=1`), so there is one `org.mpris.MediaPlayer2.aurora`.
+ 
+-use std::io::{BufRead, BufReader, Write};
++use std::collections::HashSet;
++use std::io::{BufRead, BufReader, Read, Write};
+ use std::net::TcpStream;
+ use std::path::{Path, PathBuf};
+ use std::sync::mpsc::{self, Receiver};
+@@ -165,6 +166,130 @@ impl Mpd {
+             }
+         }
+     }
++
++    /// Framed MPD binary picture reply: `size:`, `binary:` chunks, a blank line and `OK`.
++    /// Re-ask with the running byte offset until `size` bytes have arrived (MPD 0.24 framing).
++    fn picture(&mut self, verb: &str, uri: &str) -> Result<Vec<u8>, String> {
++        let mut out = Vec::new();
++        let mut expected: Option<usize> = None;
++        loop {
++            let command = format!("{verb} {} {}", quote(uri), out.len());
++            writeln!(self.writer, "{command}").map_err(|error| format!("write {verb}: {error}"))?;
++            let mut received = 0usize;
++            loop {
++                let mut line = String::new();
++                let read = self
++                    .reader
++                    .read_line(&mut line)
++                    .map_err(|error| format!("read {verb}: {error}"))?;
++                if read == 0 {
++                    return Err(String::from("MPD closed the connection"));
++                }
++                let trimmed = line.trim_end_matches(|ch| ch == '\r' || ch == '\n');
++                if trimmed == "OK" {
++                    break;
++                }
++                if let Some(problem) = trimmed.strip_prefix("ACK") {
++                    return Err(problem.trim().to_string());
++                }
++                if let Some(value) = trimmed.strip_prefix("size: ") {
++                    expected = value.trim().parse::<usize>().ok();
++                } else if let Some(value) = trimmed.strip_prefix("binary: ") {
++                    let count = value
++                        .trim()
++                        .parse::<usize>()
++                        .map_err(|_| format!("bad binary header `{trimmed}`"))?;
++                    let mut buf = vec![0u8; count];
++                    self.reader
++                        .read_exact(&mut buf)
++                        .map_err(|error| format!("read {verb} binary: {error}"))?;
++                    out.extend_from_slice(&buf);
++                    received += count;
++                }
++            }
++            if let Some(total) = expected {
++                if out.len() >= total || received == 0 {
++                    out.truncate(total.min(out.len()));
++                    return Ok(out);
++                }
++            } else {
++                return Ok(out);
++            }
++            if out.len() > 32 * 1024 * 1024 {
++                return Err(String::from("picture exceeds the 32 MiB limit"));
++            }
++        }
++    }
++}
++
++fn picture_extension(bytes: &[u8]) -> Option<&'static str> {
++    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
++        Some("png")
++    } else if bytes.starts_with(b"\xff\xd8\xff") {
++        Some("jpg")
++    } else {
++        None
++    }
++}
++
++/// Caches embedded tag covers on disk once per album directory so `bus::art_url` finds them
++/// without touching the network or the MPD poll connection. Albums with no embedded picture are
++/// remembered in `attempted` instead of being re-fetched on every poll tick.
++struct TagArtCache {
++    root: PathBuf,
++    attempted: HashSet<PathBuf>,
++}
++
++impl TagArtCache {
++    fn ensure(&mut self, mpd_addr: &str, password: Option<&str>, state: &State) {
++        if state.path.is_empty() || state.uri.is_empty() {
++            return;
++        }
++        let folder_has_sleeve = Path::new(&state.path)
++            .parent()
++            .and_then(crate::bus::sleeve_in)
++            .is_some();
++        if folder_has_sleeve {
++            return;
++        }
++        let Some(dir) = crate::bus::album_cache_dir(&self.root, state) else {
++            return;
++        };
++        if crate::bus::cached_tag_cover_in(&self.root, state).is_some() {
++            return;
++        }
++        if self.attempted.len() >= 512 {
++            self.attempted.clear();
++        }
++        if !self.attempted.insert(dir.clone()) {
++            return;
++        }
++        // A separate short-lived MPD session: a refused or malformed picture reply can
++        // never desynchronise the `status`/`currentsong` socket the bridge polls on.
++        let Ok(mut mpd) = Mpd::connect(mpd_addr, password) else {
++            return;
++        };
++        let Ok(bytes) = mpd.picture("readpicture", &state.uri) else {
++            return;
++        };
++        let Some(ext) = picture_extension(&bytes) else {
++            return;
++        };
++        if std::fs::create_dir_all(&dir).is_err() {
++            return;
++        }
++        let tmp = dir.join("cover.tmp");
++        if std::fs::write(&tmp, &bytes).is_err() {
++            return;
++        }
++        let other = if ext == "jpg" {
++            dir.join("cover.png")
++        } else {
++            dir.join("cover.jpg")
++        };
++        let _ = std::fs::remove_file(other);
++        let _ = std::fs::rename(&tmp, dir.join(format!("cover.{ext}")));
++    }
+ }
+ 
+ fn number(value: Option<&str>) -> f64 {
+@@ -286,6 +411,7 @@ fn step(
+     mpris: &mut Mpris,
+     last: &mut State,
+     sink: &Sink,
++    art_cache: &mut TagArtCache,
+ ) -> Result<(), String> {
+     while let Ok(action) = actions.try_recv() {
+         if let Some(command) = action_command(&action, playing) {
+@@ -302,6 +428,7 @@ fn step(
+     let status = mpd.command("status")?;
+     let song = mpd.command("currentsong")?;
+     let state = state_from(&status, &song, options.music_dir.as_deref());
++    art_cache.ensure(&options.mpd, options.password.as_deref(), &state);
+     *playing = state.playing.clone();
+     publish_if_changed(mpris, sink, last, state);
+     Ok(())
+@@ -331,6 +458,10 @@ pub fn run() -> Result<(), String> {
+     let mut connection: Option<Mpd> = None;
+     let mut last = State::default();
+     let mut playing = String::new();
++    let mut art_cache = TagArtCache {
++        root: crate::bus::default_cache_root(),
++        attempted: HashSet::new(),
++    };
+     loop {
+         if connection.is_none() {
+             match Mpd::connect(&options.mpd, options.password.as_deref()) {
+@@ -355,6 +486,7 @@ pub fn run() -> Result<(), String> {
+                 &mut mpris,
+                 &mut last,
+                 &sink,
++                &mut art_cache,
+             ),
+             None => Ok(()),
+         };
+@@ -448,4 +580,58 @@ mod tests {
+         let state = state_from(&fields(&["state: stop"]), &fields(&[]), None);
+         assert!(state.is_empty());
+     }
++
++    #[test]
++    fn picture_extension_reads_magic_bytes_only() {
++        assert_eq!(picture_extension(b"\x89PNG\r\n\x1a\nrest"), Some("png"));
++        assert_eq!(picture_extension(b"\xff\xd8\xff\xe0rest"), Some("jpg"));
++        assert_eq!(picture_extension(b"not an image"), None);
++        assert_eq!(picture_extension(b""), None);
++    }
++
++    #[test]
++    fn framed_picture_reads_chunks_and_survives_ack() {
++        use std::net::TcpListener;
++        use std::thread;
++
++        let listener = TcpListener::bind("127.0.0.1:0").expect("loopback listener");
++        let addr = listener.local_addr().expect("local addr");
++        let server = thread::spawn(move || {
++            let (mut stream, _) = listener.accept().expect("accept");
++            let mut reader = BufReader::new(stream.try_clone().expect("clone"));
++            // Two offset requests for a 6-byte body split into 3 + 3.
++            for (offset, chunk) in [("0", &b"abc"[..]), ("3", &b"def"[..])] {
++                let mut line = String::new();
++                reader.read_line(&mut line).expect("request line");
++                assert_eq!(line, format!("readpicture \"uri\" {offset}\n"));
++                let header = format!("size: 6\nbinary: {}\n", chunk.len());
++                stream.write_all(header.as_bytes()).expect("write header");
++                stream.write_all(chunk).expect("write bytes");
++                stream.write_all(b"\nOK\n").expect("write trailer");
++            }
++            // A refused request replies with one ACK line and leaves the socket usable.
++            let mut line = String::new();
++            reader.read_line(&mut line).expect("ack request");
++            assert_eq!(line, "readpicture \"empty\" 0\n");
++            stream
++                .write_all(b"ACK [5@0] {readpicture} No file exists\n")
++                .expect("write ack");
++        });
++
++        let stream = TcpStream::connect(addr).expect("connect loopback");
++        stream
++            .set_read_timeout(Some(Duration::from_secs(5)))
++            .expect("read timeout");
++        let reader = BufReader::new(stream.try_clone().expect("clone"));
++        let mut mpd = Mpd {
++            writer: stream,
++            reader,
++        };
++        assert_eq!(
++            mpd.picture("readpicture", "uri").expect("picture"),
++            b"abcdef"
++        );
++        assert!(mpd.picture("readpicture", "empty").is_err());
++        server.join().expect("server thread");
++    }
+ }
