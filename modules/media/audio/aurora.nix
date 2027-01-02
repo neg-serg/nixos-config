@@ -65,11 +65,11 @@ let
     ${pkgs.coreutils}/bin/mv -f "$tmp" "$conf"
     trap - EXIT
   '';
-  # The live instrument's producer. `pw-record` taps `game-stereo`'s monitor (it needs
-  # `stream.capture.sink = true`, otherwise WirePlumber links it to the default source, e.g. the
-  # C920 mic). The Python pump never blocks `pw-record` on a full or unopened FIFO: blocking
-  # backpressure made `pw-record` xrun ~270 times/s on PipeWire's clock group. `-a` keeps the
-  # `.snd` header out of the raw f32 stream. `scopeRate` is also passed to `aurora-focus`.
+  # The live instrument's producer. `pw-record` taps `game-stereo`'s monitor (`stream.capture.sink
+  # = true`, otherwise WirePlumber links it to the C920 mic). The Python pump never blocks
+  # `pw-record` on a full/unopened FIFO, and `--latency 256` (in aurora-scope-feed.py) matches the
+  # RME's 256-frame period — the default 100 ms request left link xruns on `aurora-scope`.
+  # `-a` keeps the `.snd` header out of the raw f32 stream. `scopeRate` is also passed to `aurora-focus`.
   scopeRate = 48000;
   scopeFeed = pkgs.writeShellScript "aurora-scope-feed" ''
     set -eu
@@ -148,6 +148,9 @@ in
     };
     # Keep the window's server file in step with the daemon, including on a fresh home.
     systemd.user.services.aurora-daemon.serviceConfig.ExecStartPost = auroraClientConfig;
+    # Bit-perfect playback forces clock.rate to 44.1/48 kHz; never leave it forced after stop.
+    systemd.user.services.aurora-daemon.serviceConfig.ExecStopPost =
+      "${lib.getExe' pkgs.pipewire "pw-metadata"} -n settings 0 clock.force-rate 0";
 
     # MPRIS outlives the window: the standalone bridge polls the daemon and answers transport
     # calls itself, while the window's sidecar stays protocol-alive and off the bus.

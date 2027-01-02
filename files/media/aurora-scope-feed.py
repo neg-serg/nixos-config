@@ -45,6 +45,10 @@ def main() -> int:
         "game-stereo",
         "-P",
         "{ node.name = aurora-scope, stream.capture.sink = true, node.passive = true, node.dont-reconnect = true }",
+        # Power-of-two 256-frame node latency matches the RME period; the default
+        # 100 ms request caused link xruns (growing ERR on aurora-scope in pw-top).
+        "--latency",
+        "256",
         "--rate",
         rate,
         "--channels",

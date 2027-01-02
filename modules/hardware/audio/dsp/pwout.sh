@@ -3,6 +3,7 @@
 #     pwout               what is selected now, and whether the DSP runs for it
 #     pwout speakers      default sink -> game-stereo (RME AES -> Genelec)
 #     pwout headphones    default sink -> headphones (CamillaDSP -> E1DA)
+#     pwout dsp [on|off|toggle|status]  speaker DSP insert; default off is bit-perfect direct
 #     pwout dac           list the sinks that look like the headphone DAC
 #
 # Both outputs are virtual sinks; the DSP instances are lazy (see
@@ -25,6 +26,15 @@ date="@date@/bin/date"
 DAC_MATCH='@dacMatch@'
 SPEAKERS=game-stereo
 HEADPHONES=headphones
+DSP_STATE="${SPEAKER_DSP_STATE:-${XDG_RUNTIME_DIR:-/run/user/1000}/speaker-dsp}"
+
+dsp_on() {
+  [[ -f $DSP_STATE ]] || return 1
+  local v
+  v=$(< "$DSP_STATE")
+  v="${v//[[:space:]]/}"
+  [[ $v == on || $v == 1 ]]
+}
 
 sinks() { # id, name, description — one line each
   "$pwDump" 2> /dev/null | "$jq" -r '
@@ -64,6 +74,7 @@ status() {
   cur=$(default_sink)
   dac=$(dac_node)
   printf 'default output: %s\n' "${cur:-unknown}"
+  printf 'speaker DSP:      %s\n' "$(dsp_on && printf 'on (CamillaDSP insert)' || printf 'off (bit-perfect direct)')"
   printf 'monitors:       %s  (CamillaDSP %s, %s)\n' "$SPEAKERS" "$(dsp_state camilladsp)" \
     "$(has_sink "$SPEAKERS" && echo present || echo missing)"
   printf 'headphones:     %s  (CamillaDSP %s, %s; DAC match %s)\n' "$HEADPHONES" \
@@ -103,8 +114,35 @@ case ${1:-status} in
     printf 'all sinks:\n'
     sinks | "$awk" -F'\t' '{ printf "  %s. %s — %s\n", $1, $2, $3 }'
     ;;
+  dsp)
+    case ${2:-status} in
+      on | off) mode=$2 ;;
+      toggle)
+        if dsp_on; then mode=off; else mode=on; fi
+        ;;
+      status | '')
+        if dsp_on; then
+          printf 'speaker DSP: on (CamillaDSP insert)\n'
+        else
+          printf 'speaker DSP: off (bit-perfect direct)\n'
+        fi
+        exit 0
+        ;;
+      *)
+        printf 'usage: pwout dsp [on|off|toggle|status]\n' >&2
+        exit 2
+        ;;
+    esac
+    mkdir -p "$(dirname "$DSP_STATE")"
+    printf '%s\n' "$mode" > "$DSP_STATE"
+    if [[ $mode == on ]]; then
+      # CamillaDSP is configured for 48000 Hz; release any forced track rate at once.
+      "@pwLink@/bin/pw-metadata" -n settings 0 clock.force-rate 0 > /dev/null 2>&1 || true
+    fi
+    printf 'speaker DSP: %s\n' "$mode"
+    ;;
   *)
-    printf 'usage: pwout [status|speakers|headphones|dac]\n' >&2
+    printf 'usage: pwout [status|speakers|headphones|dsp|dac]\n' >&2
     exit 2
     ;;
 esac

@@ -43,6 +43,16 @@ AES_R=$RME:playback_AUX3
 # restart; set-default.sh drops the same two, this keeps them off in between.
 STRAY_L=$RME:playback_AUX0
 STRAY_R=$RME:playback_AUX1
+# Shared with aurora-daemon: session speaker DSP switch; default off = bit-perfect direct path.
+DSP_STATE="${SPEAKER_DSP_STATE:-${XDG_RUNTIME_DIR:-/run/user/1000}/speaker-dsp}"
+
+dsp_on() {
+  [[ -f $DSP_STATE ]] || return 1
+  local v
+  v=$(< "$DSP_STATE")
+  v="${v//[[:space:]]/}"
+  [[ $v == on || $v == 1 ]]
+}
 
 state=unknown
 said=
@@ -180,6 +190,7 @@ app_streams() {
 }
 
 armed() {
+  dsp_on || return 1
   [[ $(default_sink) == "game-stereo" ]] && return 0
   app_streams
 }
@@ -398,6 +409,20 @@ route_host_playback() { # $1 = host node
 }
 
 while :; do
+  # Explicitly off (the default): keep CamillaDSP out of the speaker path. Wire direct links
+  # first (add-before-prune inside route_direct), then stop the DSP unit if it is running.
+  if ! dsp_on; then
+    if ! has_link "$GAME:output_FL" "$AES_L" || ! has_link "$GAME:output_FR" "$AES_R" \
+      || has_link "$GAME:output_FL" "$CAP:input_FL" || has_link "$GAME:output_FR" "$CAP:input_FR"; then
+      route_direct
+      log "route: direct (speaker DSP off)"
+    fi
+    state=direct
+    if unit_active; then
+      "$systemctl" --user stop "$UNIT" > /dev/null 2>&1 || true
+      log "camilladsp stopped: speaker DSP off"
+    fi
+  fi
   # Lifetime first: with the unit down this loop is the direct path, with it up
   # the state machine below owns the wiring.
   if armed; then
